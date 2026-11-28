@@ -1,7 +1,7 @@
 import 'server-only'
-import { asc, desc, eq, max } from 'drizzle-orm'
+import { and, asc, desc, eq, max, ne } from 'drizzle-orm'
 import { cacheLife, cacheTag } from 'next/cache'
-import { isHiddenPath } from '@/config/secciones'
+import { isHiddenPath, isSectionHidden } from '@/config/secciones'
 import { db } from '@/db/client'
 import { albums, events, matches, news, players, products, series } from '@/db/schema'
 import { getHallOfFame, getHistoricKits } from '@/features/history/queries'
@@ -75,7 +75,14 @@ export async function getSitemapEntries(): Promise<SitemapEntry[]> {
       db
         .select({ slug: series.slug })
         .from(series)
-        .where(eq(series.isActive, true))
+        // Las mismas series que las pestañas de Plantel (`getSportsNav`): sin las formativas si su sección
+        // está oculta.
+        .where(
+          and(
+            eq(series.isActive, true),
+            isSectionHidden('formativas') ? ne(series.kind, 'formativa') : undefined,
+          ),
+        )
         .orderBy(asc(series.sortOrder)),
       db
         .select({ id: players.id, slug: players.slug, updatedAt: players.updatedAt })

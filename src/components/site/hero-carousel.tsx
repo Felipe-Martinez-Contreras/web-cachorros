@@ -37,6 +37,10 @@ export function HeroCarousel({ slides, className }: { slides: HeroSlide[]; class
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const reducedMotion = usePrefersReducedMotion()
+  // Los controles solo existen cuando funcionan: sin JavaScript se ve la primera diapositiva, sin botones
+  // muertos (el servidor no los dibuja; aparecen al hidratar, sin mover nada: van superpuestos).
+  const [hydrated, setHydrated] = useState(false)
+  useEffect(() => setHydrated(true), [])
   // Con movimiento reducido no avanza solo hasta que la persona lo pide.
   const [resumed, setResumed] = useState(false)
 
@@ -91,7 +95,7 @@ export function HeroCarousel({ slides, className }: { slides: HeroSlide[]; class
         })}
       </div>
 
-      {multiple && (
+      {multiple && hydrated && (
         <div className="container-site pointer-events-none absolute inset-x-0 bottom-0 pb-5 md:pb-8">
           <div className="pointer-events-auto flex items-center gap-3">
             <button
