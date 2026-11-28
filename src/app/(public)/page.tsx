@@ -1,8 +1,13 @@
 import {
+  GallerySection,
+  HonoursSection,
+  MembershipSection,
+  SeriesSection,
+} from '@/components/site/home-club-sections'
+import {
   HeroSection,
   MatchCenterSection,
   NewsSection,
-  QuickAccessSection,
   SocialSection,
   SponsorsSection,
   StandingsSection,
@@ -28,10 +33,14 @@ export default function HomePage({ searchParams }: Props) {
     <>
       <SiteJsonLd />
       <HeroSection />
+      {/* Orden de la fase 3b; franjas negras y blancas alternadas. Una sin datos no aparece. */}
       <MatchCenterSection serie={serie} />
-      <NewsSection />
-      <QuickAccessSection />
       <StandingsSection />
+      <NewsSection />
+      <MembershipSection />
+      <SeriesSection />
+      <GallerySection />
+      <HonoursSection />
       <SocialSection />
       <SponsorsSection />
     </>

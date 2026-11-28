@@ -485,3 +485,53 @@
     transform: none;
   }
 }
+
+/*
+ * Flechas de los carruseles (galería de la portada): cuadradas, con borde en el color del texto; al pasar
+ * el cursor se rellenan de naranjo, como los botones.
+ */
+.rail-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--fg);
+  color: var(--fg);
+  transition:
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    color 200ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.rail-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rail-arrow:not(:disabled):hover {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-ink);
+  }
+}
+.rail-arrow:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+/*
+ * Portada en franjas blancas y negras: si una sección falta y quedan dos del mismo tono juntas, una
+ * línea fina las separa.
+ */
+[data-band="light"] + [data-band="light"],
+[data-band="dark"] + [data-band="dark"] {
+  border-top: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-arrow {
+    transition: none;
+  }
+  .rail-arrow:not(:disabled):active {
+    transform: none;
+  }
+}

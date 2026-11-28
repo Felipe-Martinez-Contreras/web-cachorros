@@ -194,6 +194,12 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   primera diapositiva). La cuenta regresiva y el marcador en vivo van en la tarjeta central del centro de
   partidos (`MatchCenterBoard` dentro de `LiveMatchProvider`); sus pestañas son las series activas con partidos
   en la temporada actual.
+- Orden de la portada (fase 3b): portada, partidos, tabla, noticias, hazte socio, nuestras series, galería,
+  palmarés, en redes y auspiciadores. Cada franja es `Band` (`components/site/home-band.tsx`, `tone`
+  blanco o negro) y **se oculta sin datos: nunca muestra «no hay…»**. Los carruseles sin avance automático
+  usan `Rail` (`components/site/rail.tsx`): `scroll-snap` sin JavaScript, y con JavaScript la ficha inicial
+  (`startIndex`) o las flechas con barra de progreso (`controls`). El palmarés agrupa con `groupHonours()`
+  y no cuenta los marcadores.
 
 ### Datos y caché (3.4)
 

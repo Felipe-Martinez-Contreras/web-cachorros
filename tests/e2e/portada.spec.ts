@@ -51,12 +51,53 @@ test.describe('portada', () => {
     await expect(next.locator('.plate >> text=/^\\d{2,3}$/').first()).toBeVisible()
     await expect(center.getByRole('link', { name: 'Ver el partido' })).toHaveCount(3)
 
-    for (const name of ['Partidos', 'Noticias', 'Accesos rápidos', 'Tabla de posiciones']) {
-      await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+    // Orden de la fase 3b (el palmarés no aparece: el seed solo trae títulos con marcador).
+    const order = await page
+      .locator('main section[aria-label]')
+      .evaluateAll((sections) => sections.map((section) => section.getAttribute('aria-label')))
+    expect(order).toEqual([
+      'Presentación',
+      'Tabla de posiciones',
+      'Noticias',
+      'Hazte socio',
+      'Nuestras series',
+      'Galería',
+      'Redes sociales',
+      'Auspiciadores',
+    ])
+    await expect(page.getByRole('region', { name: 'Partidos', exact: true })).toBeVisible()
+    // Ya no están «Últimos resultados» ni los accesos rápidos; una sección sin datos no aparece.
+    for (const name of ['Últimos resultados', 'Accesos rápidos', 'Palmarés']) {
+      await expect(page.getByRole('region', { name, exact: true })).toHaveCount(0)
     }
-    // Ya no están la tarjeta «Próximo partido» ni «Últimos resultados»: los reemplaza el centro de partidos.
-    await expect(page.getByRole('region', { name: 'Últimos resultados' })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article')).toHaveCount(6)
+    await expect(page.getByText(/^(Todavía no hay|Aún no hay|No hay) /)).toHaveCount(0)
+
+    // Noticias no repite las del carrusel de la portada.
+    const news = page.getByRole('region', { name: 'Noticias' })
+    await expect(news.getByRole('article').first()).toBeVisible()
+    for (const slide of await hero.getByRole('group').all()) {
+      const label = (await slide.getAttribute('aria-label')) ?? ''
+      const title = label.replace(/^\d+ de \d+: /, '')
+      if (label.startsWith('1 de')) continue
+      await expect(news.getByRole('link', { name: title, exact: true })).toHaveCount(0)
+    }
+
+    // Socios: la oferta sale de los planes de /socios y el botón es el naranjo «Hazte socio».
+    const membership = page.getByRole('region', { name: 'Hazte socio' })
+    await expect(membership.getByText(/^\$\d{1,3}(\.\d{3})*$/).first()).toBeVisible()
+    await expect(membership.getByRole('link', { name: 'Hazte socio' })).toHaveAttribute('href', '/socios')
+
+    // Nuestras series: una ficha por serie activa, al plantel; sin las formativas (sección oculta).
+    const series = page.getByRole('region', { name: 'Nuestras series' })
+    await expect(series.getByRole('link', { name: /Honor/ })).toHaveAttribute('href', '/plantel/honor')
+    await expect(series.getByRole('link', { name: /Formativas/ })).toHaveCount(0)
+
+    // Galería: álbumes y videos recientes, sin avance automático, y «Ver galería».
+    const gallery = page.getByRole('region', { name: 'Galería' })
+    await expect(
+      gallery.getByRole('list', { name: 'Últimos álbumes y videos' }).getByRole('link').first(),
+    ).toBeVisible()
+    await expect(gallery.getByRole('link', { name: 'Ver galería' })).toHaveAttribute('href', '/galeria')
     await expect(page.getByRole('region', { name: 'Redes sociales' }).getByRole('listitem')).toHaveCount(6)
     // Los logos están bajo el pliegue y son `loading="lazy"`: se cargan al acercarse.
     const sponsors = page.getByRole('region', { name: 'Auspiciadores' })
@@ -121,6 +162,39 @@ test.describe('portada', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Presentación' }).getByRole('button')).toHaveCount(0)
     await context.close()
+  })
+
+  test('en el celular, el centro de partidos abre en «Próximo partido» con las vecinas asomando', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'celular', 'el carrusel es solo del celular')
+    await page.goto('/')
+    const cards = page.getByRole('region', { name: 'Partidos', exact: true }).getByRole('article')
+    await cards.first().scrollIntoViewIfNeeded()
+    const boxes = await cards.evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect()
+        return { left: box.left, right: box.right }
+      }),
+    )
+    const width = page.viewportSize()?.width ?? 360
+    const [last, next, following] = boxes
+    expect(next?.left).toBeGreaterThan(0)
+    expect(next?.right).toBeLessThan(width)
+    // El último resultado asoma a la izquierda y el siguiente partido a la derecha.
+    expect(last?.right).toBeGreaterThan(0)
+    expect(last?.left).toBeLessThan(0)
+    expect(following?.left).toBeLessThan(width)
+    expect(following?.right).toBeGreaterThan(width)
+  })
+
+  test('la diapositiva del club lleva a la historia con «Conoce al club»', async ({ page }) => {
+    await page.goto('/')
+    await page
+      .getByRole('region', { name: 'Presentación' })
+      .getByRole('link', { name: 'Conoce al club' })
+      .click()
+    await expect(page).toHaveURL(/\/historia$/)
   })
 
   test('las pestañas del centro de partidos cambian de serie, también sin JavaScript', async ({
@@ -317,7 +391,9 @@ test.describe('portada sin JavaScript', () => {
   test('muestra su contenido y la navegación funciona', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Los Cachorros')
-    await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article')).toHaveCount(6)
+    await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article').first()).toBeVisible()
+    // Los carruseles se deslizan sin JavaScript: sin flechas (aparecen solo cuando funcionan).
+    await expect(page.getByRole('region', { name: 'Galería' }).getByRole('button')).toHaveCount(0)
     // Sin JavaScript la cuenta regresiva queda en su texto estático equivalente.
     await expect(page.getByText(/^Comienza el /)).toBeAttached()
     await page.getByRole('contentinfo').getByRole('link', { name: 'Contacto' }).click()

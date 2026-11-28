@@ -11,11 +11,13 @@ const LOGO_BOX: Record<SponsorDTO['tier'], string> = {
   colaborador: 'h-16 w-40',
 }
 
-function Logo({ sponsor }: { sponsor: SponsorDTO }) {
-  // Monocromo en reposo; toma color al pasar el cursor o al enfocar (especificación 4.5).
+function Logo({ sponsor, quiet }: { sponsor: SponsorDTO; quiet: boolean }) {
+  // Monocromo en reposo; toma color al pasar el cursor o al enfocar (especificación 4.5). En la franja
+  // tranquila de la portada (`quiet`), el fondo blanco de cada logo se funde con el gris de la franja.
   const box = cn(
     'grid place-items-center rounded-md px-3 grayscale transition-[filter,opacity] duration-200 ease-out',
-    'opacity-80 hover:opacity-100 hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0',
+    'hover:opacity-100 hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0',
+    quiet ? 'opacity-60 mix-blend-multiply' : 'opacity-80',
     LOGO_BOX[sponsor.tier],
   )
   const content = sponsor.logo ? (
@@ -38,7 +40,16 @@ function Logo({ sponsor }: { sponsor: SponsorDTO }) {
 }
 
 /** Auspiciadores por nivel: el principal, más grande. Los niveles sin auspiciadores no se muestran. */
-export function SponsorStrip({ sponsors, className }: { sponsors: SponsorDTO[]; className?: string }) {
+export function SponsorStrip({
+  sponsors,
+  quiet = false,
+  className,
+}: {
+  sponsors: SponsorDTO[]
+  /** Franja tranquila de la portada: logos más apagados, fundidos con el fondo. */
+  quiet?: boolean
+  className?: string
+}) {
   if (sponsors.length === 0) return null
   return (
     <div className={cn('grid gap-8', className)}>
@@ -55,7 +66,7 @@ export function SponsorStrip({ sponsors, className }: { sponsors: SponsorDTO[]; 
             <ul className="flex flex-wrap items-center justify-center gap-4 md:gap-8">
               {group.map((sponsor) => (
                 <li key={sponsor.id}>
-                  <Logo sponsor={sponsor} />
+                  <Logo sponsor={sponsor} quiet={quiet} />
                 </li>
               ))}
             </ul>

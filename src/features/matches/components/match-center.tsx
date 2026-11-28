@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { ClubImage } from '@/components/site/club-image'
 import { Plate } from '@/components/site/plate'
+import { Rail } from '@/components/site/rail'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { formatLongDateTimeShown, formatTime } from '@/lib/format'
@@ -123,28 +124,22 @@ function MatchCard({ match, slot }: { match: MatchDTO; slot: Slot }) {
   )
 }
 
-function EmptyCard({ slot }: { slot: Slot }) {
-  const text =
-    slot === 'last' ? 'Esta serie aún no juega esta temporada.' : 'Todavía no hay fecha programada.'
-  return (
-    <div className="theme-light grid h-full content-start gap-2 p-5 md:p-6">
-      <h3 className="font-display text-xl font-extrabold [font-stretch:75%]">{TITLES[slot]}</h3>
-      <p className="text-(--muted)">{text}</p>
-    </div>
-  )
-}
-
 /**
  * Centro de partidos de la portada: pestañas por serie (enlaces `?serie=`, sin JavaScript) y tres tarjetas
  * blancas sobre la foto de la cancha. En escritorio, el partido actual va al centro y más grande; en el
  * celular, un carrusel con desplazamiento nativo que se desliza con el dedo (sin autoplay).
  */
 export function MatchCenter({ center, image }: { center: MatchCenterDTO; image: ImageDTO | null }) {
-  const slots: [Slot, MatchDTO | null][] = [
-    ['last', center.last],
-    ['current', center.current],
-    ['following', center.following],
-  ]
+  // Sin tarjetas vacías («no hay…»): solo los partidos que existen. Sin ninguno, la sección no aparece.
+  const slots = (
+    [
+      ['last', center.last],
+      ['current', center.current],
+      ['following', center.following],
+    ] as const
+  ).flatMap(([slot, match]) => (match ? [{ slot, match }] : []))
+  if (slots.length === 0) return null
+  const currentIndex = slots.findIndex((item) => item.slot === 'current')
   return (
     <section
       id={MATCH_CENTER_ID}
@@ -180,18 +175,29 @@ export function MatchCenter({ center, image }: { center: MatchCenterDTO; image: 
           hrefFor={(slug) => `/?serie=${slug}#${MATCH_CENTER_ID}`}
           label="Series del centro de partidos"
         />
-        <ul
-          aria-label={`Partidos de la serie ${center.series.find((item) => item.slug === center.activeSlug)?.name ?? ''}`}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: carrusel con desplazamiento, alcanzable con teclado
-          tabIndex={0}
-          className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-[1fr_1.35fr_1fr] md:items-center md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+        <Rail
+          label={`Partidos de la serie ${center.series.find((item) => item.slug === center.activeSlug)?.name ?? ''}`}
+          // En el celular abre en «Próximo partido», con el último resultado y el siguiente asomando.
+          startIndex={currentIndex > 0 ? currentIndex : undefined}
+          listClassName={cn(
+            'md:mx-0 md:grid md:items-center md:gap-4 md:overflow-visible md:pb-0',
+            slots.length === 3 && 'md:grid-cols-[1fr_1.35fr_1fr]',
+            slots.length === 2 && 'md:grid-cols-2',
+            slots.length === 1 && 'md:mx-auto md:w-full md:max-w-xl',
+          )}
         >
-          {slots.map(([slot, match]) => (
-            <li key={slot} className="w-[85%] shrink-0 snap-center sm:w-[60%] md:w-auto">
-              {match ? <MatchCard match={match} slot={slot} /> : <EmptyCard slot={slot} />}
+          {slots.map(({ slot, match }) => (
+            <li
+              key={slot}
+              className={cn(
+                'shrink-0 snap-center md:w-auto',
+                slots.length > 1 ? 'w-[80%] sm:w-[60%]' : 'w-full',
+              )}
+            >
+              <MatchCard match={match} slot={slot} />
             </li>
           ))}
-        </ul>
+        </Rail>
       </div>
     </section>
   )

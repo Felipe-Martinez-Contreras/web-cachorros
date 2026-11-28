@@ -14,7 +14,8 @@ export function VideoList({ videos }: { videos: VideoDTO[] }) {
   return (
     <ul className="grid gap-x-6 gap-y-10 md:grid-cols-2">
       {videos.map((video) => (
-        <li key={video.id} className="grid content-start gap-2">
+        // El id lo usa el carrusel de la portada para llegar a este video.
+        <li key={video.id} id={`video-${video.id}`} className="grid scroll-mt-24 content-start gap-2">
           {video.provider === 'youtube' && video.youtubeId ? (
             <YoutubeFacade
               videoId={video.youtubeId}

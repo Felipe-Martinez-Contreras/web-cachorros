@@ -4,6 +4,7 @@ import type {
   matchPeriod,
   matchResolution,
   matchStatus,
+  seriesKind,
   standingsMode,
 } from '@/db/schema/enums'
 import type { ImageDTO } from '@/lib/images/dto'
@@ -119,6 +120,9 @@ export type ScorerDTO = {
   goals: number
   appearances: number
 }
+
+/** Ficha de una serie en la portada. */
+export type SeriesCardDTO = { slug: string; name: string; kind: (typeof seriesKind.enumValues)[number] }
 
 export type SportsNavDTO = {
   series: { id: string; slug: string; name: string }[]

@@ -1,6 +1,7 @@
 import 'server-only'
-import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, ne } from 'drizzle-orm'
 import { cacheLife, cacheTag } from 'next/cache'
+import { isSectionHidden } from '@/config/secciones'
 import { db } from '@/db/client'
 import {
   competitions,
@@ -22,7 +23,15 @@ import { tags } from '@/lib/cache-tags'
 import { toImageDTO } from '@/lib/images/dto'
 import { directionsUrls } from '@/lib/links'
 import type { SlugEntity } from '@/lib/slug-redirects'
-import type { MatchDetailDTO, MatchDTO, ScorerDTO, SportsNavDTO, StandingsGroupDTO, TeamDTO } from './dto'
+import type {
+  MatchDetailDTO,
+  MatchDTO,
+  ScorerDTO,
+  SeriesCardDTO,
+  SportsNavDTO,
+  StandingsGroupDTO,
+  TeamDTO,
+} from './dto'
 import { namedPlayerIds, selectEventRows, toEventDTOs } from './public-events'
 import { featuredSeriesId, isClubMatch, selectMatches, toMatchDTO } from './queries'
 
@@ -52,6 +61,27 @@ export async function getSportsNav(): Promise<SportsNavDTO> {
     seasons: seasonRows,
     featuredSeriesSlug: seriesRows.find((row) => row.id === featuredId)?.slug ?? null,
   }
+}
+
+/**
+ * «Nuestras series» de la portada: una ficha por serie activa, en el orden del panel. Las formativas no,
+ * mientras su sección esté oculta.
+ */
+export async function getSeriesCards(): Promise<SeriesCardDTO[]> {
+  'use cache'
+  cacheTag(tags.matches(), tags.players())
+  cacheLife('hours')
+
+  return db
+    .select({ slug: series.slug, name: series.name, kind: series.kind })
+    .from(series)
+    .where(
+      and(
+        eq(series.isActive, true),
+        isSectionHidden('formativas') ? ne(series.kind, 'formativa') : undefined,
+      ),
+    )
+    .orderBy(asc(series.sortOrder), asc(series.name))
 }
 
 /** Fixture y resultados del club en una serie y temporada, en orden cronológico. */
