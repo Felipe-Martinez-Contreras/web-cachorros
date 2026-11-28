@@ -52,8 +52,8 @@ export function SportsNav({ nav, path, section, seriesSlug, season, seriesInPath
                     className={cn(
                       'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
                       item.key === section
-                        ? 'border-ink bg-ink text-paper'
-                        : 'border-neutral-300 hover:border-ink',
+                        ? 'border-(--fg) bg-(--fg) text-(--bg)'
+                        : 'border-(--border) hover:border-(--fg)',
                     )}
                   >
                     {item.label}

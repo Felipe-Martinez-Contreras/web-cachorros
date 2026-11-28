@@ -361,6 +361,14 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  /*
+   * En mayúsculas y con flecha, un texto largo («Cómo llegar con Google Maps») no cabe en 375 px: el
+   * botón nunca pasa del ancho disponible y parte el texto en líneas parejas en vez de desbordar.
+   */
+  max-width: 100%;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
   transition:
     color 200ms var(--ease-out),
     border-color 200ms var(--ease-out),
@@ -375,6 +383,20 @@
   border: 2px solid var(--fg);
   background-color: transparent;
   color: var(--fg);
+}
+/*
+ * `dark` y `light` se pensaron para un fondo blanco: sobre la base negra, `dark` quedaba negro sobre negro
+ * (sin forma de botón) y `light`, blanco dentro de un bloque blanco. En el sitio se adaptan al bloque:
+ * `dark` es el secundario (borde) y `light`, el principal.
+ */
+.site-public .btn-dark {
+  border: 2px solid var(--fg);
+  background-color: transparent;
+  color: var(--fg);
+}
+.site-public .btn-light {
+  background-color: var(--fg);
+  color: var(--bg);
 }
 /* «Hazte socio»: el acento naranjo del sitio, con texto negro (7,6:1). */
 .site-public .btn-accent {
