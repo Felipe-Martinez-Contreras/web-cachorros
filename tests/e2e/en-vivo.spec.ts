@@ -96,8 +96,10 @@ test('el admin juega el partido en vivo y el visitante lo ve sin recargar', asyn
   })
   const visitor = await visitorContext.newPage()
   await visitor.goto('/')
-  // Las placas del hero se actualizan con el polling (la tarjeta de la franja ya no existe).
-  const strip = visitor.getByRole('region', { name: 'Presentación' })
+  // Las placas de la tarjeta central del centro de partidos se actualizan con el polling.
+  const strip = visitor
+    .getByRole('region', { name: 'Partidos', exact: true })
+    .getByRole('article', { name: /^En vivo: / })
   await expect(strip.getByText('Cachorros 0, Los Litres 0')).toBeVisible()
 
   // Gol del club: la portada lo muestra sin recargar (≤ 30 s).

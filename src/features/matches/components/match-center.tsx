@@ -7,6 +7,9 @@ import { cn } from '@/lib/cn'
 import { formatLongDateTimeShown, formatTime } from '@/lib/format'
 import type { ImageDTO } from '@/lib/images/dto'
 import { hasScore, type MatchCenterDTO, type MatchDTO, scoreText } from '../dto'
+import { livePollBaseMs } from '../live-queries'
+import { LiveMatchProvider } from './live-match'
+import { MatchCenterBoard } from './match-center-board'
 import { LiveBadge, matchNote, TeamCrest } from './scoreboard'
 import { SeriesTabs } from './series-tabs'
 
@@ -32,26 +35,21 @@ function Team({ team, large }: { team: MatchDTO['home']; large: boolean }) {
   )
 }
 
-/** El marcador en placas (jugado o en vivo) o la hora del partido. */
-function Board({ match, large }: { match: MatchDTO; large: boolean }) {
+/** Tarjetas de los lados: el marcador en placas (jugado) o la hora del partido. */
+function Board({ match }: { match: MatchDTO }) {
   if (hasScore(match)) {
     return (
       <>
         <p className="sr-only">{scoreText(match)}.</p>
         <div aria-hidden="true" className="flex gap-1">
-          <Plate value={String(match.homeScore)} size={large ? 'countdown' : 'card'} />
-          <Plate value={String(match.awayScore)} size={large ? 'countdown' : 'card'} />
+          <Plate value={String(match.homeScore)} size="card" />
+          <Plate value={String(match.awayScore)} size="card" />
         </div>
       </>
     )
   }
   return (
-    <p
-      className={cn(
-        'font-tight font-black tabular-nums [font-stretch:62.5%]',
-        large ? 'text-5xl md:text-6xl' : 'text-4xl',
-      )}
-    >
+    <p className="font-tight text-4xl font-black tabular-nums [font-stretch:62.5%]">
       {formatTime(match.kickoffAt)}
     </p>
   )
@@ -83,11 +81,33 @@ function MatchCard({ match, slot }: { match: MatchDTO; slot: Slot }) {
           </p>
         )}
       </header>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <Team team={match.home} large={large} />
-        <Board match={match} large={large} />
-        <Team team={match.away} large={large} />
-      </div>
+      {large ? (
+        // Tarjeta central: los escudos arriba y, debajo, las placas de la cuenta regresiva (o el marcador en
+        // vivo), al día con el polling del partido. La fecha ya va como texto en el encabezado.
+        <>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <Team team={match.home} large />
+            <span
+              aria-hidden="true"
+              className="font-display text-xl font-extrabold text-(--muted) [font-stretch:75%]"
+            >
+              VS
+            </span>
+            <Team team={match.away} large />
+          </div>
+          <div className="flex justify-center">
+            <LiveMatchProvider match={match} pollBaseMs={livePollBaseMs()}>
+              <MatchCenterBoard initialHome={match.homeScore} initialAway={match.awayScore} />
+            </LiveMatchProvider>
+          </div>
+        </>
+      ) : (
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <Team team={match.home} large={false} />
+          <Board match={match} />
+          <Team team={match.away} large={false} />
+        </div>
+      )}
       {note && <p className="text-center text-meta text-(--muted)">{note}</p>}
       <p className="text-meta text-(--muted)">
         {match.competitionName}

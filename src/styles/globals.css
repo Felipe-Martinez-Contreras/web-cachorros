@@ -280,6 +280,40 @@
       animation: none;
     }
   }
+
+  /*
+   * Carrusel de la portada: las diapositivas se funden (solo opacidad) y la barra del indicador se llena en
+   * 7 s (la duración la pone el componente). Al llenarse, `animationend` pasa a la siguiente.
+   */
+  .hero-slide {
+    transition:
+      opacity 600ms var(--ease-out),
+      visibility 600ms;
+  }
+
+  .hero-progress {
+    transform-origin: left center;
+    animation: hero-progress linear both;
+  }
+
+  .hero-progress.is-paused {
+    animation-play-state: paused;
+  }
+
+  @keyframes hero-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-slide {
+      transition: none;
+    }
+  }
 }
 
 /* Layout (especificación 4.4): contenedor de 1280 px con márgenes de 16 / 24 / 32 px. */

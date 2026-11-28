@@ -112,9 +112,8 @@ function LastMatch({ match }: { match: MatchDTO }) {
 }
 
 /**
- * Franja matchday de la portada (especificación 5.3): en vivo → próximo partido → último resultado.
- * Se renderiza en el servidor con el último estado; `LiveMatchday` la actualiza con el polling (2.6). La
- * cuenta regresiva no va aquí: está en las placas del hero (`HeroMatchday`).
+ * Franja matchday (especificación 5.3): en vivo → próximo partido → último resultado. Hoy solo la usa la
+ * página de diseño del panel; en la portada la reemplaza el centro de partidos (con su cuenta regresiva).
  */
 export function MatchdayStrip({
   matchday,

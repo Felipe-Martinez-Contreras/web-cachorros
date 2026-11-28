@@ -6,14 +6,13 @@ import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/feedback'
 import { isHiddenPath } from '@/config/secciones'
 import { getUpcomingEvents } from '@/features/events/queries'
-import { HeroMatchday } from '@/features/matches/components/hero-matchday'
-import { LiveMatchdayProvider } from '@/features/matches/components/live-matchday'
 import { MatchCenter } from '@/features/matches/components/match-center'
 import { StandingsTable } from '@/features/matches/components/standings-table'
-import { livePollBaseMs } from '@/features/matches/live-queries'
-import { getFeaturedStandings, getMatchCenter, getMatchday } from '@/features/matches/queries'
+import { getFeaturedStandings, getMatchCenter } from '@/features/matches/queries'
 import { NewsCard } from '@/features/news/components/news-card'
-import { getHomeNews } from '@/features/news/queries'
+import type { NewsCardDTO } from '@/features/news/dto'
+import { getHomeNews, getLatestNewsWithCover } from '@/features/news/queries'
+import type { SiteDTO } from '@/features/settings/dto'
 import { getSite } from '@/features/settings/queries'
 import { SocialFollowLinks, SocialPostCard } from '@/features/social/components/social-post-card'
 import { socialFeed } from '@/features/social/provider'
@@ -22,6 +21,7 @@ import { getActiveSponsors } from '@/features/sponsors/queries'
 import { cn } from '@/lib/cn'
 import { formatDayMonth } from '@/lib/format'
 import { ClubImage } from './club-image'
+import { HeroCarousel, type HeroSlide } from './hero-carousel'
 
 // Capas de la portada (especificación 5.3). Cada una resuelve sus datos en runtime (`connection()`), dentro
 // de su propio <Suspense>, y consume consultas cacheadas por tags. Una capa sin contenido no se renderiza.
@@ -52,78 +52,97 @@ function Section({ className, children, label }: { className?: string; children:
   )
 }
 
-// ── 1. Hero con las placas ─────────────────────────────────────────────────
+// ── 1. Portada: la foto del club y las últimas noticias ─────────────────────────────────────────────
 
-// En el celular la portada ocupa el 70 % de la pantalla y las placas quedan en ese espacio, sin desplazarse.
-const HERO_HEIGHT = 'min-h-[70svh] lg:min-h-[82svh]'
+// En el celular la portada ocupa cerca del 60 % de la pantalla: el centro de partidos asoma debajo.
+const HERO_HEIGHT = 'min-h-[60svh] md:min-h-[68svh] lg:min-h-[78svh]'
 
-export async function HeroSection() {
-  await connection()
-  const [site, matchday] = await Promise.all([getSite(), getMatchday()])
+/** Degradado que asegura el contraste del texto sobre cualquier foto. */
+function HeroShade() {
+  return <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/70 to-ink/10" />
+}
+
+function ClubSlide({ site }: { site: SiteDTO | null }) {
   const hero = site?.hero
   const image = hero?.image
   const mobile = hero?.mobileImage
-
-  const content = (
+  return (
     <>
-      <section
-        aria-label="Presentación"
-        className={cn('theme-dark relative isolate flex items-end', HERO_HEIGHT)}
-      >
-        {/* Es el LCP de la página: `priority` la precarga con prioridad alta desde el <head>. */}
-        {image && !mobile && (
+      {/* Es el LCP de la página: `priority` la precarga con prioridad alta desde el <head>. */}
+      {image && !mobile && (
+        <ClubImage
+          image={image}
+          sizes="100vw"
+          priority
+          className="absolute inset-0 -z-20 size-full object-cover"
+        />
+      )}
+      {image && mobile && (
+        // Con foto alternativa para celular se usa <picture>: el navegador descarga solo la que corresponde.
+        <picture>
+          <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes="100vw" />
           <ClubImage
             image={image}
             sizes="100vw"
             priority
             className="absolute inset-0 -z-20 size-full object-cover"
           />
+        </picture>
+      )}
+      <HeroShade />
+      <div className="container-site grid gap-4 pt-12 pb-8 md:gap-5 md:pt-24 md:pb-12">
+        {/* Sin el escudo grande: el de la barra de navegación ya identifica al club. */}
+        <h1 className="text-hero max-w-5xl text-balance">{hero?.title ?? site?.shortName}</h1>
+        {hero?.subtitle && <p className="max-w-xl text-lg text-paper/90 md:text-xl">{hero.subtitle}</p>}
+        {hero?.ctaLabel && hero.ctaHref && (
+          <div className="mt-2">
+            <Link href={hero.ctaHref} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+              {hero.ctaLabel}
+            </Link>
+          </div>
         )}
-        {image && mobile && (
-          // Con foto alternativa para celular se usa <picture>: el navegador descarga solo la que corresponde.
-          <picture>
-            <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes="100vw" />
-            <ClubImage
-              image={image}
-              sizes="100vw"
-              priority
-              className="absolute inset-0 -z-20 size-full object-cover"
-            />
-          </picture>
-        )}
-        {/* Degradado que asegura el contraste del texto sobre cualquier foto. */}
-        <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/75 to-ink/20" />
-
-        <div className="container-site grid gap-4 pt-12 pb-8 md:gap-5 md:pt-24 md:pb-16">
-          {/* Sin el escudo grande: el de la barra de navegación ya identifica al club. */}
-          <h1 className="text-hero max-w-5xl text-balance">{hero?.title ?? site?.shortName}</h1>
-          {hero?.subtitle && <p className="max-w-xl text-lg text-paper/90 md:text-xl">{hero.subtitle}</p>}
-          {matchday && (
-            <div className="mt-2 md:mt-4">
-              <HeroMatchday />
-            </div>
-          )}
-          {/* Con partido, el botón es «Ver el partido» (va con las placas); sin partido, el de Configuración. */}
-          {!matchday && hero?.ctaLabel && hero.ctaHref && (
-            <div className="mt-2">
-              <Link href={hero.ctaHref} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-                {hero.ctaLabel}
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
+      </div>
     </>
   )
+}
 
-  // El polling de /api/live/current mantiene al día las placas del hero.
-  return matchday ? (
-    <LiveMatchdayProvider matchday={matchday} pollBaseMs={livePollBaseMs()}>
-      {content}
-    </LiveMatchdayProvider>
-  ) : (
-    content
+/** Noticia en la portada: su foto, la etiqueta blanca con la categoría y el titular, todo enlazado. */
+function NewsSlide({ item }: { item: NewsCardDTO }) {
+  return (
+    <>
+      {item.cover && (
+        <ClubImage
+          image={item.cover}
+          alt=""
+          sizes="100vw"
+          className="absolute inset-0 -z-20 size-full object-cover"
+        />
+      )}
+      <HeroShade />
+      <div className="container-site grid justify-items-start gap-4 pt-12 pb-8 md:gap-5 md:pt-24 md:pb-12">
+        <p className="bg-paper px-2.5 py-1 text-meta font-bold text-ink">{item.categoryName ?? 'Noticia'}</p>
+        <h2 className="max-w-4xl font-display text-h1 leading-[0.95] font-extrabold text-balance uppercase [font-stretch:75%]">
+          {/* El enlace cubre toda la diapositiva (`after:`), pero se lee solo con el titular. */}
+          <Link
+            href={`/noticias/${item.slug}`}
+            className="after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-2 hover:underline-offset-4"
+          >
+            {item.title}
+          </Link>
+        </h2>
+      </div>
+    </>
   )
+}
+
+export async function HeroSection() {
+  await connection()
+  const [site, latest] = await Promise.all([getSite(), getLatestNewsWithCover(2)])
+  const slides: HeroSlide[] = [
+    { label: site?.shortName ?? 'Club', content: <ClubSlide site={site} /> },
+    ...latest.map((item) => ({ label: item.title, content: <NewsSlide item={item} /> })),
+  ]
+  return <HeroCarousel slides={slides} className={HERO_HEIGHT} />
 }
 
 // ── 2. Centro de partidos ────────────────────────────────────────────────────────────────────────

@@ -25,26 +25,30 @@ test.describe('portada', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'es-CL')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Los Cachorros')
 
-    // Placas del hero: la cuenta regresiva al próximo partido, ya calculada en el cliente y visible sin
-    // desplazarse (en el celular la portada ocupa el 70 % de la pantalla).
+    // La portada ya no lleva la cuenta regresiva: es la foto del club y las últimas noticias.
     const hero = page.getByRole('region', { name: 'Presentación' })
-    await expect(hero.getByText('Próximo partido')).toBeVisible()
-    // `\p{L}`: los días y meses llevan tildes («sábado», «miércoles») que `\w` no reconoce.
-    await expect(
-      hero.getByText(/^Comienza el \p{L}+ \d+ de \p{L}+ de \d{4}, \d{2}:\d{2} h\.$/u),
-    ).toBeAttached()
-    const plate = hero.locator('.plate >> text=/^\\d{2,3}$/').first()
-    await expect(plate).toBeVisible()
-    await expect(plate).toBeInViewport({ ratio: 1 })
+    await expect(hero.locator('.plate')).toHaveCount(0)
 
     // Centro de partidos: la serie destacada (Honor), con su último resultado, el próximo partido y el
-    // siguiente; cada tarjeta con fecha, cancha y «Ver el partido».
+    // siguiente; cada tarjeta con fecha, cancha y «Ver el partido». Asoma en la primera vista.
     const center = page.getByRole('region', { name: 'Partidos', exact: true })
+    await expect(center).toBeInViewport()
     const tabs = center.getByRole('navigation', { name: 'Series del centro de partidos' })
     await expect(tabs.getByRole('link', { name: 'Honor' })).toHaveAttribute('aria-current', 'page')
+    // Solo series activas con partidos en la temporada; nunca las formativas mientras estén ocultas.
+    await expect(tabs.getByRole('link', { name: 'Formativas' })).toHaveCount(0)
     const cards = center.getByRole('article')
     await expect(cards).toHaveCount(3)
-    await expect(cards.filter({ hasText: 'Próximo partido' }).getByText(/^Cancha /)).toBeVisible()
+    // La tarjeta central: las placas de la cuenta regresiva (días, horas y minutos), calculadas en el
+    // cliente, y la fecha como texto para el lector de pantalla.
+    const next = cards.filter({ hasText: 'Próximo partido' })
+    await expect(next.getByText(/^Cancha /)).toBeVisible()
+    // `\p{L}`: los días y meses llevan tildes («sábado», «miércoles») que `\w` no reconoce.
+    await expect(
+      next.getByText(/^Comienza el \p{L}+ \d+ de \p{L}+ de \d{4}, \d{2}:\d{2} h\.$/u),
+    ).toBeAttached()
+    await expect(next.locator('.plate')).toHaveCount(3)
+    await expect(next.locator('.plate >> text=/^\\d{2,3}$/').first()).toBeVisible()
     await expect(center.getByRole('link', { name: 'Ver el partido' })).toHaveCount(3)
 
     for (const name of ['Partidos', 'Noticias', 'Accesos rápidos', 'Tabla de posiciones']) {
@@ -69,6 +73,54 @@ test.describe('portada', () => {
     ).toBeVisible()
 
     expect(errors).toEqual([])
+  })
+
+  test('el carrusel de la portada avanza solo, se pausa y lleva a la noticia', async ({ browser }) => {
+    test.setTimeout(60_000)
+    const context = await browser.newContext({ reducedMotion: 'no-preference' })
+    const page = await context.newPage()
+    await page.goto('/')
+    const hero = page.getByRole('region', { name: 'Presentación' })
+    const indicators = hero.getByRole('button', { name: /^Ver la diapositiva / })
+    // La del club y las dos últimas noticias con foto.
+    await expect(indicators).toHaveCount(3)
+    await expect(indicators.nth(0)).toHaveAttribute('aria-current', 'true')
+    // Avanza solo cada 7 s.
+    await expect(indicators.nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 10_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+
+    // Con pausa, no avanza.
+    await hero.getByRole('button', { name: 'Pausar el carrusel' }).click()
+    await page.waitForTimeout(8000)
+    await expect(indicators.nth(1)).toHaveAttribute('aria-current', 'true')
+    await expect(hero.getByRole('button', { name: 'Reanudar el carrusel' })).toBeVisible()
+
+    // Cada noticia lleva la etiqueta con la categoría y el titular enlazado a la noticia.
+    await indicators.nth(2).click()
+    const slide = hero.getByRole('group', { name: /^3 de 3: / })
+    await slide.getByRole('link').click()
+    await expect(page).toHaveURL(/\/noticias\/[^/]+$/)
+    await context.close()
+  })
+
+  test('con movimiento reducido o sin JavaScript, el carrusel se queda en la foto del club', async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000)
+    const reduced = await browser.newPage({ reducedMotion: 'reduce' })
+    await reduced.goto('/')
+    const hero = reduced.getByRole('region', { name: 'Presentación' })
+    await expect(hero.getByRole('button', { name: 'Reanudar el carrusel' })).toBeVisible()
+    await reduced.waitForTimeout(8000)
+    await expect(reduced.getByRole('heading', { level: 1 })).toBeVisible()
+    await reduced.close()
+
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Presentación' }).getByRole('button')).toHaveCount(0)
+    await context.close()
   })
 
   test('las pestañas del centro de partidos cambian de serie, también sin JavaScript', async ({
@@ -288,9 +340,11 @@ test.describe('portada con un partido en vivo', () => {
   async function waitForMatchday(page: Page, state: 'En vivo' | 'Próximo partido') {
     await expect(async () => {
       await page.goto('/')
-      const hero = page.getByRole('region', { name: 'Presentación' })
-      // «En vivo» es la insignia; «Próximo partido» va seguido de la serie («Próximo partido, Honor»).
-      await expect(hero.getByText(state, { exact: state === 'En vivo' })).toBeVisible({ timeout: 2000 })
+      const center = page.getByRole('region', { name: 'Partidos', exact: true })
+      // La tarjeta central del centro de partidos: «En vivo: …» o «Próximo partido: …».
+      await expect(center.getByRole('article', { name: new RegExp(`^${state}: `) })).toBeVisible({
+        timeout: 2000,
+      })
     }).toPass({ timeout: 90_000 })
   }
 
@@ -306,17 +360,18 @@ test.describe('portada con un partido en vivo', () => {
     await page.close()
   })
 
-  test('las placas del hero muestran el marcador EN VIVO renderizado en el servidor', async ({ page }) => {
+  test('las placas del centro de partidos muestran el marcador EN VIVO renderizado en el servidor', async ({
+    page,
+  }) => {
     await waitForMatchday(page, 'En vivo')
 
-    // El marcador con su texto equivalente para lectores de pantalla, y el enlace al partido.
-    const hero = page.getByRole('region', { name: 'Presentación' })
-    await expect(hero.getByText(/Cachorros 1, .+ 0\.|.+ 0, Cachorros 1\./)).toBeAttached()
-    await expect(hero.locator('.plate').first()).toBeInViewport({ ratio: 1 })
-    await expect(hero.getByRole('link', { name: 'Ver el partido' })).toBeVisible()
-
-    // En el centro de partidos, el partido en vivo ocupa la tarjeta del centro.
-    const center = page.getByRole('region', { name: 'Partidos', exact: true })
-    await expect(center.getByRole('article', { name: /^En vivo: / })).toBeVisible()
+    // En la tarjeta central, el marcador en placas (en vez de la cuenta regresiva), con su texto
+    // equivalente para lectores de pantalla, y el enlace al partido.
+    const card = page
+      .getByRole('region', { name: 'Partidos', exact: true })
+      .getByRole('article', { name: /^En vivo: / })
+    await expect(card.getByText(/Cachorros 1, .+ 0\.|.+ 0, Cachorros 1\./)).toBeAttached()
+    await expect(card.locator('.plate')).toHaveCount(2)
+    await expect(card.getByRole('link', { name: 'Ver el partido' })).toBeVisible()
   })
 })

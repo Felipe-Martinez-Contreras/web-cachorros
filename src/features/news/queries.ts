@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, desc, eq, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, lte, sql } from 'drizzle-orm'
 import { cacheLife, cacheTag } from 'next/cache'
 import { db } from '@/db/client'
 import { mediaAssets, news, newsCategories } from '@/db/schema'
@@ -78,4 +78,20 @@ export async function getHomeNews(limit = 7): Promise<NewsCardDTO[]> {
     .orderBy(desc(news.isPinned), desc(news.isFeatured), desc(news.publishedAt))
     .limit(limit)
   return toNewsCardDTOs(rows)
+}
+
+/**
+ * Diapositivas de la portada: las últimas noticias publicadas que tienen foto de portada (sin fijadas ni
+ * destacadas primero: el carrusel muestra lo más nuevo).
+ */
+export async function getLatestNewsWithCover(limit = 2): Promise<NewsCardDTO[]> {
+  'use cache'
+  cacheTag(tags.news())
+  cacheLife('minutes')
+
+  const rows = await selectNewsCards()
+    .where(and(isNewsVisible, isNotNull(news.coverMediaId)))
+    .orderBy(desc(news.publishedAt))
+    .limit(limit)
+  return toNewsCardDTOs(rows).filter((item) => item.cover !== null)
 }

@@ -188,6 +188,12 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   `accent` de `buttonVariants`), la pestaña activa, EN VIVO y el relleno de los botones al pasar el cursor; los
   enlaces van en el color del texto. Los botones del sitio (`btn-primary`, `btn-outline`, `btn-accent`…) y las
   pestañas (`tab-link`) toman su forma y su movimiento de `globals.css`. Las fotos van a color.
+- Portada (estilo bvb.de): `HeroCarousel` (`components/site/hero-carousel.tsx`) con la foto del club y las dos
+  últimas noticias con foto (`getLatestNewsWithCover`); avanza cada 7 s, con pausa, y se detiene con el cursor,
+  el foco o `prefers-reduced-motion`. Las e2e corren con `reducedMotion: 'reduce'` (el carrusel queda en la
+  primera diapositiva). La cuenta regresiva y el marcador en vivo van en la tarjeta central del centro de
+  partidos (`MatchCenterBoard` dentro de `LiveMatchProvider`); sus pestañas son las series activas con partidos
+  en la temporada actual.
 
 ### Datos y caché (3.4)
 

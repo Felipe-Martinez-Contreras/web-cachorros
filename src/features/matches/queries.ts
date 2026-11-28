@@ -2,11 +2,13 @@ import 'server-only'
 import { and, asc, desc, eq, gt, gte, inArray, lt, ne, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { cacheLife, cacheTag } from 'next/cache'
+import { isSectionHidden } from '@/config/secciones'
 import { db } from '@/db/client'
 import {
   competitions,
   matches,
   mediaAssets,
+  seasons,
   series,
   siteSettings,
   standingsTables,
@@ -225,11 +227,24 @@ export async function getMatchCenter(requestedSlug: string | null): Promise<Matc
   cacheTag(tags.matches(), tags.live(), tags.settings())
   cacheLife({ stale: 30, revalidate: 30, expire: 300 })
 
+  // Pestañas: solo las series activas con partidos en la temporada actual; las formativas no, mientras su
+  // sección esté oculta.
+  const playedThisSeason = db
+    .select({ id: matches.seriesId })
+    .from(matches)
+    .innerJoin(seasons, eq(seasons.id, matches.seasonId))
+    .where(and(isClubMatch, eq(seasons.isCurrent, true)))
   const [allSeries, featuredId] = await Promise.all([
     db
       .select({ id: series.id, slug: series.slug, name: series.name })
       .from(series)
-      .where(eq(series.isActive, true))
+      .where(
+        and(
+          eq(series.isActive, true),
+          inArray(series.id, playedThisSeason),
+          isSectionHidden('formativas') ? ne(series.kind, 'formativa') : undefined,
+        ),
+      )
       .orderBy(asc(series.sortOrder)),
     featuredSeriesId(),
   ])

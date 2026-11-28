@@ -16,6 +16,8 @@ type CountdownProps = {
   target: string
   /** Texto estático equivalente («sábado 10 de octubre de 2026, 16:00 h»): es lo que se anuncia. */
   label: string
+  /** Tamaño de las placas: el de la portada (`countdown`) o el de una tarjeta (`card`). */
+  size?: 'countdown' | 'card'
   className?: string
 }
 
@@ -25,7 +27,7 @@ type CountdownProps = {
  * de hidratación ni CLS (especificación 3.3). Cada placa gira cuando cambia su número. No se anuncia a
  * lectores de pantalla: en su lugar va la fecha como texto.
  */
-export function Countdown({ target, label, className }: CountdownProps) {
+export function Countdown({ target, label, size = 'countdown', className }: CountdownProps) {
   const [parts, setParts] = useState<CountdownParts | null>(null)
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function Countdown({ target, label, className }: CountdownProps) {
         {COUNTDOWN_UNITS.map(([unit, name]) => (
           <div key={unit} className="grid justify-items-center gap-1.5">
             {/* El primer valor también gira: reemplaza a «--», que no es un número. */}
-            <Plate value={plates[unit]} size="countdown" flip={parts !== null} />
+            <Plate value={plates[unit]} size={size} flip={parts !== null} />
             <span className="text-meta text-(--muted)">{name}</span>
           </div>
         ))}

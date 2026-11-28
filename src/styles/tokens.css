@@ -89,6 +89,7 @@
   --muted: var(--color-neutral-600);
   --border: var(--color-neutral-200);
   --surface: var(--color-neutral-50);
+  --highlight: var(--color-neutral-100); /* fila destacada (la del club en la tabla) */
   --link: var(--color-accent-strong);
   --focus: var(--color-accent-strong);
 }
@@ -98,6 +99,7 @@
   --muted: var(--color-neutral-400);
   --border: var(--color-neutral-800);
   --surface: var(--color-neutral-900);
+  --highlight: var(--color-neutral-800);
   --link: var(--color-accent);
   --focus: var(--color-accent);
 }
@@ -115,6 +117,7 @@
   --muted: var(--color-neutral-400);
   --border: var(--color-neutral-600);
   --surface: var(--color-neutral-900);
+  --highlight: var(--color-neutral-800);
   /* Los enlaces van en el color del texto (con subrayado): el naranjo queda para los acentos. */
   --link: var(--color-paper);
   --focus: var(--color-accent);
@@ -125,6 +128,7 @@
   --muted: var(--color-neutral-600);
   --border: var(--color-concrete);
   --surface: var(--color-neutral-50);
+  --highlight: var(--color-neutral-100);
   --link: var(--color-ink);
   --focus: var(--color-accent-strong);
 }

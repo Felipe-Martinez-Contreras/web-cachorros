@@ -60,21 +60,16 @@ export function StandingsTable({ standings, compact = false, className }: Standi
           <tbody>
             {standings.rows.map((row) => {
               const own = row.team.isOwnClub
-              // La fila del club se distingue por fondo, peso del texto y una marca lateral (no solo por color).
-              const cellBg = own ? 'bg-accent-soft' : 'bg-(--bg)'
+              // La fila del club se distingue por fondo gris claro, peso del texto y una marca lateral en el
+              // color del texto (negro en un bloque blanco), no solo por color ni con el naranjo.
+              const cellBg = own ? 'bg-(--highlight)' : 'bg-(--bg)'
               return (
                 <tr
                   key={row.team.name}
                   className={cn('border-b border-(--border) last:border-0', own && 'font-bold')}
                   aria-current={own ? 'true' : undefined}
                 >
-                  <td
-                    className={cn(
-                      'px-2 py-3 text-center',
-                      cellBg,
-                      own && 'border-l-4 border-l-accent-strong',
-                    )}
-                  >
+                  <td className={cn('px-2 py-3 text-center', cellBg, own && 'border-l-4 border-l-(--fg)')}>
                     {row.position}
                   </td>
                   <th scope="row" className={cn('sticky left-0 px-2 py-3 text-left font-[inherit]', cellBg)}>
