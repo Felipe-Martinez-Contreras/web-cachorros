@@ -59,9 +59,14 @@ export function Rail({ label, children, listClassName, startIndex, controls = fa
   useEffect(() => {
     if (!controls) return
     setReady(true)
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    const list = listRef.current
+    if (!list) return
+    // Se vuelve a medir cada vez que cambia el ancho de la lista o de una ficha (fuentes, imágenes,
+    // ventana): una sola medida al montar puede ver un ancho que todavía no es el final.
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    for (const item of Array.from(list.children)) observer.observe(item)
+    return () => observer.disconnect()
   }, [controls, measure])
 
   const page = (direction: 1 | -1) => {
@@ -71,7 +76,8 @@ export function Rail({ label, children, listClassName, startIndex, controls = fa
     list.scrollBy({ left: direction * list.clientWidth * 0.9, behavior: smooth ? 'smooth' : 'instant' })
   }
 
-  const showControls = controls && ready && visible < 1
+  // Con un margen: un píxel de redondeo no es «hay más fichas».
+  const showControls = controls && ready && visible < 0.99
   return (
     <div className={cn('grid grid-cols-1 gap-5', className)}>
       <ul

@@ -109,11 +109,11 @@ export async function SeriesSection() {
           <li key={item.slug} className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto">
             <Link
               href={`/plantel/${item.slug}`}
-              className="group relative grid aspect-[3/4] content-between bg-ink p-4 shadow-[inset_0_0_0_1px_var(--color-neutral-700)] transition-shadow duration-200 hover:shadow-[inset_0_0_0_2px_var(--color-paper)]"
+              className="group relative grid aspect-[3/4] content-between bg-ink p-3 md:p-4 shadow-[inset_0_0_0_1px_var(--color-neutral-700)] transition-shadow duration-200 hover:shadow-[inset_0_0_0_2px_var(--color-paper)]"
             >
               <span className="text-meta text-(--muted)">{seriesKindLabels[item.kind]}</span>
               <span className="grid gap-2">
-                <span className="font-tight text-4xl leading-[0.9] font-black text-balance text-paper uppercase [font-stretch:62.5%] md:text-5xl">
+                <span className="font-tight text-4xl leading-[0.9] font-black text-balance text-paper uppercase [font-stretch:62.5%] lg:text-[2.5rem]">
                   {item.name}
                 </span>
                 <span className="flex items-center gap-1 text-meta font-semibold">
