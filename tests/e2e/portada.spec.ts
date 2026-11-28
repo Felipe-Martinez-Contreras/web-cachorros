@@ -169,8 +169,11 @@ test.describe('portada', () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'celular', 'el carrusel es solo del celular')
     await page.goto('/')
-    const cards = page.getByRole('region', { name: 'Partidos', exact: true }).getByRole('article')
-    await cards.first().scrollIntoViewIfNeeded()
+    const center = page.getByRole('region', { name: 'Partidos', exact: true })
+    const cards = center.getByRole('article')
+    await expect(cards).toHaveCount(3)
+    // Se baja hasta la sección (de ancho completo): desplazar hasta una tarjeta movería el carrusel.
+    await center.scrollIntoViewIfNeeded()
     const boxes = await cards.evaluateAll((items) =>
       items.map((item) => {
         const box = item.getBoundingClientRect()

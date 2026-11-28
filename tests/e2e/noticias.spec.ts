@@ -94,9 +94,15 @@ test('crear una noticia con foto desde el panel: se ve en el sitio en la carga s
   await page.getByRole('button', { name: 'Sí, publicar' }).click()
   await expect(page.getByText('Noticia publicada.')).toBeVisible()
 
-  // En la carga siguiente está en la portada, en el listado y en su página.
+  // En la carga siguiente está en la portada (la noticia con foto más reciente es la segunda diapositiva
+  // del carrusel, y por eso no se repite en «Noticias»), en el listado y en su página.
   await page.goto('/')
-  await expect(page.getByRole('link', { name: title })).toBeVisible()
+  const hero = page.getByRole('region', { name: 'Presentación' })
+  await hero.getByRole('button', { name: `Ver la diapositiva 2: ${title}` }).click()
+  await expect(hero.getByRole('link', { name: title })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('link', { name: title })).toHaveCount(
+    0,
+  )
   await page.goto('/noticias')
   await page.getByRole('link', { name: title }).click()
   await expect(page).toHaveURL(new RegExp(`/noticias/${slug}$`))
