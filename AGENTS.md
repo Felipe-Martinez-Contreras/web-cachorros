@@ -158,7 +158,8 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   transparencia): conservan código, tablas y panel, pero en el sitio responden 404 desde `proxy.ts` (su ruta va
   en el *matcher*; lo revisa `tests/unit/secciones.test.ts`) y su página llama a `hideIfHidden()`. Los menús
   (`components/site/nav.ts`), la portada, el sitemap, el manifest y todo enlace interno pasan por
-  `isHiddenPath()` / `isSectionHidden()`; las e2e de una sección oculta se saltan con `test.skip`. Para
+  `isHiddenPath()` / `isSectionHidden()`; las e2e de una sección oculta se saltan con `test.skip`. Con
+  formativas oculta, sus series tampoco salen en las pestañas (`getSportsNav`, `getMatchCenter`, `getSeriesCards`). Para
   mostrar una de nuevo, basta con quitarla de `HIDDEN_SECTIONS`.
 - Menú: «Eventos» sale solo con un evento próximo (`clubNav()` + `loadNavState()`). Salón de la fama y
   Camisetas no van en el menú de Historia: `/historia` las enlaza solo si tienen contenido (lo mismo el

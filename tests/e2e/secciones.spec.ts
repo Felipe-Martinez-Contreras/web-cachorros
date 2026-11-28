@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { HIDDEN_SECTIONS, isHiddenPath, SECTION_PATHS } from '../../src/config/secciones'
+import { HIDDEN_SECTIONS, isHiddenPath, isSectionHidden, SECTION_PATHS } from '../../src/config/secciones'
 import { expectAccessible } from './support'
 
 // Simplificación del sitio: secciones ocultas (`src/config/secciones.ts`) y secciones fusionadas.
@@ -27,6 +27,17 @@ test('las secciones ocultas responden 404 real y ningún enlace del sitio las no
 
   const sitemap = await (await request.get('/sitemap.xml')).text()
   for (const path of hiddenPaths) expect(sitemap, `${path} fuera del sitemap`).not.toContain(`${path}<`)
+})
+
+test('con las formativas ocultas, sus series no salen en las pestañas de Partidos ni Plantel', async ({
+  page,
+}) => {
+  test.skip(!isSectionHidden('formativas'), 'la sección formativas está visible')
+  for (const path of ['/partidos', '/plantel/honor']) {
+    await page.goto(path)
+    await expect(page.getByRole('link', { name: 'Honor', exact: true }).first()).toBeVisible()
+    await expect(page.locator('main a[href*="formativas"]'), `${path} sin pestaña Formativas`).toHaveCount(0)
+  }
 })
 
 test('/videos y /apoya-al-club redirigen con 301 a su nueva página', async ({ request }) => {

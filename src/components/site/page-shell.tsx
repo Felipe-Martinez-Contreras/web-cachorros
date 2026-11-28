@@ -12,16 +12,18 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Migas de pan">
       <JsonLd data={breadcrumbJsonLd(items, siteBaseUrl())} />
-      <ol className="flex flex-wrap items-center gap-x-1 text-meta text-(--muted)">
+      {/* Cada enlace conserva su área táctil de 44 px, pero solapada (`-my-2`): si la ruta se parte, las
+          líneas quedan a 28 px y no separadas por un hueco. El `py-2` devuelve ese alto en una sola línea. */}
+      <ol className="flex flex-wrap items-center gap-x-1 py-2 text-meta text-(--muted)">
         {items.map((item, index) => (
           <li key={`${item.href ?? ''}${item.label}`} className="flex items-center gap-1">
             {index > 0 && <span aria-hidden="true">/</span>}
             {item.href ? (
-              <Link href={item.href} className="inline-flex min-h-11 items-center hover:underline">
+              <Link href={item.href} className="-my-2 inline-flex min-h-11 items-center hover:underline">
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="inline-flex min-h-11 items-center text-(--fg)">
+              <span aria-current="page" className="inline-flex min-h-7 items-center text-(--fg)">
                 {item.label}
               </span>
             )}

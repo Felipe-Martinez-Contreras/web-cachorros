@@ -48,7 +48,13 @@ export async function getSportsNav(): Promise<SportsNavDTO> {
     db
       .select({ id: series.id, slug: series.slug, name: series.name })
       .from(series)
-      .where(eq(series.isActive, true))
+      // Sin las formativas mientras su sección esté oculta: no salen en las pestañas de Partidos ni Plantel.
+      .where(
+        and(
+          eq(series.isActive, true),
+          isSectionHidden('formativas') ? ne(series.kind, 'formativa') : undefined,
+        ),
+      )
       .orderBy(asc(series.sortOrder), asc(series.name)),
     db
       .select({ id: seasons.id, name: seasons.name, year: seasons.year, isCurrent: seasons.isCurrent })

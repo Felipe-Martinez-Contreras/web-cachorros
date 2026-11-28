@@ -72,7 +72,8 @@ export default async function GalleryPage({ searchParams }: Props) {
         </p>
         <GalleryTabs current={view} />
       </PageHero>
-      <div className="container-site py-8 md:py-12">
+      {/* Sin relleno arriba: el del encabezado ya separa las pestañas de las fotos (los dos sumaban 96 px). */}
+      <div className="container-site pb-8 md:pb-12">
         {view === 'videos' ? <VideoList videos={await getVideos()} /> : <Albums />}
       </div>
     </>

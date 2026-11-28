@@ -7,6 +7,7 @@ import { groupHonours } from '@/features/history/lib/palmares'
 import { getHonours } from '@/features/history/queries'
 import { getSeriesCards } from '@/features/matches/public-queries'
 import { getMembershipPlans } from '@/features/members/queries'
+import { getSite } from '@/features/settings/queries'
 import { cn } from '@/lib/cn'
 import { formatClp, formatShortDate, fromIsoDate } from '@/lib/format'
 import type { ImageDTO } from '@/lib/images/dto'
@@ -16,20 +17,47 @@ import { ClubImage } from './club-image'
 import { Band, SectionHeader } from './home-band'
 import { Plate } from './plate'
 import { Rail } from './rail'
+import { ClubCrest } from './site-header'
 
 // Franjas del club en la portada (fase 3b): socios, series, galería y palmarés. Cada una se oculta si no
 // tiene datos: nunca muestra «no hay…».
 
 // ── Hazte socio ──────────────────────────────────────────────────────────────────────────────────
 
+/** Botón naranjo de la franja: el mismo con o sin precio. */
+function JoinButton() {
+  return (
+    <Link
+      href="/socios"
+      className={buttonVariants({ variant: 'accent', size: 'lg', className: 'justify-self-start' })}
+    >
+      Hazte socio
+    </Link>
+  )
+}
+
+const MEMBERSHIP_TITLE = 'Tu cuota sostiene a todas las series'
+const membershipTitleClass =
+  'max-w-3xl font-display text-h1 leading-[0.95] font-extrabold text-balance uppercase [font-stretch:75%]'
+
 /**
  * Franja blanca de socios: la oferta concreta sale de los planes vigentes de /socios (la cuota más baja y
- * los planes con su valor). Sin planes, no aparece.
+ * los planes con su valor). Sin planes activos con precio, queda solo el título, una línea y el botón.
  */
 export async function MembershipSection() {
   await connection()
-  const plans = await getMembershipPlans()
-  if (plans.length === 0) return null
+  const plans = (await getMembershipPlans()).filter((plan) => plan.feeClp > 0)
+  if (plans.length === 0) {
+    return (
+      <Band label="Hazte socio" tone="light">
+        <div className="grid justify-items-start gap-5">
+          <h2 className={membershipTitleClass}>{MEMBERSHIP_TITLE}</h2>
+          <p className="text-lg">Súmate como socio y apoya a todas las series.</p>
+          <JoinButton />
+        </div>
+      </Band>
+    )
+  }
   const cheapest = plans.reduce((min, plan) => (plan.feeClp < min.feeClp ? plan : min))
   // Los beneficios con marcador (`[COMPLETAR]`) no son una oferta: no se muestran.
   const benefits = [...new Set(plans.flatMap((plan) => plan.benefits))]
@@ -37,11 +65,10 @@ export async function MembershipSection() {
     .slice(0, 3)
   return (
     <Band label="Hazte socio" tone="light">
-      <div className="grid items-end gap-8 md:grid-cols-[1.3fr_1fr] md:gap-12">
+      {/* En escritorio el título va arriba, a la altura del precio. */}
+      <div className="grid items-start gap-8 md:grid-cols-[1.3fr_1fr] md:gap-12">
         <div className="grid gap-5">
-          <h2 className="max-w-3xl font-display text-h1 leading-[0.95] font-extrabold text-balance uppercase [font-stretch:75%]">
-            Tu cuota sostiene a todas las series
-          </h2>
+          <h2 className={membershipTitleClass}>{MEMBERSHIP_TITLE}</h2>
           {benefits.length > 0 && (
             <ul className="grid gap-1.5">
               {benefits.map((benefit) => (
@@ -75,12 +102,7 @@ export async function MembershipSection() {
               ))}
             </ul>
           )}
-          <Link
-            href="/socios"
-            className={buttonVariants({ variant: 'accent', size: 'lg', className: 'justify-self-start' })}
-          >
-            Hazte socio
-          </Link>
+          <JoinButton />
         </div>
       </div>
     </Band>
@@ -96,7 +118,7 @@ export async function MembershipSection() {
  */
 export async function SeriesSection() {
   await connection()
-  const series = await getSeriesCards()
+  const [series, site] = await Promise.all([getSeriesCards(), getSite()])
   if (series.length === 0) return null
   return (
     <Band label="Nuestras series" tone="dark">
@@ -111,7 +133,18 @@ export async function SeriesSection() {
               href={`/plantel/${item.slug}`}
               className="group relative grid aspect-[3/4] content-between bg-ink p-3 md:p-4 shadow-[inset_0_0_0_1px_var(--color-neutral-700)] transition-shadow duration-200 hover:shadow-[inset_0_0_0_2px_var(--color-paper)]"
             >
-              <span className="text-meta text-(--muted)">{seriesKindLabels[item.kind]}</span>
+              {/* Sin foto de la serie: la categoría bien visible y el escudo del club, para que la ficha
+                  no parezca una caja vacía. */}
+              <span className="flex items-start justify-between gap-2">
+                <span className="bg-paper px-2 py-0.5 text-meta font-bold text-ink">
+                  {seriesKindLabels[item.kind]}
+                </span>
+                {site && (
+                  <span aria-hidden="true">
+                    <ClubCrest site={site} className="size-9 md:size-10" />
+                  </span>
+                )}
+              </span>
               <span className="grid gap-2">
                 <span className="font-tight text-4xl leading-[0.9] font-black text-balance text-paper uppercase [font-stretch:62.5%] lg:text-[2.5rem]">
                   {item.name}
