@@ -83,7 +83,8 @@ export default async function HistoryPage({ searchParams }: Props) {
   const decade = resolveDecade(params.decada, decades)
   const milestones = decade === null ? timeline : timeline.filter((item) => decadeOf(item.year) === decade)
   const filterClass =
-    'inline-flex min-h-11 items-center rounded-md border border-(--border) px-3 font-semibold'
+    // Filtro (segundo nivel): la misma píldora que las secciones de Partidos.
+    'inline-flex min-h-11 items-center rounded-full border border-(--border) px-4 text-sm font-semibold hover:border-(--fg)'
 
   return (
     <>
@@ -94,7 +95,7 @@ export default async function HistoryPage({ searchParams }: Props) {
       {intro && (
         <section
           aria-labelledby="relato"
-          className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8 md:py-12"
+          className="container-site grid grid-cols-1 gap-4 py-8 md:py-12 [&>*]:max-w-2xl"
         >
           <h2 id="relato" className="text-h2 uppercase">
             {intro.title ?? 'Nuestra historia'}
@@ -113,7 +114,7 @@ export default async function HistoryPage({ searchParams }: Props) {
         </h2>
 
         {timeline.length === 0 ? (
-          <EmptyState title="La línea de tiempo se está armando">Vuelve pronto.</EmptyState>
+          <EmptyState title="La línea de tiempo se está armando" />
         ) : (
           <>
             {decades.length > 1 && (
