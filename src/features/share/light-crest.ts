@@ -2,6 +2,7 @@ import 'server-only'
 import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { mediaAssets, teams } from '@/db/schema'
+import { getSite } from '@/features/settings/queries'
 import { shortHash } from './lib/cards'
 
 // Escudo del club para fondo claro (Panel → Rivales → club propio) en las tarjetas con disco blanco
@@ -20,10 +21,12 @@ export async function loadLightCrest() {
 }
 
 /**
- * Entra en la versión de las tarjetas con disco: al subir, cambiar, quitar o reprocesar ese escudo cambia su
- * URL (editar un equipo no sube `share_version`). Vacía si no hay: la versión queda como siempre.
+ * Entra en la versión de las tarjetas con disco: al subir, cambiar o quitar ese escudo cambia su URL (editar un
+ * equipo no sube `share_version`). Vacía si no hay: la versión queda como siempre. Sale de los datos del sitio,
+ * que están en caché (tag `settings`): una consulta sin caché en `generateMetadata` hace que Next envíe los
+ * metadatos después del `<head>` y Lighthouse no encuentra la descripción.
  */
 export async function lightCrestRevision(): Promise<string> {
-  const crest = await loadLightCrest()
-  return crest?.variants ? shortHash([crest.variants.png512 ?? crest.variants.master]) : ''
+  const crest = (await getSite())?.crestLight
+  return crest ? shortHash([crest.src]) : ''
 }
