@@ -100,6 +100,59 @@ export function PlayerCard({
   )
 }
 
+const compactClass =
+  'relative grid min-h-20 grid-cols-[3rem_1fr] items-center gap-3 border border-(--border) bg-(--surface) px-4 py-3'
+
+/**
+ * Ficha compacta, para un plantel sin fotos: dorsal y nombre en una placa oscura. La pared de siluetas
+ * claras sobre el fondo negro encandilaba y ocupaba cinco pantallas en el celular.
+ */
+export function PlayerRow({ player }: { player: SquadPlayerDTO }) {
+  return (
+    <div className={cn(compactClass, player.slug && 'hover:border-(--fg)')}>
+      <span
+        className="font-tight text-4xl leading-none font-black tabular-nums [font-stretch:62.5%]"
+        aria-hidden="true"
+      >
+        {player.shirtNumber ?? ''}
+      </span>
+      <div className="grid min-w-0 gap-0.5">
+        <h3 className="leading-tight font-semibold wrap-anywhere">
+          {player.slug ? (
+            <Link
+              href={`/jugadores/${player.slug}`}
+              className="after:absolute after:inset-0 hover:underline hover:underline-offset-4"
+            >
+              {player.name}
+            </Link>
+          ) : (
+            player.name
+          )}
+          {player.shirtNumber !== null && <span className="sr-only">, camiseta {player.shirtNumber}</span>}
+        </h3>
+        {(player.nickname || player.isCaptain) && (
+          <p className="flex flex-wrap items-center gap-2 text-meta text-(--muted)">
+            {player.nickname && <span>«{player.nickname}»</span>}
+            {player.isCaptain && <Badge variant="dark">Capitán</Badge>}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Ficha compacta del cuerpo técnico, la pareja de `PlayerRow`. */
+export function StaffRow({ member }: { member: StaffDTO }) {
+  return (
+    <div className={cn(compactClass, 'grid-cols-1')}>
+      <div className="grid gap-0.5">
+        <h3 className="leading-tight font-semibold wrap-anywhere">{member.name}</h3>
+        <p className="text-meta text-(--muted)">{staffRoleLabels[member.role]}</p>
+      </div>
+    </div>
+  )
+}
+
 /** Tarjeta del cuerpo técnico: nombre y cargo. */
 export function StaffCard({ member, className }: { member: StaffDTO; className?: string }) {
   return (
