@@ -106,7 +106,7 @@ export default async function ScorersPage({ searchParams }: Props) {
             )}
           </>
         ) : (
-          <EmptyState title="Todavía no hay goleadores publicados">Vuelve pronto.</EmptyState>
+          <EmptyState title="Todavía no hay goleadores publicados" />
         )}
       </div>
     </>

@@ -10,7 +10,7 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow, 'la página no debe tener scroll horizontal').toBeLessThanOrEqual(0)
 }
 
-const NOT_FOUND = 'Este balón se fue fuera de la cancha'
+const NOT_FOUND = 'Este balón se fue afuera'
 
 let dir: string
 let photo: string
@@ -220,7 +220,7 @@ test.describe('noticias sin JavaScript', () => {
 
     // Los filtros son un formulario GET.
     await page.getByRole('combobox', { name: 'Categoría' }).selectOption({ label: 'Formativas' })
-    await page.getByRole('button', { name: 'Ver' }).click()
+    await page.getByRole('button', { name: 'Filtrar' }).click()
     await expect(page).toHaveURL(/categoria=formativas/)
     await expect(cards).toHaveCount(1)
     await expect(page.getByRole('link', { name: /convocatoria a las divisiones formativas/ })).toBeVisible()

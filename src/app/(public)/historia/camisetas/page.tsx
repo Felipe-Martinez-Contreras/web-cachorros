@@ -34,7 +34,7 @@ export default async function HistoricKitsPage() {
       </PageHero>
       <div className="container-site grid grid-cols-1 py-8 md:py-12">
         {kits.length === 0 ? (
-          <EmptyState title="Todavía no hay camisetas publicadas">Vuelve pronto.</EmptyState>
+          <EmptyState title="Todavía no hay camisetas publicadas" />
         ) : (
           <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {kits.map((kit) => (

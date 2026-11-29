@@ -48,7 +48,7 @@ export default async function StorePage({ searchParams }: Props) {
 
       <div className="container-site grid grid-cols-1 gap-10 py-8 md:py-12">
         {catalog.length === 0 ? (
-          <EmptyState title="La tienda está preparando sus productos">Vuelve pronto.</EmptyState>
+          <EmptyState title="La tienda está preparando sus productos" />
         ) : (
           <>
             {catalog.length > 1 && (

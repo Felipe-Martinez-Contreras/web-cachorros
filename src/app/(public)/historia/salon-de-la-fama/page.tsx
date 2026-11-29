@@ -34,7 +34,7 @@ export default async function HallOfFamePage() {
       </PageHero>
       <div className="container-site grid grid-cols-1 py-8 md:py-12">
         {idols.length === 0 ? (
-          <EmptyState title="El salón de la fama se está armando">Vuelve pronto.</EmptyState>
+          <EmptyState title="El salón de la fama se está armando" />
         ) : (
           <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {idols.map((idol) => (

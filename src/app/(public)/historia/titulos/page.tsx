@@ -34,7 +34,7 @@ export default async function HonoursPage() {
       </PageHero>
       <div className="container-site grid grid-cols-1 py-8 md:py-12">
         {honours.length === 0 ? (
-          <EmptyState title="Todavía no hay títulos publicados">Vuelve pronto.</EmptyState>
+          <EmptyState title="Todavía no hay títulos publicados" />
         ) : (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {honours.map((honour) => (

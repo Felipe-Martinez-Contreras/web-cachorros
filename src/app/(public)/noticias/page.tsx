@@ -68,7 +68,7 @@ export default async function NewsListPage({ searchParams }: Props) {
           <EmptyState
             title={filtered ? 'No hay noticias con ese filtro' : 'Todavía no hay noticias publicadas'}
           >
-            {filtered ? 'Prueba con otra categoría o serie.' : 'Vuelve pronto.'}
+            {filtered ? 'Prueba con otra categoría o serie.' : null}
           </EmptyState>
         ) : (
           <>

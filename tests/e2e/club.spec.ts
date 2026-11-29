@@ -173,7 +173,7 @@ test.describe('sin JavaScript', () => {
     test.skip(isSectionHidden('transparencia'), HIDDEN)
     await page.goto('/club/transparencia')
     await page.getByRole('combobox', { name: 'Categoría' }).selectOption('balance')
-    await page.getByRole('button', { name: 'Ver' }).click()
+    await page.getByRole('button', { name: 'Filtrar' }).click()
     await expect(page).toHaveURL(/categoria=balance/)
     await expect(page.getByRole('heading', { level: 3, name: 'Balance anual (ejemplo)' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 3, name: 'Estatutos del club (ejemplo)' })).toHaveCount(0)

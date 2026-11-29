@@ -76,7 +76,7 @@ export default async function FixturePage({ searchParams }: Props) {
             )}
           </>
         ) : (
-          <EmptyState title="Todavía no hay partidos publicados">Vuelve pronto.</EmptyState>
+          <EmptyState title="Todavía no hay partidos publicados" />
         )}
       </div>
     </>

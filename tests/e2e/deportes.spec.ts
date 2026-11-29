@@ -17,7 +17,7 @@ function collectErrors(page: Page): string[] {
   return errors
 }
 
-const NOT_FOUND = 'Este balón se fue fuera de la cancha'
+const NOT_FOUND = 'Este balón se fue afuera'
 
 /** La página 404 del club lleva el encabezado y el pie del sitio (especificación 3.6). */
 async function expectClubNotFound(page: Page) {
@@ -97,7 +97,7 @@ test.describe('partidos', () => {
 
     // La temporada se cambia con un formulario GET.
     await page.getByRole('combobox', { name: 'Temporada' }).selectOption({ index: 1 })
-    await page.getByRole('button', { name: 'Ver' }).click()
+    await page.getByRole('button', { name: 'Filtrar' }).click()
     await expect(page).toHaveURL(/serie=segunda&temporada=\d{4}$/)
     await expect(page.getByText(/todavía no tiene partidos en la Temporada/)).toBeVisible()
 
@@ -257,7 +257,7 @@ test.describe('sin JavaScript', () => {
     await page.getByRole('navigation', { name: 'Series' }).getByRole('link', { name: 'Tercera' }).click()
     await expect(page).toHaveURL(/\/partidos\?serie=tercera$/)
     await page.getByRole('combobox', { name: 'Temporada' }).selectOption({ index: 1 })
-    await page.getByRole('button', { name: 'Ver' }).click()
+    await page.getByRole('button', { name: 'Filtrar' }).click()
     await expect(page).toHaveURL(/serie=tercera&temporada=\d{4}$/)
 
     await page.goto('/partidos/posiciones?serie=honor')

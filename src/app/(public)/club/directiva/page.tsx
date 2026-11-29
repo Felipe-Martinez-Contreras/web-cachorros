@@ -47,7 +47,7 @@ export default async function BoardPage() {
       <PageHero crumbs={[{ href: '/', label: 'Inicio' }, { label: 'Directiva' }]} title="Directiva">
         <p className="max-w-2xl text-(--muted)">
           Quienes dirigen el club. Las actas, balances y rendiciones están en{' '}
-          <Link href="/club/transparencia" className="text-accent underline">
+          <Link href="/club/transparencia" className="text-(--link) underline">
             Transparencia
           </Link>
           .
