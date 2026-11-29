@@ -370,7 +370,7 @@ test.describe('portada', () => {
   test('lo inexistente es un 404 con el marco del sitio', async ({ page }) => {
     const missing = await page.goto('/no-existe')
     expect(missing?.status()).toBe(404)
-    await expect(page.getByRole('heading', { name: 'Este balón se fue fuera de la cancha' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Este balón se fue afuera' })).toBeVisible()
     // La página 404 lleva el encabezado y el pie del sitio (especificación 3.6).
     await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.getByRole('contentinfo')).toBeVisible()

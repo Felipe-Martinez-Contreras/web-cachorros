@@ -169,26 +169,33 @@ export default async function MatchPage({ params }: Props) {
                 </span>
               </p>
               {venue.directions && (
-                <ul className="flex flex-wrap gap-2" aria-label="Cómo llegar">
-                  {(
-                    [
-                      ['Google Maps', venue.directions.google],
-                      ['Waze', venue.directions.waze],
-                      ['Apple Maps', venue.directions.apple],
-                    ] as const
-                  ).map(([label, href]) => (
-                    <li key={label}>
-                      <a
-                        href={href}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                        className={buttonVariants({ variant: 'outline' })}
-                      >
-                        Cómo llegar con {label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <p id="como-llegar" className="font-semibold">
+                    Cómo llegar
+                  </p>
+                  <ul className="flex flex-wrap gap-2" aria-labelledby="como-llegar">
+                    {(
+                      [
+                        ['Google Maps', venue.directions.google],
+                        ['Waze', venue.directions.waze],
+                        ['Apple Maps', venue.directions.apple],
+                      ] as const
+                    ).map(([label, href]) => (
+                      <li key={label}>
+                        <a
+                          href={href}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                          className={buttonVariants({ variant: 'outline' })}
+                        >
+                          {/* La lista ya se llama «Cómo llegar»: el botón dice solo la app, en una línea. */}
+                          {label}
+                          <span className="sr-only">: cómo llegar (se abre en una pestaña nueva)</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </section>
           )}

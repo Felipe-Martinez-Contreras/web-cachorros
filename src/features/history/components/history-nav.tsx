@@ -13,15 +13,16 @@ type HistoryPath = (typeof LINKS)[number]['href'] | '/historia/salon-de-la-fama'
 export function HistoryNav({ current }: { current: HistoryPath }) {
   return (
     <nav aria-label="Secciones de Historia" className="mt-3">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex gap-1 border-b border-(--border)">
         {LINKS.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
               aria-current={link.href === current ? 'page' : undefined}
+              // `tab-link` (globals.css): las mismas pestañas que la galería y las series.
               className={cn(
-                'inline-flex min-h-11 items-center rounded-md border border-(--border) px-4 font-semibold',
-                link.href === current ? 'border-accent bg-accent text-ink' : 'hover:bg-(--fg)/8',
+                'tab-link inline-flex min-h-11 items-center px-4 font-semibold',
+                link.href !== current && 'text-(--muted) hover:text-(--fg)',
               )}
             >
               {link.label}

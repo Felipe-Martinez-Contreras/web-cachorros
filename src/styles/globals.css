@@ -48,6 +48,14 @@
     scale: var(--crest-bare, 1);
   }
 
+  /* Sin palabras huérfanas: títulos en líneas parejas y párrafos sin una palabra sola al final. */
+  :is(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+  :is(p, li, dd, figcaption, blockquote) {
+    text-wrap: pretty;
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
@@ -416,6 +424,18 @@
 }
 .site-public .btn-accent::before {
   background-color: var(--color-paper);
+}
+/* Botón de una línea (el «Hazte socio» del encabezado): no se parte; en el celular va sin flecha. */
+.site-public .btn-nowrap {
+  white-space: nowrap;
+}
+@media (width < 40rem) {
+  .site-public .btn-nowrap {
+    letter-spacing: 0.02em;
+  }
+  .site-public .btn-nowrap::after {
+    display: none;
+  }
 }
 
 /* La flecha es una máscara, no texto: los lectores de pantalla no la leen. Un botón con ícono no la lleva. */

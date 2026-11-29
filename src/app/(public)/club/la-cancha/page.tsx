@@ -12,6 +12,7 @@ import { TrainingSchedule } from '@/features/club/components/training-schedule'
 import { openStreetMapUrls } from '@/features/club/lib/place'
 import { getClubPlace, getTrainingBySeries } from '@/features/club/queries'
 import { pageMetadata } from '@/features/seo/metadata'
+import { formatPlace } from '@/lib/format'
 import { directionsUrls } from '@/lib/links'
 
 export function generateMetadata(): Promise<Metadata> {
@@ -27,7 +28,7 @@ export default async function FieldPage() {
   // Los datos se leen en runtime: sin esto, el build intentaría consultar la base (especificación 3.4).
   await connection()
   const [site, place, training] = await Promise.all([loadSite(), getClubPlace(), getTrainingBySeries('all')])
-  const address = [place.address, place.commune, place.region].filter(Boolean).join(', ')
+  const address = formatPlace(place.address, place.commune, place.region)
   const map = place.geo ? openStreetMapUrls(place.geo.lat, place.geo.lng) : null
   const directions = place.geo ? directionsUrls(place.geo.lat, place.geo.lng) : null
 

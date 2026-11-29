@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/feedback'
 import { SportsNav } from '@/features/matches/components/sports-nav'
 import { resolveSportsParams } from '@/features/matches/lib/public-params'
 import { getSportsNav, resolveSlugRedirect } from '@/features/matches/public-queries'
-import { PlayerCard, StaffCard } from '@/features/players/components/player-card'
+import { PlayerCard, PlayerRow, StaffCard, StaffRow } from '@/features/players/components/player-card'
 import { getSquad } from '@/features/players/public-queries'
 import { pageMetadata } from '@/features/seo/metadata'
 import { playerPositionGroupLabels } from '@/lib/labels'
@@ -39,6 +39,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 const gridClass = 'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5'
+/** Plantel sin fotos: fichas compactas (dorsal y nombre) en vez de retratos de reemplazo. */
+const rowsClass = 'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'
 
 export default async function SquadPage(props: Props) {
   const { squad, season, nav } = await loadSquad(props)
@@ -48,6 +50,9 @@ export default async function SquadPage(props: Props) {
       players: squad.players.filter((player) => player.position === position),
     }))
     .filter((group) => group.players.length > 0)
+  // Retratos solo si la serie tiene al menos una foto; si no, fichas compactas (los menores nunca la traen).
+  const withPhotos =
+    squad.players.some((player) => player.photo) || squad.staff.some((member) => member.photo)
 
   return (
     <>
@@ -83,14 +88,18 @@ export default async function SquadPage(props: Props) {
                 <h2 id={`linea-${group.position}`} className="text-h2 uppercase">
                   {playerPositionGroupLabels[group.position]}
                 </h2>
-                <ul className={gridClass}>
+                <ul className={withPhotos ? gridClass : rowsClass}>
                   {group.players.map((player, index) => (
                     <li key={`${player.shirtNumber}:${player.name}`}>
-                      {/* La primera fila se ve al abrir: sin `lazy`, y el primer retrato es el LCP. */}
-                      <PlayerCard
-                        player={player}
-                        loading={groupIndex > 0 || index >= 4 ? 'lazy' : index === 0 ? 'lcp' : 'eager'}
-                      />
+                      {withPhotos ? (
+                        // La primera fila se ve al abrir: sin `lazy`, y el primer retrato es el LCP.
+                        <PlayerCard
+                          player={player}
+                          loading={groupIndex > 0 || index >= 4 ? 'lazy' : index === 0 ? 'lcp' : 'eager'}
+                        />
+                      ) : (
+                        <PlayerRow player={player} />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -101,10 +110,10 @@ export default async function SquadPage(props: Props) {
                 <h2 id="cuerpo-tecnico" className="text-h2 uppercase">
                   Cuerpo técnico
                 </h2>
-                <ul className={gridClass}>
+                <ul className={withPhotos ? gridClass : rowsClass}>
                   {squad.staff.map((member) => (
                     <li key={`${member.role}:${member.name}`}>
-                      <StaffCard member={member} />
+                      {withPhotos ? <StaffCard member={member} /> : <StaffRow member={member} />}
                     </li>
                   ))}
                 </ul>

@@ -66,7 +66,7 @@ export default async function StandingsPage({ searchParams }: Props) {
             )}
           </>
         ) : (
-          <EmptyState title="Todavía no hay tablas publicadas">Vuelve pronto.</EmptyState>
+          <EmptyState title="Todavía no hay tablas publicadas" />
         )}
       </div>
     </>

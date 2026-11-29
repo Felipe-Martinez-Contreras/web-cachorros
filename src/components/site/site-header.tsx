@@ -29,13 +29,16 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
   return (
     <header className={cn('theme-dark sticky top-0 z-40 border-b border-(--border)', HEADER_HEIGHT)}>
       <div className="container-site flex h-full items-center justify-between gap-4">
-        <Link href="/" className="flex min-h-11 items-center gap-3">
-          <ClubCrest site={site} className="size-11" />
-          <span className="grid leading-none">
-            <span className="font-display text-xl font-extrabold uppercase [font-stretch:75%]">
+        {/* El nombre va en una sola línea: partido en dos, el bloque no cabía en los 64 px del encabezado. */}
+        <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2 sm:gap-3">
+          <ClubCrest site={site} className="size-10 sm:size-11" />
+          <span className="grid gap-0.5 leading-none">
+            <span className="font-display text-xl font-extrabold whitespace-nowrap uppercase [font-stretch:75%]">
               {site.shortName}
             </span>
-            <span className="text-xs font-medium text-(--muted)">Desde {site.foundedYear}</span>
+            <span className="text-xs font-semibold whitespace-nowrap text-(--muted)">
+              Desde {site.foundedYear}
+            </span>
             <span className="sr-only">, ir al inicio</span>
           </span>
         </Link>
@@ -89,7 +92,10 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
           </ul>
         </nav>
 
-        <Link href={MEMBERSHIP_NAV.href} className={buttonVariants({ variant: 'accent', size: 'sm' })}>
+        <Link
+          href={MEMBERSHIP_NAV.href}
+          className={buttonVariants({ variant: 'accent', size: 'sm', className: 'btn-nowrap shrink-0' })}
+        >
           {MEMBERSHIP_NAV.label}
         </Link>
       </div>

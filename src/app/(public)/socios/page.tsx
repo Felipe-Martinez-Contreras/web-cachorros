@@ -127,8 +127,7 @@ export default async function MembershipPage({ searchParams }: Props) {
     <>
       <PageHero crumbs={[{ href: '/', label: 'Inicio' }, { label: 'Hazte socio' }]} title="Hazte socio">
         <p className="max-w-2xl text-(--muted)">
-          Ser socio es la forma más directa de sostener al club: sus series, sus formativas y su cancha.
-          También puedes{' '}
+          Ser socio es la forma más directa de sostener al club: sus series y su cancha. También puedes{' '}
           <a href="#aporta" className="text-(--link) underline">
             hacer un aporte
           </a>{' '}
@@ -143,7 +142,7 @@ export default async function MembershipPage({ searchParams }: Props) {
       {benefits && (
         <section
           aria-labelledby="beneficios"
-          className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8"
+          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
         >
           <h2 id="beneficios" className="text-h2 uppercase">
             {benefits.title ?? 'Beneficios'}
@@ -157,8 +156,18 @@ export default async function MembershipPage({ searchParams }: Props) {
           Planes y cuotas
         </h2>
         {plans.length === 0 ? (
-          <EmptyState title="Pronto abriremos las inscripciones">
-            Mientras tanto, escríbenos y te avisamos.
+          // Sin planes no hay formulario: el botón a /contacto es la salida aunque el club no tenga WhatsApp
+          // ni correo cargados.
+          <EmptyState
+            title="Pronto abriremos las inscripciones"
+            className="max-w-3xl"
+            action={
+              <Link href="/contacto" className={buttonVariants({ variant: 'primary' })}>
+                Escríbenos
+              </Link>
+            }
+          >
+            Déjanos tus datos y te avisamos cuando abramos.
             <DirectChannels site={site} />
           </EmptyState>
         ) : (
@@ -174,7 +183,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         <section
           id="formulario"
           aria-labelledby="formulario-titulo"
-          className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8"
+          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
         >
           <h2 id="formulario-titulo" className="text-h2 uppercase">
             Inscríbete
@@ -202,7 +211,7 @@ export default async function MembershipPage({ searchParams }: Props) {
       <section
         id="aporta"
         aria-labelledby="aporta-titulo"
-        className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8"
+        className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
       >
         <h2 id="aporta-titulo" className="text-h2 uppercase">
           Haz un aporte
@@ -220,7 +229,13 @@ export default async function MembershipPage({ searchParams }: Props) {
         {donation.transferText ? (
           <CopyBlock text={donation.transferText} buttonLabel="Copiar datos" />
         ) : (
-          <p className="text-(--muted)">Pronto publicaremos los datos. Mientras tanto, escríbenos.</p>
+          <p className="text-(--muted)">
+            Pronto publicaremos los datos. Mientras tanto,{' '}
+            <Link href="/contacto" className="text-(--link) underline">
+              escríbenos
+            </Link>
+            .
+          </p>
         )}
         <div className="flex flex-wrap gap-3">
           {donation.paymentUrl && (
@@ -246,7 +261,10 @@ export default async function MembershipPage({ searchParams }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="auspicia" className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8">
+      <section
+        aria-labelledby="auspicia"
+        className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
+      >
         <h2 id="auspicia" className="text-h2 uppercase">
           Auspicia al club
         </h2>
@@ -263,7 +281,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         <section
           id="preguntas"
           aria-labelledby="preguntas-titulo"
-          className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8 md:pb-12"
+          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8 md:pb-12"
         >
           <h2 id="preguntas-titulo" className="text-h2 uppercase">
             {faq.title ?? 'Preguntas frecuentes'}

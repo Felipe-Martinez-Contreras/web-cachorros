@@ -69,7 +69,7 @@ export default async function AlbumPage({ params }: Props) {
         )}
       </header>
       {album.photos.length === 0 ? (
-        <EmptyState title="Este álbum todavía no tiene fotos">Vuelve pronto.</EmptyState>
+        <EmptyState title="Este álbum todavía no tiene fotos" />
       ) : (
         <AlbumLightbox title={album.title} photos={album.photos} />
       )}

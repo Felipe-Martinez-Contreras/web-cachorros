@@ -80,7 +80,7 @@ export default async function TransparencyPage({ searchParams }: Props) {
           <EmptyState
             title={filtered ? 'No hay documentos con ese filtro' : 'Todavía no hay documentos publicados'}
           >
-            {filtered ? 'Prueba con otra categoría o año.' : 'Vuelve pronto.'}
+            {filtered ? 'Prueba con otra categoría o año.' : null}
           </EmptyState>
         ) : (
           <>

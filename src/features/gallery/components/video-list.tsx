@@ -10,7 +10,7 @@ import type { VideoDTO } from '../dto'
  * clic: YouTube va detrás de su fachada y Facebook es un enlace.
  */
 export function VideoList({ videos }: { videos: VideoDTO[] }) {
-  if (videos.length === 0) return <EmptyState title="Todavía no hay videos">Vuelve pronto.</EmptyState>
+  if (videos.length === 0) return <EmptyState title="Todavía no hay videos" />
   return (
     <ul className="grid gap-x-6 gap-y-10 md:grid-cols-2">
       {videos.map((video) => (

@@ -16,8 +16,16 @@ type SeriesTabsProps = {
  */
 export function SeriesTabs({ series, activeSlug, hrefFor, label = 'Series', className }: SeriesTabsProps) {
   return (
-    <nav aria-label={label} className={cn('-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0', className)}>
-      <ul className="flex min-w-max gap-1 border-b border-(--border)">
+    // En el celular las pestañas no caben: el borde derecho se desvanece para mostrar que hay más, y el
+    // relleno final deja la última fuera del desvanecido al llegar al final.
+    <nav
+      aria-label={label}
+      className={cn(
+        '-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_85%,transparent)] md:mx-0 md:px-0 md:[mask-image:none]',
+        className,
+      )}
+    >
+      <ul className="flex min-w-max gap-1 border-b border-(--border) pr-12 md:pr-0">
         {series.map((item) => {
           const active = item.slug === activeSlug
           return (

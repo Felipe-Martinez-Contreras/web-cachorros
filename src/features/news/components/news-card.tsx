@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ClubImage } from '@/components/site/club-image'
+import { ScoreText } from '@/components/site/score-text'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/cn'
 import { formatShortDate } from '@/lib/format'
@@ -47,7 +48,7 @@ export function NewsCard({
   const href = `/noticias/${news.slug}`
   const link = (
     <Link href={href} className="after:absolute after:inset-0 hover:underline hover:underline-offset-4">
-      {news.title}
+      <ScoreText text={news.title} />
     </Link>
   )
 
@@ -87,7 +88,14 @@ export function NewsCard({
         )}
       </div>
       <Meta news={news} />
-      <Heading className={featured ? 'text-h2' : 'text-xl leading-snug font-bold'}>{link}</Heading>
+      {/* La misma letra condensada en la portada y en /noticias; la fila compacta va en la letra del texto. */}
+      <Heading
+        className={
+          featured ? 'text-h2' : 'font-display text-[1.625rem] leading-none font-extrabold [font-stretch:75%]'
+        }
+      >
+        {link}
+      </Heading>
       {news.excerpt && (
         <p className={cn('text-(--muted)', featured ? 'line-clamp-3 text-lg' : 'line-clamp-2')}>
           {news.excerpt}

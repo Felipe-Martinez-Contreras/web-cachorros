@@ -92,7 +92,7 @@ export function FilterForm({
         </label>
       ))}
       <button type="submit" className={buttonVariants({ variant: 'dark' })}>
-        Ver
+        Filtrar
       </button>
     </form>
   )
