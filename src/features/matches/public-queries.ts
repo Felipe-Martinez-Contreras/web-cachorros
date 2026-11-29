@@ -33,7 +33,14 @@ import type {
   TeamDTO,
 } from './dto'
 import { namedPlayerIds, selectEventRows, toEventDTOs } from './public-events'
-import { featuredSeriesId, isClubMatch, selectMatches, toMatchDTO } from './queries'
+import {
+  featuredSeriesId,
+  isClubMatch,
+  lightCrest,
+  lightCrestSelect,
+  selectMatches,
+  toMatchDTO,
+} from './queries'
 
 // Lecturas públicas de la sección Partidos: cacheadas por tags (especificación 3.4). Toda mutación del
 // panel invalida el conjunto mínimo, así que un cambio se ve en la carga siguiente.
@@ -247,9 +254,11 @@ export async function getStandings(seriesId: string, seasonId: string): Promise<
               focalX: mediaAssets.focalX,
               focalY: mediaAssets.focalY,
             },
+            light: lightCrestSelect,
           })
           .from(teams)
           .leftJoin(mediaAssets, eq(mediaAssets.id, teams.crestMediaId))
+          .leftJoin(lightCrest, eq(lightCrest.id, teams.crestLightMediaId))
           .where(inArray(teams.id, teamIds))
       : []
   const teamById = new Map<string, TeamDTO>(
@@ -260,6 +269,7 @@ export async function getStandings(seriesId: string, seasonId: string): Promise<
         shortName: team.shortName,
         isOwnClub: team.isOwnClub,
         crest: toImageDTO(team.crest),
+        crestLight: team.isOwnClub ? toImageDTO(team.light) : null,
       },
     ]),
   )

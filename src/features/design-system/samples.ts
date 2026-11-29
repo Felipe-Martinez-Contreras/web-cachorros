@@ -7,11 +7,18 @@ import type { SponsorDTO } from '@/features/sponsors/dto'
 // Datos de muestra para la página del sistema de diseño. No vienen de la BD: los nombres son genéricos
 // a propósito («Rival A»), para que nadie los confunda con datos del club.
 
-const club: TeamDTO = { name: 'Los Cachorros', shortName: 'Cachorros', crest: null, isOwnClub: true }
+const club: TeamDTO = {
+  name: 'Los Cachorros',
+  shortName: 'Cachorros',
+  crest: null,
+  crestLight: null,
+  isOwnClub: true,
+}
 const rival = (letter: string): TeamDTO => ({
   name: `Rival ${letter}`,
   shortName: `Rival ${letter}`,
   crest: null,
+  crestLight: null,
   isOwnClub: false,
 })
 

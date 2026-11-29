@@ -15,6 +15,7 @@ const FALLBACK_SITE: SiteDTO = {
   foundedYear: 1934,
   foundedOn: '1934-04-01',
   crest: null,
+  crestLight: null,
   whatsapp: null,
   phone: null,
   email: null,

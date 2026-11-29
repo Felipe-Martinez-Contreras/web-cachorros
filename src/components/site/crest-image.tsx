@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { cn } from '@/lib/cn'
 import { type CrestScale, crestScale } from '@/lib/images/crest'
 import type { ImageDTO } from '@/lib/images/dto'
 import { ClubImage } from './club-image'
@@ -11,11 +12,32 @@ function crestVars(scale: CrestScale): CSSProperties {
   return { '--crest-disc': scale.disc, '--crest-bare': scale.bare } as CSSProperties
 }
 
+type CrestImageProps = {
+  image: ImageDTO | null
+  /** Versión para fondo claro (solo el club propio). Sin ella, `image` va en los dos fondos. */
+  light?: ImageDTO | null
+  sizes: string
+}
+
+/**
+ * Con versión para fondo claro salen las dos y se ve la que corresponde al tema de la sección más cercana
+ * (`--crest-dark` / `--crest-light`, tokens.css). La oculta no se descarga (`loading="lazy"`).
+ */
+export function CrestImage({ image, light, sizes }: CrestImageProps) {
+  if (!light) return <CrestPicture image={image} sizes={sizes} />
+  return (
+    <>
+      <CrestPicture image={image} sizes={sizes} className="crest-for-dark" />
+      <CrestPicture image={light} sizes={sizes} className="crest-for-light" />
+    </>
+  )
+}
+
 /**
  * Imagen de un escudo dentro de `.crest`: ocupa la caja con `object-contain` y se escala según lo visible,
  * para que todos se perciban del mismo tamaño y ninguno se salga del disco. Decorativa (`alt=""`).
  */
-export function CrestImage({ image, sizes }: { image: ImageDTO | null; sizes: string }) {
+function CrestPicture({ image, sizes, className }: Omit<CrestImageProps, 'light'> & { className?: string }) {
   if (!image) {
     return (
       // biome-ignore lint/performance/noImgElement: archivo estático pequeño, sin optimizador (2.7)
@@ -24,7 +46,7 @@ export function CrestImage({ image, sizes }: { image: ImageDTO | null; sizes: st
         alt=""
         width={96}
         height={96}
-        className="size-full object-contain"
+        className={cn('size-full object-contain', className)}
         style={crestVars(GENERIC_CREST_SCALE)}
       />
     )
@@ -34,7 +56,7 @@ export function CrestImage({ image, sizes }: { image: ImageDTO | null; sizes: st
       image={image}
       alt=""
       sizes={sizes}
-      className="size-full object-contain"
+      className={cn('size-full object-contain', className)}
       style={{
         backgroundImage: 'none',
         objectPosition: 'center',

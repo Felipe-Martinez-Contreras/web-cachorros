@@ -13,17 +13,21 @@ export function TeamForm({
   action,
   defaults,
   crest,
+  ownCrestLight,
 }: {
   action: Action
   defaults: TeamFormValues
   crest: MediaThumbDTO | null
+  /** Solo en la ficha del club propio: muestra «Escudo para fondo claro» (`null`: todavía sin imagen). */
+  ownCrestLight?: MediaThumbDTO | null
 }) {
+  const isOwnClub = ownCrestLight !== undefined
   return (
     <EntityForm
       schema={teamSchema}
       action={action}
       defaultValues={defaults}
-      mediaPreviews={{ crestMediaId: crest }}
+      mediaPreviews={{ crestMediaId: crest, crestLightMediaId: ownCrestLight ?? null }}
       redirectTo="/admin/rivales"
       cancelHref="/admin/rivales"
       fields={[
@@ -41,8 +45,22 @@ export function TeamForm({
           type: 'media',
           kind: 'logo',
           required: false,
-          help: 'Cuadrado y con fondo transparente si es posible. Sin escudo se muestran las iniciales.',
+          help: isOwnClub
+            ? 'Con fondo transparente. Se ve directo sobre el negro del sitio (encabezado y pie), sin disco.'
+            : 'Cuadrado y con fondo transparente si es posible. Sin escudo se muestran las iniciales.',
         },
+        ...(isOwnClub
+          ? [
+              {
+                name: 'crestLightMediaId' as const,
+                label: 'Escudo para fondo claro',
+                type: 'media' as const,
+                kind: 'logo' as const,
+                required: false,
+                help: 'Opcional, con fondo transparente y letras oscuras. Se usa en las zonas blancas del sitio (partidos y tabla). Si queda vacío, ahí va el escudo normal.',
+              },
+            ]
+          : []),
         {
           name: 'cardCrestStyle',
           label: 'Escudo monocromo en las tarjetas',

@@ -35,7 +35,8 @@ export async function crearRival(input: unknown): Result {
       const slug = await resolveSlug(tx, teams, data.name)
       const [row] = await tx
         .insert(teams)
-        .values({ ...data, slug })
+        // El escudo para fondo claro es solo del club propio.
+        .values({ ...data, crestLightMediaId: null, slug })
         .returning({ id: teams.id })
       if (!row) throw new Error('El club no se creó.')
       return { id: row.id, summary: `Creó el rival ${data.name}`, meta: data }
@@ -56,18 +57,21 @@ export async function actualizarEquipo(id: string, input: unknown): Result {
       const teamId = assertId(id, 'No encontramos ese club.')
       await assertPublishableMedia(tx, data.crestMediaId, 'crestMediaId')
       const [current] = await tx
-        .select({ slug: teams.slug, name: teams.name })
+        .select({ slug: teams.slug, name: teams.name, isOwnClub: teams.isOwnClub })
         .from(teams)
         .where(eq(teams.id, teamId))
         .for('update')
       if (!current) throw new Rejection('No encontramos ese club. Puede que lo hayan eliminado.')
+      // El escudo para fondo claro es solo del club propio (`teams_crest_light_check`).
+      const crestLightMediaId = current.isOwnClub ? data.crestLightMediaId : null
+      await assertPublishableMedia(tx, crestLightMediaId, 'crestLightMediaId')
       const slug = data.name === current.name ? current.slug : await resolveSlug(tx, teams, data.name, teamId)
       await tx
         .update(teams)
-        .set({ ...data, slug })
+        .set({ ...data, crestLightMediaId, slug })
         .where(eq(teams.id, teamId))
       await recordSlugChange(tx, 'team', teamId, current.slug, slug)
-      return { id: teamId, summary: `Editó el club ${data.name}`, meta: data }
+      return { id: teamId, summary: `Editó el club ${data.name}`, meta: { ...data, crestLightMediaId } }
     },
   })
 }

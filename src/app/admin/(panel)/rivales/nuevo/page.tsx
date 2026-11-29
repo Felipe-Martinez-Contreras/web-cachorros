@@ -14,7 +14,14 @@ export default async function NewTeamPage() {
       <TeamForm
         action={crearRival}
         crest={null}
-        defaults={{ name: '', shortName: '', commune: '', crestMediaId: '', cardCrestStyle: 'color' }}
+        defaults={{
+          name: '',
+          shortName: '',
+          commune: '',
+          crestMediaId: '',
+          crestLightMediaId: '',
+          cardCrestStyle: 'color',
+        }}
       />
     </>
   )

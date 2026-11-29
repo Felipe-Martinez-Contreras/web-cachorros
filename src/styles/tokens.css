@@ -83,6 +83,9 @@
  */
 :root,
 .theme-light {
+  /* Cuál versión del escudo del club se ve (`CrestImage`). */
+  --crest-dark: none;
+  --crest-light: block;
   --bg: var(--color-paper);
   --fg: var(--color-ink);
   /* neutral-600 y no 500: el texto secundario también va sobre fondos grises, donde 500 no alcanza AA. */
@@ -94,6 +97,8 @@
   --focus: var(--color-accent-strong);
 }
 .theme-dark {
+  --crest-dark: block;
+  --crest-light: none;
   --bg: var(--color-ink);
   --fg: var(--color-paper);
   --muted: var(--color-neutral-400);
@@ -112,6 +117,8 @@
  */
 .site-public,
 .site-public .theme-dark {
+  --crest-dark: block;
+  --crest-light: none;
   --bg: var(--color-ink);
   --fg: var(--color-paper);
   --muted: var(--color-neutral-400);
@@ -123,6 +130,8 @@
   --focus: var(--color-accent);
 }
 .site-public .theme-light {
+  --crest-dark: none;
+  --crest-light: block;
   --bg: var(--color-paper);
   --fg: var(--color-ink);
   --muted: var(--color-neutral-600);

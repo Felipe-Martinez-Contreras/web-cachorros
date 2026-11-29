@@ -7,13 +7,14 @@ import { CrestImage } from './crest-image'
 import { clubNav, MAIN_NAV, MEMBERSHIP_NAV, type NavState, STORE_NAV } from './nav'
 import { NavLink } from './nav-link'
 
-type Brand = Pick<SiteDTO, 'clubName' | 'shortName' | 'foundedYear' | 'crest'>
+type Crests = Pick<SiteDTO, 'crest' | 'crestLight'>
+type Brand = Crests & Pick<SiteDTO, 'clubName' | 'shortName' | 'foundedYear'>
 
-/** Escudo del club. Decorativo: el nombre siempre va escrito al lado. */
-export function ClubCrest({ site, className }: { site: Pick<SiteDTO, 'crest'>; className?: string }) {
+/** Escudo del club, sin disco en las secciones oscuras. Decorativo: el nombre siempre va escrito al lado. */
+export function ClubCrest({ site, className }: { site: Crests; className?: string }) {
   return (
-    <span className={cn('crest block shrink-0', className)}>
-      <CrestImage image={site.crest} sizes="96px" />
+    <span className={cn('crest crest-own block shrink-0', className)}>
+      <CrestImage image={site.crest} light={site.crestLight} sizes="96px" />
     </span>
   )
 }

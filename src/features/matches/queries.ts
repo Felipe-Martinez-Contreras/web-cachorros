@@ -27,6 +27,8 @@ const homeTeam = alias(teams, 'home_team')
 const awayTeam = alias(teams, 'away_team')
 const homeCrest = alias(mediaAssets, 'home_crest')
 const awayCrest = alias(mediaAssets, 'away_crest')
+/** Escudo para fondo claro: solo lo tiene el club propio, que va a lo más en un lado de cada partido. */
+export const lightCrest = alias(mediaAssets, 'light_crest')
 
 // Drizzle solo anida un nivel en `select`: equipo y escudo van como grupos separados.
 const homeSelect = {
@@ -62,6 +64,17 @@ const awayCrestSelect = {
   focalY: awayCrest.focalY,
 }
 
+export const lightCrestSelect = {
+  variants: lightCrest.variants,
+  width: lightCrest.width,
+  height: lightCrest.height,
+  altText: lightCrest.altText,
+  lqip: lightCrest.lqip,
+  credit: lightCrest.credit,
+  focalX: lightCrest.focalX,
+  focalY: lightCrest.focalY,
+}
+
 /** Una sola consulta por lista de partidos: equipos, escudos, serie, competencia y cancha con joins. */
 export function selectMatches() {
   return db
@@ -89,6 +102,7 @@ export function selectMatches() {
       homeCrest: homeCrestSelect,
       away: awaySelect,
       awayCrest: awayCrestSelect,
+      lightCrest: lightCrestSelect,
       venueName: venues.name,
       venueLat: venues.geoLat,
       venueLng: venues.geoLng,
@@ -100,17 +114,26 @@ export function selectMatches() {
     .innerJoin(awayTeam, eq(awayTeam.id, matches.awayTeamId))
     .leftJoin(homeCrest, eq(homeCrest.id, homeTeam.crestMediaId))
     .leftJoin(awayCrest, eq(awayCrest.id, awayTeam.crestMediaId))
+    .leftJoin(
+      lightCrest,
+      or(eq(lightCrest.id, homeTeam.crestLightMediaId), eq(lightCrest.id, awayTeam.crestLightMediaId)),
+    )
     .leftJoin(venues, eq(venues.id, matches.venueId))
 }
 
 export type MatchRow = Awaited<ReturnType<typeof selectMatches>>[number]
 
-export function toTeamDTO(team: MatchRow['home'], crest: MatchRow['homeCrest']): TeamDTO {
+export function toTeamDTO(
+  team: MatchRow['home'],
+  crest: MatchRow['homeCrest'],
+  light: MatchRow['lightCrest'],
+): TeamDTO {
   return {
     name: team.name,
     shortName: team.shortName,
     isOwnClub: team.isOwnClub,
     crest: toImageDTO(crest),
+    crestLight: team.isOwnClub ? toImageDTO(light) : null,
   }
 }
 
@@ -129,8 +152,8 @@ export function toMatchDTO(row: MatchRow): MatchDTO {
     halfLengthMinutes: row.halfLengthMinutes,
     resolution: row.resolution,
     clubSide: row.clubSide,
-    home: toTeamDTO(row.home, row.homeCrest),
-    away: toTeamDTO(row.away, row.awayCrest),
+    home: toTeamDTO(row.home, row.homeCrest, row.lightCrest),
+    away: toTeamDTO(row.away, row.awayCrest, row.lightCrest),
     homeScore: row.homeScore,
     awayScore: row.awayScore,
     homePenalties: row.homePenalties,
@@ -322,16 +345,17 @@ export async function getFeaturedStandings(): Promise<StandingsDTO | null> {
   if (ranked.length === 0) return null
 
   const teamRows = await db
-    .select({ id: homeTeam.id, team: homeSelect, crest: homeCrestSelect })
+    .select({ id: homeTeam.id, team: homeSelect, crest: homeCrestSelect, light: lightCrestSelect })
     .from(homeTeam)
     .leftJoin(homeCrest, eq(homeCrest.id, homeTeam.crestMediaId))
+    .leftJoin(lightCrest, eq(lightCrest.id, homeTeam.crestLightMediaId))
     .where(
       inArray(
         homeTeam.id,
         ranked.map((row) => row.teamId),
       ),
     )
-  const teamById = new Map(teamRows.map((row) => [row.id, toTeamDTO(row.team, row.crest)]))
+  const teamById = new Map(teamRows.map((row) => [row.id, toTeamDTO(row.team, row.crest, row.light)]))
   const clubId = teamRows.find((row) => row.team.isOwnClub)?.id
 
   const visible = clubId ? compactStandings(ranked, clubId) : ranked.slice(0, 5)

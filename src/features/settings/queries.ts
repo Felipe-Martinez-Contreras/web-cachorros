@@ -1,5 +1,6 @@
 import 'server-only'
 import { eq, inArray } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { cacheLife, cacheTag } from 'next/cache'
 import { db } from '@/db/client'
 import { mediaAssets, siteSettings, teams } from '@/db/schema'
@@ -19,6 +20,18 @@ const imageSelect = {
   credit: mediaAssets.credit,
   focalX: mediaAssets.focalX,
   focalY: mediaAssets.focalY,
+}
+
+const lightCrest = alias(mediaAssets, 'crest_light')
+const lightCrestSelect = {
+  variants: lightCrest.variants,
+  width: lightCrest.width,
+  height: lightCrest.height,
+  altText: lightCrest.altText,
+  lqip: lightCrest.lqip,
+  credit: lightCrest.credit,
+  focalX: lightCrest.focalX,
+  focalY: lightCrest.focalY,
 }
 
 const SOCIAL_ORDER: SocialPlatform[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'x']
@@ -49,10 +62,11 @@ export async function getSite(): Promise<SiteDTO | null> {
     .limit(1)
   if (!row) return null
 
-  const [crest] = await db
-    .select(imageSelect)
+  const [club] = await db
+    .select({ crest: imageSelect, crestLight: lightCrestSelect })
     .from(teams)
-    .innerJoin(mediaAssets, eq(mediaAssets.id, teams.crestMediaId))
+    .leftJoin(mediaAssets, eq(mediaAssets.id, teams.crestMediaId))
+    .leftJoin(lightCrest, eq(lightCrest.id, teams.crestLightMediaId))
     .where(eq(teams.isOwnClub, true))
     .limit(1)
 
@@ -75,7 +89,8 @@ export async function getSite(): Promise<SiteDTO | null> {
     shortName: row.shortName,
     foundedYear: Number(row.foundedOn.slice(0, 4)),
     foundedOn: row.foundedOn,
-    crest: toImageDTO(crest),
+    crest: toImageDTO(club?.crest),
+    crestLight: toImageDTO(club?.crestLight),
     whatsapp: row.whatsappE164,
     phone: row.phoneE164,
     email: row.publicEmail,

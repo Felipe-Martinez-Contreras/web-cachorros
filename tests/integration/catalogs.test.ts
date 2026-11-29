@@ -9,6 +9,7 @@ const { db, sql } = await import('@/db/client')
 const schema = await import('@/db/schema')
 const {
   auditLog,
+  mediaAssets,
   players,
   seasons,
   series,
@@ -22,6 +23,8 @@ const seriesActions = await import('@/features/series/actions')
 const teamActions = await import('@/features/teams/actions')
 const playerActions = await import('@/features/players/actions')
 const staffActions = await import('@/features/staff/actions')
+const { getMediaUsage } = await import('@/features/media/queries')
+const { getSite } = await import('@/features/settings/queries')
 const { getPlayerAdmin, listPlayersAdmin } = await import('@/features/players/queries')
 
 const admin = postgres(testDb.adminUrl, { max: 1, onnotice: () => {} })
@@ -414,6 +417,60 @@ describe('rivales y canchas', () => {
     const [created] = await db.select().from(teams).where(eq(teams.id, fresh))
     expect(created).toMatchObject({ slug: 'union-el-boldo', isOwnClub: false, crestMediaId: null })
     expect((await teamActions.eliminarRival(fresh)).ok).toBe(true)
+  })
+
+  it('el escudo para fondo claro es solo del club propio', async () => {
+    const [own] = await db.select().from(teams).where(eq(teams.isOwnClub, true))
+    const [rival] = await db.select().from(teams).where(eq(teams.slug, 'rival-de-prueba'))
+    if (!own || !rival) throw new Error('Faltan los equipos de prueba.')
+    const [media] = await db
+      .insert(mediaAssets)
+      .values({
+        kind: 'imagen',
+        storageKey: 'escudo-claro',
+        altText: 'Escudo para fondo claro',
+        mime: 'image/png',
+        bytes: 1,
+        width: 100,
+        height: 120,
+        variants: { master: 'escudo-claro/master.png', webp: [], png512: 'escudo-claro/png512.png' },
+      })
+      .returning({ id: mediaAssets.id })
+    if (!media) throw new Error('No se creó la imagen.')
+    const input = (team: typeof own) => ({
+      name: team.name,
+      shortName: team.shortName,
+      commune: '',
+      crestMediaId: '',
+      crestLightMediaId: media.id,
+    })
+    const lightOf = async (id: string) =>
+      (await db.select({ light: teams.crestLightMediaId }).from(teams).where(eq(teams.id, id)))[0]?.light
+
+    try {
+      await idOf(teamActions.actualizarEquipo(own.id, input(own)))
+      expect(await lightOf(own.id)).toBe(media.id)
+      // Aparece «en uso»: la biblioteca no deja eliminarlo.
+      expect(await getMediaUsage(media.id)).toEqual([{ label: 'Escudos de equipos', count: 1 }])
+      // El sitio lo recibe aunque el club no tenga cargado el escudo normal.
+      const site = await getSite()
+      expect(site?.crest).toBeNull()
+      expect(site?.crestLight?.src).toBe('/media/escudo-claro/master.png')
+
+      // En un rival se descarta, y la BD tampoco lo acepta.
+      await idOf(teamActions.actualizarEquipo(rival.id, input(rival)))
+      expect(await lightOf(rival.id)).toBeNull()
+      await expect(
+        admin`update teams set crest_light_media_id = ${media.id} where id = ${rival.id}`,
+      ).rejects.toThrow(/teams_crest_light_check/)
+
+      // Vacío: vuelve a usarse el escudo normal.
+      await idOf(teamActions.actualizarEquipo(own.id, { ...input(own), crestLightMediaId: '' }))
+      expect(await lightOf(own.id)).toBeNull()
+    } finally {
+      await admin`update teams set crest_light_media_id = null`
+      await admin`delete from media_assets where id = ${media.id}`
+    }
   })
 
   it('una cancha guarda las coordenadas del enlace pegado y rechaza uno sin coordenadas', async () => {

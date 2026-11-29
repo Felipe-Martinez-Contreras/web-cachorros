@@ -71,6 +71,13 @@
       "when": 1793152668035,
       "tag": "0009_publicacion_programada",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795957587934,
+      "tag": "0010_escudo_fondo_claro",
+      "breakpoints": true
     }
   ]
 }
