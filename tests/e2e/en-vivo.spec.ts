@@ -96,16 +96,23 @@ test('el admin juega el partido en vivo y el visitante lo ve sin recargar', asyn
   })
   const visitor = await visitorContext.newPage()
   await visitor.goto('/')
-  const strip = visitor.getByRole('region', { name: 'Partidos en vivo' })
-  await expect(strip.getByText('Cachorros 0, Los Litres 0')).toBeVisible()
+  // Las placas de la tarjeta central del centro de partidos se actualizan con el polling.
+  const strip = visitor
+    .getByRole('region', { name: 'Partidos', exact: true })
+    .getByRole('article', { name: /^En vivo: / })
+  // Texto exacto: la tarjeta también lleva el aviso «Gol. Cachorros 1, Los Litres 0.» (aria-live).
+  await expect(strip.getByText('Cachorros 0, Los Litres 0.', { exact: true })).toBeAttached()
 
   // Gol del club: la portada lo muestra sin recargar (≤ 30 s).
   await admin.clubGoal()
   await expect(admin.score).toHaveText(/Cachorros 1 – 0 Los Litres/)
-  await expect(strip.getByText('Cachorros 1, Los Litres 0')).toBeVisible({ timeout: 30_000 })
+  await expect(strip.getByText('Cachorros 1, Los Litres 0.', { exact: true })).toBeAttached({
+    timeout: 30_000,
+  })
+  await expect(strip.getByText('Gol. Cachorros 1, Los Litres 0.', { exact: true })).toBeAttached()
 
   // El detalle del partido, también sin recargar.
-  await strip.getByRole('link', { name: 'Seguir el partido' }).click()
+  await strip.getByRole('link', { name: 'Ver el partido' }).click()
   await expect(visitor.getByText('Cachorros 1, Los Litres 0').first()).toBeVisible()
   const timeline = visitor.getByRole('region', { name: 'Cronología' })
   await admin.rivalGoal()

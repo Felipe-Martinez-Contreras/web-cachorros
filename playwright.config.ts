@@ -28,6 +28,9 @@ export default defineConfig({
     timezoneId: 'America/Santiago',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // El carrusel de la portada no avanza solo con movimiento reducido: así la primera diapositiva (el
+    // título) queda fija durante las pruebas. `portada.spec.ts` prueba el avance con `no-preference`.
+    reducedMotion: 'reduce',
   },
   projects: [
     {

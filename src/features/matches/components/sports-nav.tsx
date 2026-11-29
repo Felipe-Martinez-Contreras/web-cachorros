@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { FilterForm } from '@/components/site/page-shell'
+import { isHiddenPath } from '@/config/secciones'
 import { cn } from '@/lib/cn'
 import type { SportsNavDTO } from '../dto'
 import { sportsQuery } from '../lib/public-params'
@@ -43,7 +44,7 @@ export function SportsNav({ nav, path, section, seriesSlug, season, seriesInPath
         {section && (
           <nav aria-label="Secciones de partidos">
             <ul className="flex flex-wrap gap-2">
-              {SECTIONS.map((item) => (
+              {SECTIONS.filter((item) => !isHiddenPath(item.path)).map((item) => (
                 <li key={item.key}>
                   <Link
                     href={`${item.path}${sportsQuery(seriesSlug, season)}`}
@@ -51,8 +52,8 @@ export function SportsNav({ nav, path, section, seriesSlug, season, seriesInPath
                     className={cn(
                       'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
                       item.key === section
-                        ? 'border-ink bg-ink text-paper'
-                        : 'border-neutral-300 hover:border-ink',
+                        ? 'border-(--fg) bg-(--fg) text-(--bg)'
+                        : 'border-(--border) hover:border-(--fg)',
                     )}
                   >
                     {item.label}

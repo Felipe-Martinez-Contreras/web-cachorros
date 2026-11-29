@@ -1,7 +1,19 @@
 import postgres from 'postgres'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testDb } from './db-urls'
 import { actAs, ensureTestUsers, invalidatedTags } from './session'
+
+// La tienda puede estar oculta (`src/config/secciones.ts`): su código se conserva y se sigue probando.
+// Aquí se la da por visible para probar el pedido, y aparte se revisa que oculta responda 404.
+const sections = vi.hoisted(() => ({ storeHidden: false }))
+vi.mock('@/config/secciones', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/config/secciones')>()
+  return {
+    ...real,
+    isSectionHidden: (key: Parameters<typeof real.isSectionHidden>[0]) =>
+      key === 'tienda' ? sections.storeHidden : real.isSectionHidden(key),
+  }
+})
 
 const { sql } = await import('@/db/client')
 const { proxySql } = await import('@/db/proxy-client')
@@ -197,6 +209,17 @@ describe('pedido por WhatsApp', () => {
       '/tienda/camiseta-oficial-local?error=cantidad#pedido',
     )
     expect(back(await order('no-existe', 'talla=M&cantidad=1'))).toBe('/tienda')
+  })
+
+  it('con la tienda oculta responde 404, sin armar el pedido', async () => {
+    sections.storeHidden = true
+    try {
+      const response = await order('camiseta-oficial-local', 'talla=M&cantidad=1')
+      expect(response.status).toBe(404)
+      expect(response.headers.get('location')).toBeNull()
+    } finally {
+      sections.storeHidden = false
+    }
   })
 
   it('sin WhatsApp en Configuración vuelve a la ficha con el aviso', async () => {

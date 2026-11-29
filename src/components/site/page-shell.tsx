@@ -1,4 +1,3 @@
-import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { buttonVariants } from '@/components/ui/button'
@@ -13,16 +12,18 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Migas de pan">
       <JsonLd data={breadcrumbJsonLd(items, siteBaseUrl())} />
-      <ol className="flex flex-wrap items-center gap-x-1 text-meta text-(--muted)">
+      {/* Cada enlace conserva su área táctil de 44 px, pero solapada (`-my-2`): si la ruta se parte, las
+          líneas quedan a 28 px y no separadas por un hueco. El `py-2` devuelve ese alto en una sola línea. */}
+      <ol className="flex flex-wrap items-center gap-x-1 py-2 text-meta text-(--muted)">
         {items.map((item, index) => (
           <li key={`${item.href ?? ''}${item.label}`} className="flex items-center gap-1">
-            {index > 0 && <ChevronRight aria-hidden="true" className="size-4" />}
+            {index > 0 && <span aria-hidden="true">/</span>}
             {item.href ? (
-              <Link href={item.href} className="inline-flex min-h-11 items-center hover:underline">
+              <Link href={item.href} className="-my-2 inline-flex min-h-11 items-center hover:underline">
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="inline-flex min-h-11 items-center text-(--fg)">
+              <span aria-current="page" className="inline-flex min-h-7 items-center text-(--fg)">
                 {item.label}
               </span>
             )}
@@ -33,15 +34,13 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   )
 }
 
-/** Encabezado oscuro de las páginas interiores, con migas de pan y título. */
+/** Encabezado oscuro de las páginas interiores, con migas de pan y título; `children` va debajo del título. */
 export function PageHero({
   crumbs,
-  eyebrow,
   title,
   children,
 }: {
   crumbs: Crumb[]
-  eyebrow?: string
   title: string
   children?: ReactNode
 }) {
@@ -49,7 +48,6 @@ export function PageHero({
     <header className="theme-dark">
       <div className="container-site grid gap-2 pt-4 pb-8 md:pb-12">
         <Breadcrumbs items={crumbs} />
-        {eyebrow && <p className="text-eyebrow text-accent">{eyebrow}</p>}
         <h1 className="text-h1">{title}</h1>
         {children}
       </div>

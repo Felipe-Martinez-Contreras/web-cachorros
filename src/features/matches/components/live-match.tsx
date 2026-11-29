@@ -15,7 +15,7 @@ type LiveState = { match: MatchDTO; events: MatchEventDTO[]; offset: number }
 
 const LiveMatchContext = createContext<LiveState | null>(null)
 
-function useLiveMatch(): LiveState {
+export function useLiveMatch(): LiveState {
   const state = useContext(LiveMatchContext)
   if (!state) throw new Error('useLiveMatch va dentro de <LiveMatchProvider>.')
   return state
@@ -33,17 +33,19 @@ export function LiveMatchProvider({
   children,
 }: {
   match: MatchDTO
-  events: MatchEventDTO[]
+  /** Sin `events` (el centro de partidos de la portada) solo se sigue el marcador: no hay cronología. */
+  events?: MatchEventDTO[]
   pollBaseMs: number
   children: ReactNode
 }) {
+  const trackEvents = events !== undefined
   const router = useRouter()
-  const [state, setState] = useState<LiveState>({ match, events, offset: 0 })
+  const [state, setState] = useState<LiveState>({ match, events: events ?? [], offset: 0 })
   const [announcement, setAnnouncement] = useState('')
   const stateRef = useRef(state)
   stateRef.current = state
 
-  useEffect(() => setState((current) => ({ ...current, match, events })), [match, events])
+  useEffect(() => setState((current) => ({ ...current, match, events: events ?? [] })), [match, events])
 
   const initial = useMemo<LiveMatchResponse>(
     () => ({
@@ -62,7 +64,7 @@ export function LiveMatchProvider({
         awayPenalties: match.awayPenalties,
         version: 0,
       },
-      events: events.map(toLiveEvent),
+      events: (events ?? []).map(toLiveEvent),
     }),
     [match, events],
   )
@@ -79,7 +81,7 @@ export function LiveMatchProvider({
       const before = stateRef.current
       const next: LiveState = {
         match: patchMatch(before.match, data.match),
-        events: data.events.map(fromLiveEvent),
+        events: trackEvents ? data.events.map(fromLiveEvent) : [],
         offset,
       }
       if (next.events.length > before.events.length) {
@@ -96,7 +98,7 @@ export function LiveMatchProvider({
         next.match.homeScore !== before.match.homeScore ||
         next.match.awayScore !== before.match.awayScore
       ) {
-        setAnnouncement(`Marcador corregido. ${scoreText(next.match)}.`)
+        setAnnouncement(`${trackEvents ? 'Marcador corregido' : 'Gol'}. ${scoreText(next.match)}.`)
       }
       setState(next)
       // Al terminar (o suspenderse) la página pasa a su versión final, que trae el servidor.

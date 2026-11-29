@@ -24,30 +24,80 @@ test.describe('portada', () => {
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'es-CL')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Los Cachorros')
-    await expect(page.getByText('Club Deportivo Los Cachorros · Desde 1934')).toBeVisible()
 
-    // Franja matchday: próximo partido de Honor, con la cuenta regresiva ya calculada en el cliente.
-    const matchday = page.getByRole('region', { name: 'Próximo partido' })
-    await expect(matchday.getByText('Próximo partido')).toBeVisible()
-    await expect(matchday.getByText(/^Honor · /)).toBeVisible()
+    // La portada ya no lleva la cuenta regresiva: es la foto del club y las últimas noticias.
+    const hero = page.getByRole('region', { name: 'Presentación' })
+    await expect(hero.locator('.plate')).toHaveCount(0)
+
+    // Centro de partidos: la serie destacada (Honor), con su último resultado, el próximo partido y el
+    // siguiente; cada tarjeta con fecha, cancha y «Ver el partido». Asoma en la primera vista.
+    const center = page.getByRole('region', { name: 'Partidos', exact: true })
+    await expect(center).toBeInViewport()
+    const tabs = center.getByRole('navigation', { name: 'Series del centro de partidos' })
+    await expect(tabs.getByRole('link', { name: 'Honor' })).toHaveAttribute('aria-current', 'page')
+    // Solo series activas con partidos en la temporada; nunca las formativas mientras estén ocultas.
+    await expect(tabs.getByRole('link', { name: 'Formativas' })).toHaveCount(0)
+    const cards = center.getByRole('article')
+    await expect(cards).toHaveCount(3)
+    // La tarjeta central: las placas de la cuenta regresiva (días, horas y minutos), calculadas en el
+    // cliente, y la fecha como texto para el lector de pantalla.
+    const next = cards.filter({ hasText: 'Próximo partido' })
+    await expect(next.getByText(/^Cancha /)).toBeVisible()
     // `\p{L}`: los días y meses llevan tildes («sábado», «miércoles») que `\w` no reconoce.
     await expect(
-      matchday.getByText(/^Comienza el \p{L}+ \d+ de \p{L}+ de \d{4}, \d{2}:\d{2} h\.$/u),
+      next.getByText(/^Comienza el \p{L}+ \d+ de \p{L}+ de \d{4}, \d{2}:\d{2} h\.$/u),
     ).toBeAttached()
-    await expect(matchday.locator('[aria-hidden="true"] >> text=/^\\d{2}$/').first()).toBeVisible()
-    await expect(matchday.getByText(/^Cancha /)).toBeVisible()
-    // «Cómo llegar» solo aparece si la cancha del partido tiene coordenadas (la del club las tiene).
-    for (const link of await matchday.getByRole('link', { name: /Cómo llegar/ }).all()) {
-      await expect(link).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/dir\//)
+    await expect(next.locator('.plate')).toHaveCount(3)
+    await expect(next.locator('.plate >> text=/^\\d{2,3}$/').first()).toBeVisible()
+    await expect(center.getByRole('link', { name: 'Ver el partido' })).toHaveCount(3)
+
+    // Orden de la fase 3b (el palmarés no aparece: el seed solo trae títulos con marcador).
+    const order = await page
+      .locator('main section[aria-label]')
+      .evaluateAll((sections) => sections.map((section) => section.getAttribute('aria-label')))
+    expect(order).toEqual([
+      'Presentación',
+      'Tabla de posiciones',
+      'Noticias',
+      'Hazte socio',
+      'Nuestras series',
+      'Galería',
+      'Redes sociales',
+      'Auspiciadores',
+    ])
+    await expect(page.getByRole('region', { name: 'Partidos', exact: true })).toBeVisible()
+    // Ya no están «Últimos resultados» ni los accesos rápidos; una sección sin datos no aparece.
+    for (const name of ['Últimos resultados', 'Accesos rápidos', 'Palmarés']) {
+      await expect(page.getByRole('region', { name, exact: true })).toHaveCount(0)
+    }
+    await expect(page.getByText(/^(Todavía no hay|Aún no hay|No hay) /)).toHaveCount(0)
+
+    // Noticias no repite las del carrusel de la portada.
+    const news = page.getByRole('region', { name: 'Noticias' })
+    await expect(news.getByRole('article').first()).toBeVisible()
+    for (const slide of await hero.getByRole('group').all()) {
+      const label = (await slide.getAttribute('aria-label')) ?? ''
+      const title = label.replace(/^\d+ de \d+: /, '')
+      if (label.startsWith('1 de')) continue
+      await expect(news.getByRole('link', { name: title, exact: true })).toHaveCount(0)
     }
 
-    for (const name of ['Últimos resultados', 'Noticias', 'Accesos rápidos', 'Tabla de posiciones']) {
-      await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
-    }
-    await expect(page.getByRole('region', { name: 'Últimos resultados' }).getByRole('listitem')).toHaveCount(
-      7,
-    )
-    await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article')).toHaveCount(6)
+    // Socios: la oferta sale de los planes de /socios y el botón es el naranjo «Hazte socio».
+    const membership = page.getByRole('region', { name: 'Hazte socio' })
+    await expect(membership.getByText(/^\$\d{1,3}(\.\d{3})*$/).first()).toBeVisible()
+    await expect(membership.getByRole('link', { name: 'Hazte socio' })).toHaveAttribute('href', '/socios')
+
+    // Nuestras series: una ficha por serie activa, al plantel; sin las formativas (sección oculta).
+    const series = page.getByRole('region', { name: 'Nuestras series' })
+    await expect(series.getByRole('link', { name: /Honor/ })).toHaveAttribute('href', '/plantel/honor')
+    await expect(series.getByRole('link', { name: /Formativas/ })).toHaveCount(0)
+
+    // Galería: álbumes y videos recientes, sin avance automático, y «Ver galería».
+    const gallery = page.getByRole('region', { name: 'Galería' })
+    await expect(
+      gallery.getByRole('list', { name: 'Últimos álbumes y videos' }).getByRole('link').first(),
+    ).toBeVisible()
+    await expect(gallery.getByRole('link', { name: 'Ver galería' })).toHaveAttribute('href', '/galeria')
     await expect(page.getByRole('region', { name: 'Redes sociales' }).getByRole('listitem')).toHaveCount(6)
     // Los logos están bajo el pliegue y son `loading="lazy"`: se cargan al acercarse.
     const sponsors = page.getByRole('region', { name: 'Auspiciadores' })
@@ -64,6 +114,113 @@ test.describe('portada', () => {
     ).toBeVisible()
 
     expect(errors).toEqual([])
+  })
+
+  test('el carrusel de la portada avanza solo, se pausa y lleva a la noticia', async ({ browser }) => {
+    test.setTimeout(60_000)
+    const context = await browser.newContext({ reducedMotion: 'no-preference' })
+    const page = await context.newPage()
+    await page.goto('/')
+    const hero = page.getByRole('region', { name: 'Presentación' })
+    const indicators = hero.getByRole('button', { name: /^Ver la diapositiva / })
+    // La del club y las dos últimas noticias con foto.
+    await expect(indicators).toHaveCount(3)
+    await expect(indicators.nth(0)).toHaveAttribute('aria-current', 'true')
+    // Avanza solo cada 7 s.
+    await expect(indicators.nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 10_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+
+    // Con pausa, no avanza.
+    await hero.getByRole('button', { name: 'Pausar el carrusel' }).click()
+    await page.waitForTimeout(8000)
+    await expect(indicators.nth(1)).toHaveAttribute('aria-current', 'true')
+    await expect(hero.getByRole('button', { name: 'Reanudar el carrusel' })).toBeVisible()
+
+    // Cada noticia lleva la etiqueta con la categoría y el titular enlazado a la noticia.
+    await indicators.nth(2).click()
+    const slide = hero.getByRole('group', { name: /^3 de 3: / })
+    await slide.getByRole('link').click()
+    await expect(page).toHaveURL(/\/noticias\/[^/]+$/)
+    await context.close()
+  })
+
+  test('con movimiento reducido o sin JavaScript, el carrusel se queda en la foto del club', async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000)
+    const reduced = await browser.newPage({ reducedMotion: 'reduce' })
+    await reduced.goto('/')
+    const hero = reduced.getByRole('region', { name: 'Presentación' })
+    await expect(hero.getByRole('button', { name: 'Reanudar el carrusel' })).toBeVisible()
+    await reduced.waitForTimeout(8000)
+    await expect(reduced.getByRole('heading', { level: 1 })).toBeVisible()
+    await reduced.close()
+
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Presentación' }).getByRole('button')).toHaveCount(0)
+    await context.close()
+  })
+
+  test('en el celular, el centro de partidos abre en «Próximo partido» con las vecinas asomando', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'celular', 'el carrusel es solo del celular')
+    await page.goto('/')
+    const center = page.getByRole('region', { name: 'Partidos', exact: true })
+    const cards = center.getByRole('article')
+    await expect(cards).toHaveCount(3)
+    // Se baja hasta la sección (de ancho completo): desplazar hasta una tarjeta movería el carrusel.
+    await center.scrollIntoViewIfNeeded()
+    const boxes = await cards.evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect()
+        return { left: box.left, right: box.right }
+      }),
+    )
+    const width = page.viewportSize()?.width ?? 360
+    const [last, next, following] = boxes
+    expect(next?.left).toBeGreaterThan(0)
+    expect(next?.right).toBeLessThan(width)
+    // El último resultado asoma a la izquierda y el siguiente partido a la derecha.
+    expect(last?.right).toBeGreaterThan(0)
+    expect(last?.left).toBeLessThan(0)
+    expect(following?.left).toBeLessThan(width)
+    expect(following?.right).toBeGreaterThan(width)
+  })
+
+  test('la diapositiva del club lleva a la historia con «Conoce al club»', async ({ page }) => {
+    await page.goto('/')
+    await page
+      .getByRole('region', { name: 'Presentación' })
+      .getByRole('link', { name: 'Conoce al club' })
+      .click()
+    await expect(page).toHaveURL(/\/historia$/)
+  })
+
+  test('las pestañas del centro de partidos cambian de serie, también sin JavaScript', async ({
+    browser,
+  }) => {
+    for (const javaScriptEnabled of [true, false]) {
+      const context = await browser.newContext({ javaScriptEnabled })
+      const page = await context.newPage()
+      await page.goto('/')
+      const center = page.getByRole('region', { name: 'Partidos', exact: true })
+      await center
+        .getByRole('navigation', { name: 'Series del centro de partidos' })
+        .getByRole('link', { name: 'Tercera' })
+        .click()
+      await expect(page).toHaveURL(/\/\?serie=tercera#partidos$/)
+      await expect(
+        center.getByRole('navigation', { name: 'Series del centro de partidos' }).getByRole('link', {
+          name: 'Tercera',
+        }),
+      ).toHaveAttribute('aria-current', 'page')
+      await expect(center.getByRole('article').first()).toBeVisible()
+      await context.close()
+    }
   })
 
   for (const width of [360, 768, 1280]) {
@@ -199,12 +356,12 @@ test.describe('portada', () => {
       const club = page.getByRole('banner').locator('summary')
       await club.focus()
       await page.keyboard.press('Enter')
-      await expect(page.getByRole('banner').getByRole('link', { name: 'Directiva' })).toBeVisible()
+      await expect(page.getByRole('banner').getByRole('link', { name: 'La cancha' })).toBeVisible()
     } else {
       // La hoja «Más» se abre desde la barra inferior y se cierra con Escape.
       await page.getByRole('button', { name: 'Más' }).click()
       const sheet = page.getByRole('dialog', { name: 'Más secciones' })
-      await expect(sheet.getByRole('link', { name: 'Tienda' })).toBeVisible()
+      await expect(sheet.getByRole('link', { name: 'Galería' })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(sheet).toBeHidden()
     }
@@ -237,7 +394,9 @@ test.describe('portada sin JavaScript', () => {
   test('muestra su contenido y la navegación funciona', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Los Cachorros')
-    await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article')).toHaveCount(6)
+    await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article').first()).toBeVisible()
+    // Los carruseles se deslizan sin JavaScript: sin flechas (aparecen solo cuando funcionan).
+    await expect(page.getByRole('region', { name: 'Galería' }).getByRole('button')).toHaveCount(0)
     // Sin JavaScript la cuenta regresiva queda en su texto estático equivalente.
     await expect(page.getByText(/^Comienza el /)).toBeAttached()
     await page.getByRole('contentinfo').getByRole('link', { name: 'Contacto' }).click()
@@ -257,10 +416,14 @@ test.describe('portada con un partido en vivo', () => {
    * que el servidor entregue el estado esperado. Sin esta espera al final, el partido en vivo seguía en
    * caché cuando el seed tardaba menos de 30 s, y la prueba siguiente (que espera «Próximo partido») fallaba.
    */
-  async function waitForMatchday(page: Page, region: 'Partidos en vivo' | 'Próximo partido') {
+  async function waitForMatchday(page: Page, state: 'En vivo' | 'Próximo partido') {
     await expect(async () => {
       await page.goto('/')
-      await expect(page.getByRole('region', { name: region })).toBeVisible({ timeout: 2000 })
+      const center = page.getByRole('region', { name: 'Partidos', exact: true })
+      // La tarjeta central del centro de partidos: «En vivo: …» o «Próximo partido: …».
+      await expect(center.getByRole('article', { name: new RegExp(`^${state}: `) })).toBeVisible({
+        timeout: 2000,
+      })
     }).toPass({ timeout: 90_000 })
   }
 
@@ -276,13 +439,18 @@ test.describe('portada con un partido en vivo', () => {
     await page.close()
   })
 
-  test('la franja muestra el marcador EN VIVO renderizado en el servidor', async ({ page }) => {
-    await waitForMatchday(page, 'Partidos en vivo')
+  test('las placas del centro de partidos muestran el marcador EN VIVO renderizado en el servidor', async ({
+    page,
+  }) => {
+    await waitForMatchday(page, 'En vivo')
 
-    const live = page.getByRole('region', { name: 'Partidos en vivo' })
-    await expect(live.getByText('En vivo', { exact: true })).toBeVisible()
-    await expect(live.getByText('1.er tiempo')).toBeVisible()
-    await expect(live.getByText(/Cachorros 1, .+ 0|.+ 0, Cachorros 1/)).toBeAttached()
-    await expect(live.getByRole('link', { name: 'Seguir el partido' })).toBeVisible()
+    // En la tarjeta central, el marcador en placas (en vez de la cuenta regresiva), con su texto
+    // equivalente para lectores de pantalla, y el enlace al partido.
+    const card = page
+      .getByRole('region', { name: 'Partidos', exact: true })
+      .getByRole('article', { name: /^En vivo: / })
+    await expect(card.getByText(/Cachorros 1, .+ 0\.|.+ 0, Cachorros 1\./)).toBeAttached()
+    await expect(card.locator('.plate')).toHaveCount(2)
+    await expect(card.getByRole('link', { name: 'Ver el partido' })).toBeVisible()
   })
 })
