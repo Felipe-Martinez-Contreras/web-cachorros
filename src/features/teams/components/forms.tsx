@@ -57,7 +57,7 @@ export function TeamForm({
                 type: 'media' as const,
                 kind: 'logo' as const,
                 required: false,
-                help: 'Opcional, con fondo transparente y letras oscuras. Se usa en las zonas blancas del sitio (partidos y tabla). Si queda vacío, ahí va el escudo normal.',
+                help: 'Opcional, con fondo transparente y letras oscuras. Se usa en las zonas blancas del sitio (partidos y tabla) y en las tarjetas para redes con disco blanco. Si queda vacío, ahí va el escudo normal.',
               },
             ]
           : []),

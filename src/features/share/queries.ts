@@ -22,6 +22,7 @@ import {
   jornadaCardVersion,
   lastClubGoal,
   matchCardVersion,
+  newsCardVersion,
   type ShareRequest,
   scorerLines,
   shortHash,
@@ -30,6 +31,7 @@ import {
   withDesignRevision,
 } from './lib/cards'
 import { jornadaStart, parseJornadaKey, selectJornadaMatches, weekendCardFor } from './lib/jornada'
+import { lightCrestRevision, loadLightCrest } from './light-crest'
 import { loadMatchday, loadTopLine, matchdayRevision, topLineRevision } from './matchday'
 
 export type ShareVersion = { version: string; slug: string }
@@ -49,21 +51,22 @@ export async function shareVersionOf(request: ShareRequest): Promise<ShareVersio
         .where(and(eq(matches.id, request.id), isClubMatch))
         .limit(1)
       if (!row || !templateFitsStatus(request.template, row.status)) return null
-      const matchday =
+      const revision =
         request.template === 'proximo'
           ? shortHash([await matchdayRevision(request.photos), await crestStylesOf([request.id])])
-          : ''
-      return { version: matchCardVersion(request.template, row.version, matchday), slug: row.slug }
+          : await lightCrestRevision()
+      return { version: matchCardVersion(request.template, row.version, revision), slug: row.slug }
     }
     case 'programacion':
     case 'resultados': {
       const rows = await weekendRows(request.id, request.template)
       if (rows.length === 0) return null
-      // La programación lleva la línea superior y los escudos del matchday: si cambian, cambia la versión.
+      // La programación lleva la línea superior y los escudos del matchday; los resultados, el escudo para
+      // fondo claro en el disco: si cambian, cambia la versión.
       const extra =
         request.template === 'programacion'
           ? [await topLineRevision(), await crestStylesOf(rows.map((row) => row.id))]
-          : []
+          : [await lightCrestRevision()].filter(Boolean)
       const hash = shortHash([...rows.map((row) => `${row.id}.${row.version}`), ...extra])
       return { version: withDesignRevision(request.template, hash), slug: request.id }
     }
@@ -82,7 +85,9 @@ export async function shareVersionOf(request: ShareRequest): Promise<ShareVersio
         .from(news)
         .where(and(eq(news.id, request.id), isNewsVisible))
         .limit(1)
-      return row ? { version: shortHash([row.updatedAt.getTime()]), slug: row.slug } : null
+      return row
+        ? { version: newsCardVersion(row.updatedAt.getTime(), await lightCrestRevision()), slug: row.slug }
+        : null
     }
   }
 }
@@ -207,8 +212,10 @@ export const MAX_WEEKEND_MATCHES = 8
 export async function loadShareCard(request: ShareRequest): Promise<ShareCardData | null> {
   // Las plantillas matchday dibujan los escudos sin disco: se tratan aparte (`crest-card.ts`).
   const bare = MATCHDAY_TEMPLATES.has(request.template)
-  const club = await clubIdentity(bare)
-  const toCard = (row: MatchRow) => toCardMatch(row, bare)
+  // Las demás llevan un disco blanco: ahí el club usa su escudo para fondo claro, si lo tiene.
+  const lightCrest = bare ? null : await cardCrest(await loadLightCrest(), null)
+  const club = await clubIdentity(bare, lightCrest)
+  const toCard = (row: MatchRow) => toCardMatch(row, bare, lightCrest)
   switch (request.template) {
     case 'resultado':
     case 'proximo':
@@ -320,10 +327,12 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
 
 const MATCHDAY_TEMPLATES = new Set<ShareRequest['template']>(['proximo', 'jornada', 'programacion'])
 
-async function toCardMatch(row: MatchRow, bare: boolean): Promise<CardMatch> {
+async function toCardMatch(row: MatchRow, bare: boolean, lightCrest: CardCrest | null): Promise<CardMatch> {
+  const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>
+    team.isOwnClub && lightCrest ? lightCrest : cardCrest(crest, bare ? team.cardCrestStyle : null)
   const [homeCrest, awayCrest] = await Promise.all([
-    cardCrest(row.homeCrest, bare ? row.home.cardCrestStyle : null),
-    cardCrest(row.awayCrest, bare ? row.away.cardCrestStyle : null),
+    crestOf(row.home, row.homeCrest),
+    crestOf(row.away, row.awayCrest),
   ])
   return {
     clubSide: row.clubSide === 'visita' ? 'visita' : 'local',
@@ -343,7 +352,10 @@ async function toCardMatch(row: MatchRow, bare: boolean): Promise<CardMatch> {
   }
 }
 
-async function clubIdentity(bare: boolean): Promise<{ name: string; crest: CardCrest | null }> {
+async function clubIdentity(
+  bare: boolean,
+  lightCrest: CardCrest | null,
+): Promise<{ name: string; crest: CardCrest | null }> {
   const [[settings], [crest]] = await Promise.all([
     db
       .select({ name: siteSettings.shortName, clubName: siteSettings.clubName })
@@ -364,7 +376,7 @@ async function clubIdentity(bare: boolean): Promise<{ name: string; crest: CardC
   ])
   return {
     name: settings?.clubName ?? 'Club Deportivo Los Cachorros',
-    crest: await cardCrest(crest, bare ? (crest?.style ?? 'color') : null),
+    crest: lightCrest ?? (await cardCrest(crest, bare ? (crest?.style ?? 'color') : null)),
   }
 }
 
