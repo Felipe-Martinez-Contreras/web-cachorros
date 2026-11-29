@@ -50,10 +50,15 @@ export async function MembershipSection() {
   if (plans.length === 0) {
     return (
       <Band label="Hazte socio" tone="light">
-        <div className="grid justify-items-start gap-5">
+        {/* En escritorio, el texto y el botón a la derecha del título: la franja no queda con media vacía. */}
+        <div className="grid items-end gap-5 md:grid-cols-[1.3fr_1fr] md:gap-12">
           <h2 className={membershipTitleClass}>{MEMBERSHIP_TITLE}</h2>
-          <p className="text-lg">Súmate como socio y apoya a todas las series.</p>
-          <JoinButton />
+          <div className="grid justify-items-start gap-5 md:border-l-4 md:border-(--fg) md:pl-8">
+            <p className="text-lg">
+              Con ella salen los balones, las camisetas y los traslados de cada fin de semana.
+            </p>
+            <JoinButton />
+          </div>
         </div>
       </Band>
     )
@@ -125,7 +130,7 @@ export async function SeriesSection() {
       <SectionHeader title="Nuestras series" />
       <Rail
         label="Series del club"
-        listClassName="md:grid md:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] md:gap-4 md:overflow-visible md:pb-0"
+        listClassName="md:grid md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] md:gap-4 md:overflow-visible md:pb-0"
       >
         {series.map((item) => (
           <li key={item.slug} className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto">
@@ -146,7 +151,7 @@ export async function SeriesSection() {
                 )}
               </span>
               <span className="grid gap-2">
-                <span className="font-tight text-4xl leading-[0.9] font-black text-balance text-paper uppercase [font-stretch:62.5%] lg:text-[2.5rem]">
+                <span className="font-tight text-3xl leading-[0.9] font-black text-balance text-paper uppercase [font-stretch:62.5%] sm:text-4xl xl:text-[2.5rem]">
                   {item.name}
                 </span>
                 <span className="flex items-center gap-1 text-meta font-semibold">
@@ -276,17 +281,18 @@ export async function HonoursSection() {
       <ul className={cn('grid gap-x-8 gap-y-6', groups.length > 1 && 'md:grid-cols-2 lg:grid-cols-3')}>
         {groups.map((group) => (
           <li key={group.competition} className="flex items-center gap-4 border-t border-(--border) pt-6">
-            <span className="sr-only">
-              {group.count} {group.count === 1 ? 'título' : 'títulos'}:
+            {/* La placa sola («1») parecía un error: la línea de abajo dice qué cuenta. */}
+            <span aria-hidden="true">
+              <Plate value={String(group.count)} size="card" />
             </span>
-            <Plate value={String(group.count)} size="card" />
             <span className="grid gap-1">
               <span className="font-display text-2xl leading-tight font-extrabold [font-stretch:75%]">
                 {group.competition}
               </span>
-              {group.years.length > 0 && (
-                <span className="text-meta text-(--muted)">{group.years.join(', ')}</span>
-              )}
+              <span className="text-meta text-(--muted)">
+                {group.count} {group.count === 1 ? 'título' : 'títulos'}
+                {group.years.length > 0 && ` · ${group.years.join(', ')}`}
+              </span>
             </span>
           </li>
         ))}

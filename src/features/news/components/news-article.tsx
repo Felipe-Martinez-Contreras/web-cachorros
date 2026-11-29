@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ClubImage } from '@/components/site/club-image'
 import { RichText } from '@/components/site/rich-text'
+import { ScoreText } from '@/components/site/score-text'
 import { Badge } from '@/components/ui/badge'
 import { Scoreboard } from '@/features/matches/components/scoreboard'
 import { formatLongDate } from '@/lib/format'
@@ -34,9 +35,13 @@ export function NewsArticle({
   return (
     <article>
       <header className="theme-dark">
-        <div className="container-site grid grid-cols-1 gap-3 pt-4 pb-8 md:pb-12">
+        {/* Misma columna que el cuerpo: el titular y el texto comparten el borde izquierdo. Los titulares de
+            noticia son largos (100 letras): van en el tamaño h2, no en el del h1 de una sección. */}
+        <div className="container-site grid max-w-2xl grid-cols-1 gap-3 pt-4 pb-8 md:pb-12">
           {breadcrumbs}
-          <h1 className="max-w-4xl text-h1 normal-case">{news.title}</h1>
+          <h1 className="text-h2">
+            <ScoreText text={news.title} />
+          </h1>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-meta text-(--muted)">
             {news.type === 'comunicado' ? (
               <Badge variant="accent">{newsTypeLabels.comunicado}</Badge>
@@ -64,12 +69,12 @@ export function NewsArticle({
         </div>
       </header>
 
-      <div className="container-site grid max-w-3xl grid-cols-1 gap-8 py-8 md:py-12">
+      <div className="container-site grid max-w-2xl grid-cols-1 gap-8 py-8 md:py-12">
         {news.cover && (
           <figure className="grid gap-2">
             <ClubImage
               image={news.cover}
-              sizes="(min-width: 768px) 720px, 100vw"
+              sizes="(min-width: 768px) 672px, 100vw"
               priority
               className="aspect-[16/9] w-full rounded-lg object-cover"
             />

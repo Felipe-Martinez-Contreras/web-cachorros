@@ -15,9 +15,11 @@ import { socialFeed } from '@/features/social/provider'
 import { SponsorStrip } from '@/features/sponsors/components/sponsor-strip'
 import { getActiveSponsors } from '@/features/sponsors/queries'
 import { cn } from '@/lib/cn'
+import type { ImageDTO } from '@/lib/images/dto'
 import { ClubImage } from './club-image'
 import { HeroCarousel, type HeroSlide } from './hero-carousel'
 import { Band, SectionHeader } from './home-band'
+import { ScoreText } from './score-text'
 
 // Capas de la portada (especificación 5.3). Cada una resuelve sus datos en runtime (`connection()`), dentro
 // de su propio <Suspense>, y consume consultas cacheadas por tags. Una capa sin contenido no se renderiza.
@@ -29,6 +31,16 @@ const HERO_NEWS = 2
 
 // En el celular la portada ocupa cerca del 60 % de la pantalla: el centro de partidos asoma debajo.
 const HERO_HEIGHT = 'min-h-[60svh] md:min-h-[68svh] lg:min-h-[78svh]'
+
+/**
+ * `sizes` de una foto que cubre la portada: en el celular la caja es vertical (cerca del 85 % del alto) y
+ * `object-cover` recorta los lados de una foto horizontal, así que el ancho que se necesita sale del alto.
+ * Con `100vw` el navegador elegía una variante 2,6 veces más chica de lo necesario y la foto se veía borrosa.
+ */
+function coverSizes(image: ImageDTO): string {
+  const ratio = image.width / image.height
+  return ratio > 0.6 ? `(max-width: 767px) ${Math.round(ratio * 85)}vh, 100vw` : '100vw'
+}
 
 /** Degradado que asegura el contraste del texto sobre cualquier foto. */
 function HeroShade() {
@@ -45,7 +57,7 @@ function ClubSlide({ site }: { site: SiteDTO | null }) {
       {image && !mobile && (
         <ClubImage
           image={image}
-          sizes="100vw"
+          sizes={coverSizes(image)}
           priority
           className="absolute inset-0 -z-20 size-full object-cover"
         />
@@ -86,22 +98,30 @@ function NewsSlide({ item }: { item: NewsCardDTO }) {
         <ClubImage
           image={item.cover}
           alt=""
-          sizes="100vw"
+          sizes={coverSizes(item.cover)}
           className="absolute inset-0 -z-20 size-full object-cover"
         />
       )}
       <HeroShade />
       <div className="container-site grid justify-items-start gap-4 pt-12 pb-8 md:gap-5 md:pt-24 md:pb-12">
         <p className="bg-paper px-2.5 py-1 text-meta font-bold text-ink">{item.categoryName ?? 'Noticia'}</p>
-        <h2 className="max-w-4xl font-display text-h1 leading-[0.95] font-extrabold text-balance uppercase [font-stretch:75%]">
+        {/* Los titulares de noticia son largos: en el celular van en h2 y hasta 4 líneas, así la foto se ve. */}
+        <h2 className="line-clamp-4 max-w-4xl font-display text-h2 leading-[0.95] font-extrabold text-balance uppercase [font-stretch:75%] md:line-clamp-3 md:text-h1">
           {/* El enlace cubre toda la diapositiva (`after:`), pero se lee solo con el titular. */}
           <Link
             href={`/noticias/${item.slug}`}
             className="after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-2 hover:underline-offset-4"
           >
-            {item.title}
+            <ScoreText text={item.title} />
           </Link>
         </h2>
+        {/* Indicación visible de que la diapositiva se abre; el enlace ya es el titular. */}
+        <span
+          aria-hidden="true"
+          className={buttonVariants({ variant: 'primary', className: 'pointer-events-none' })}
+        >
+          Leer noticia
+        </span>
       </div>
     </>
   )
@@ -147,19 +167,34 @@ export async function NewsSection() {
   return (
     <Band label="Noticias" tone="dark">
       <SectionHeader title="Noticias" href="/noticias" linkLabel="Todas las noticias" />
-      <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
-        <NewsCard news={featured} variant="featured" headingLevel="h3" />
-        {rest.length > 0 && (
-          <ul className="grid content-start gap-6">
-            {rest.map((item) => (
-              <li key={item.id}>
-                <NewsCard news={item} variant="compact" />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {/* Con una sola noticia más, la columna de filas compactas quedaba casi vacía: van dos destacadas. */}
+      {rest.length === 1 && rest[0] ? (
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+          <NewsCard news={featured} variant="featured" headingLevel="h3" />
+          <NewsCard news={rest[0]} variant="featured" headingLevel="h3" />
+        </div>
+      ) : (
+        <NewsRows featured={featured} rest={rest} />
+      )}
     </Band>
+  )
+}
+
+/** La destacada y, al lado, las demás en filas compactas. */
+function NewsRows({ featured, rest }: { featured: NewsCardDTO; rest: NewsCardDTO[] }) {
+  return (
+    <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
+      <NewsCard news={featured} variant="featured" headingLevel="h3" />
+      {rest.length > 0 && (
+        <ul className="grid content-start gap-6">
+          {rest.map((item) => (
+            <li key={item.id}>
+              <NewsCard news={item} variant="compact" />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
