@@ -148,3 +148,34 @@ export function yearsBetween(fromIso: string, toIso: string): number {
   const beforeBirthday = tm < fm || (tm === fm && td < fd)
   return ty - fy - (beforeBirthday ? 1 : 0)
 }
+
+/**
+ * Dirección en una línea: la calle, la comuna y la región, sin repetir lo que la dirección ya trae (en el
+ * panel se suele escribir «Av. Esperanza 160, Sagrada Familia, Maule»).
+ */
+export function formatPlace(address: string | null, commune: string | null, region: string | null): string {
+  const parts = (address ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const seen = new Set(parts.map((part) => part.toLocaleLowerCase('es-CL')))
+  for (const extra of [commune, region]) {
+    const value = extra?.trim()
+    if (value && !seen.has(value.toLocaleLowerCase('es-CL'))) {
+      parts.push(value)
+      seen.add(value.toLocaleLowerCase('es-CL'))
+    }
+  }
+  return parts.join(', ')
+}
+
+/**
+ * Parte un titular en trozos para que un marcador («1-0», «2 - 2») nunca quede cortado entre dos líneas:
+ * los trozos con `score: true` se dibujan sin salto de línea.
+ */
+export function splitScores(text: string): { text: string; score: boolean }[] {
+  return text
+    .split(/(\d+\s?[-–]\s?\d+)/)
+    .filter(Boolean)
+    .map((part) => ({ text: part, score: /^\d+\s?[-–]\s?\d+$/.test(part) }))
+}

@@ -2,7 +2,7 @@ import { Mail, MapPin, Phone } from 'lucide-react'
 import Link from 'next/link'
 import type { SiteDTO } from '@/features/settings/dto'
 import { SocialFollowLinks, WhatsAppButton } from '@/features/social/components/social-post-card'
-import { formatPhone } from '@/lib/format'
+import { formatPhone, formatPlace } from '@/lib/format'
 import { clubNav, FOOTER_NAV, mainNavWithStore, type NavState } from './nav'
 import { ClubCrest } from './site-header'
 
@@ -10,7 +10,7 @@ const linkClass = 'inline-flex min-h-11 items-center hover:underline hover:under
 
 /** Pie del sitio: escudo, redes, dirección de la cancha, contacto, WhatsApp y los enlaces del pie. */
 export function SiteFooter({ site, nav }: { site: SiteDTO; nav: NavState }) {
-  const place = [site.address, site.commune, site.region].filter(Boolean).join(', ')
+  const place = formatPlace(site.address, site.commune, site.region)
   return (
     // En celular deja espacio para la barra inferior fija.
     <footer className="theme-dark border-t border-(--border) pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
