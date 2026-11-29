@@ -14,7 +14,7 @@ const ITEMS = [
 ] as const
 
 const itemClass =
-  'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[0.6875rem] font-semibold text-(--muted)'
+  'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[0.8125rem] font-semibold text-(--muted)'
 const SHEET_ID = 'menu-mas'
 
 type Contact = Pick<SiteDTO, 'whatsapp' | 'socialLinks'>
