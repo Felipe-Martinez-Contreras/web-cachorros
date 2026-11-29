@@ -9,6 +9,8 @@ export type SiteDTO = {
   /** Fecha de fundación `AAAA-MM-DD` (JSON-LD). */
   foundedOn: string
   crest: ImageDTO | null
+  /** Solo el club propio: escudo para fondo claro; sin él, se usa `crest` también ahí. */
+  crestLight: ImageDTO | null
   whatsapp: string | null
   phone: string | null
   email: string | null

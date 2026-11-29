@@ -17,6 +17,7 @@ import {
   weekendTitle,
 } from './lib/cards'
 import { groupJornadas, MAX_JORNADA_SERIES, parseJornadaKey } from './lib/jornada'
+import { lightCrestRevision } from './light-crest'
 import { matchdayRevision } from './matchday'
 import { jornadaAllMatches, shareVersionOf } from './queries'
 
@@ -83,7 +84,10 @@ export async function matchShareCards(matchId: string): Promise<ShareCardLink[]>
         (event.type === 'autogol' && event.teamId !== null && event.teamId !== clubTeamId)),
   )
   const templates = matchTemplatesFor(match.status, hasClubGoal)
-  const matchday = templates.includes('proximo') ? await matchdayRevision() : ''
+  const [matchday, lightCrest] = await Promise.all([
+    templates.includes('proximo') ? matchdayRevision() : '',
+    lightCrestRevision(),
+  ])
   const versus = `${match.seriesName}: ${match.homeName} vs ${match.awayName}`
   const scored = `${match.seriesName}: ${match.homeName} ${match.homeScore}–${match.awayScore} ${match.awayName}`
   return templates.map((template) => ({
@@ -91,7 +95,7 @@ export async function matchShareCards(matchId: string): Promise<ShareCardLink[]>
     label: SHARE_TEMPLATE_LABELS[template],
     title: template === 'proximo' ? versus : scored,
     id: match.id,
-    version: matchCardVersion(template, match.version, matchday),
+    version: matchCardVersion(template, match.version, template === 'proximo' ? matchday : lightCrest),
     slug: match.slug,
   }))
 }

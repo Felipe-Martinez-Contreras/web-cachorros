@@ -107,6 +107,10 @@ export const teams = pgTable(
     shortName: text('short_name').notNull(),
     slug: text('slug').notNull(),
     crestMediaId: uuid('crest_media_id').references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    /** Solo el club propio: versión del escudo que se lee sobre fondo claro (opcional). */
+    crestLightMediaId: uuid('crest_light_media_id').references(() => mediaAssets.id, {
+      onDelete: 'restrict',
+    }),
     /** Escudo en las tarjetas para redes: a color o monocromo (para colores que rompen la paleta). */
     cardCrestStyle: crestCardStyle('card_crest_style').notNull().default('color'),
     commune: text('commune'),
@@ -118,6 +122,8 @@ export const teams = pgTable(
     // Un solo club propio (8.6).
     uniqueIndex('teams_own_club_uq').on(table.isOwnClub).where(sql`${table.isOwnClub}`),
     index('teams_crest_media_id_idx').on(table.crestMediaId),
+    index('teams_crest_light_media_id_idx').on(table.crestLightMediaId),
+    check('teams_crest_light_check', sql`${table.crestLightMediaId} IS NULL OR ${table.isOwnClub}`),
   ],
 )
 

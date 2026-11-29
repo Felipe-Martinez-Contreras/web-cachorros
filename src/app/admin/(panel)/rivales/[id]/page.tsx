@@ -28,11 +28,13 @@ export default async function EditTeamPage({ params }: { params: Promise<{ id: s
       <TeamForm
         action={actualizarEquipo.bind(null, row.id)}
         crest={row.crest}
+        ownCrestLight={row.isOwnClub ? row.crestLight : undefined}
         defaults={{
           name: row.name,
           shortName: row.shortName,
           commune: row.commune ?? '',
           crestMediaId: row.crest?.id ?? '',
+          crestLightMediaId: row.crestLight?.id ?? '',
           cardCrestStyle: row.cardCrestStyle,
         }}
       />

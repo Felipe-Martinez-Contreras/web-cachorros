@@ -30,21 +30,31 @@
   .crest > img {
     scale: var(--crest-bare, 1);
   }
-  /* Los escudos traen trazos negros: en las secciones oscuras van sobre un disco blanco, que recorta. */
-  .theme-dark .crest {
+  /* Versiones del escudo del club: se ve la del tema más cercano (tokens.css). */
+  .crest > .crest-for-dark {
+    display: var(--crest-dark);
+  }
+  .crest > .crest-for-light {
+    display: var(--crest-light);
+  }
+  /*
+   * Los escudos de los rivales traen trazos negros: en las secciones oscuras van sobre un disco blanco, que
+   * recorta. El del club propio (`.crest-own`) no: se ve directo sobre el negro.
+   */
+  .theme-dark .crest:not(.crest-own) {
     background-color: var(--color-paper);
     border-radius: 9999px;
     overflow: hidden;
   }
-  .theme-dark .crest > img {
+  .theme-dark .crest:not(.crest-own) > img {
     scale: var(--crest-disc, 0.68);
   }
-  .theme-dark .theme-light .crest {
+  .theme-dark .theme-light .crest:not(.crest-own) {
     background-color: transparent;
     border-radius: 0;
     overflow: visible;
   }
-  .theme-dark .theme-light .crest > img {
+  .theme-dark .theme-light .crest:not(.crest-own) > img {
     scale: var(--crest-bare, 1);
   }
 

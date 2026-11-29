@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### Escudo del club sin disco
+
+- El escudo del club va directo sobre el negro (encabezado, pie y demás secciones oscuras); los rivales conservan
+  el disco blanco. Nuevo campo opcional «Escudo para fondo claro» en la ficha del club propio (migración `0010`,
+  solo aditiva).
+- Las tarjetas con disco blanco (resultado, gol, resultados y noticias) usan esa versión y se renuevan al subirla.
+
 ### Redes — Matchday y publicación en Facebook
 
 - «Próximo partido» con la plantilla matchday del club (`docs/diseno/`): «MATCHDAY», tres paneles de fotos

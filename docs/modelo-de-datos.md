@@ -52,6 +52,7 @@ erDiagram
   STANDINGS_TABLES ||--o{ STANDINGS_ROWS : "filas"
   TEAMS ||--o{ STANDINGS_ROWS : "posicion"
   MEDIA_ASSETS ||--o{ TEAMS : "escudo"
+  MEDIA_ASSETS |o--o{ TEAMS : "escudo para fondo claro (club propio)"
   MEDIA_ASSETS ||--o{ PLAYERS : "foto"
   NEWS_CATEGORIES ||--o{ NEWS : "clasifica"
   NEWS }o--o{ SERIES : "etiqueta"

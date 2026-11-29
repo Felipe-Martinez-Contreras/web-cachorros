@@ -16,6 +16,8 @@ export type TeamDTO = {
   name: string
   shortName: string
   crest: ImageDTO | null
+  /** Solo el club propio: escudo para fondo claro; sin él, se usa `crest` también ahí. */
+  crestLight: ImageDTO | null
   isOwnClub: boolean
 }
 

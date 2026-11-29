@@ -177,7 +177,10 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
 - Un contenedor `grid` con tablas o contenido ancho lleva `grid-cols-1` (`minmax(0, 1fr)`): así la tabla se
   desplaza dentro de su región (`role="region"` + `tabIndex={0}`) y no ensancha la página en el celular.
 - Los escudos van dentro de `.crest` (`TeamCrest`, `ClubCrest`) con `CrestImage`: en secciones `.theme-dark`
-  reciben un disco blanco que los recorta. Cada escudo se escala con su medida óptica (`crestScale()`,
+  los de los rivales reciben un disco blanco que los recorta; el del club propio (`.crest-own`) va directo sobre
+  el negro y, en las secciones claras, usa `teams.crest_light_media_id` si está cargado (`--crest-dark` /
+  `--crest-light`, por el tema más cercano). Las tarjetas con disco también lo usan, y entra en su versión
+  (`lightCrestRevision()`). Cada escudo se escala con su medida óptica (`crestScale()`,
   `src/lib/images/crest.ts`, la misma en el sitio y en las tarjetas): ninguno toca el borde del disco y todos se
   perciben del mismo tamaño. Al subir un logo (`kind: 'logo'`) se recorta su margen transparente o blanco (nunca
   un fondo de color ni una foto), se guarda el original y se miden su silueta y su alcance. Si cambia ese

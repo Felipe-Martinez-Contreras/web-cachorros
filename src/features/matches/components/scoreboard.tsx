@@ -13,9 +13,10 @@ type CrestProps = { team: TeamDTO; size?: keyof typeof CREST_SIZES; className?: 
 /** Escudo en lienzo cuadrado. Es decorativo: el nombre del equipo siempre va escrito al lado. */
 export function TeamCrest({ team, size = 'md', className }: CrestProps) {
   return (
-    // `.crest` le pone un disco blanco en las secciones oscuras (los escudos traen trazos negros).
-    <span className={cn('crest block shrink-0', CREST_SIZES[size], className)}>
-      <CrestImage image={team.crest} sizes={size === 'lg' ? '96px' : '48px'} />
+    // `.crest` le pone un disco blanco en las secciones oscuras (los escudos traen trazos negros); el del club
+    // propio (`.crest-own`) va directo sobre el negro.
+    <span className={cn('crest block shrink-0', team.isOwnClub && 'crest-own', CREST_SIZES[size], className)}>
+      <CrestImage image={team.crest} light={team.crestLight} sizes={size === 'lg' ? '96px' : '48px'} />
     </span>
   )
 }

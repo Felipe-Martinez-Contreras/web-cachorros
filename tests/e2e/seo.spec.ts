@@ -99,6 +99,18 @@ test('canonical y og:url salen de SITE_URL en runtime: la misma build sirve dos 
   )
 })
 
+test('la descripción de noticias y partidos jugados va dentro del <head>', async ({ request, baseURL }) => {
+  // Una consulta sin caché en `generateMetadata` hace que Next envíe los metadatos al final del <body>.
+  for (const path of ['/noticias/cronica-honor', `/partidos/${seed.matchSlug}`]) {
+    // La primera visita llena la caché de datos; desde la segunda, los metadatos salen con el <head>.
+    await html(request, `${baseURL}${path}`)
+    const page = await html(request, `${baseURL}${path}`)
+    const head = page.slice(0, page.indexOf('</head>'))
+    expect(head, `descripción de ${path}`).toContain('<meta name="description"')
+    expect(head, `canonical de ${path}`).toContain('<link rel="canonical"')
+  }
+})
+
 test('solo producción se deja indexar: robots.txt y la etiqueta robots dependen de SITE_ENV', async ({
   request,
   baseURL,

@@ -11,6 +11,9 @@ const { sql } = await import('@/db/client')
 const { uploadsDir } = await import('@/features/media/files')
 const { processImage } = await import('@/lib/images/process')
 const { getShareImage, prepareCardImages, shareCacheDir } = await import('@/features/share/images')
+const { matchShareCards } = await import('@/features/share/admin-queries')
+const { isValidVersion, newsOgImage } = await import('@/features/share/lib/cards')
+const { lightCrestRevision } = await import('@/features/share/light-crest')
 const { loadShareCard, shareVersionOf } = await import('@/features/share/queries')
 const route = await import('@/app/api/share/[plantilla]/[id]/[formato]/route')
 const crestRoute = await import('@/app/api/admin/escudos/[id]/[estilo]/route')
@@ -29,16 +32,17 @@ async function versionOf(template: 'programacion' | 'resultados' | 'noticia', id
 }
 
 /** Escudo procesado por el mismo pipeline que una subida (con su PNG de 512 px para Satori). */
-async function crestFor(teamId: string, color: string) {
+async function crestFor(teamId: string, color: string, light = false) {
   const svg = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="240" fill="${color}"/></svg>`,
   )
   const processed = await processImage(svg, { uploadsDir: uploadsDir(), kind: 'logo' })
+  const column = light ? admin`crest_light_media_id` : admin`crest_media_id`
   const [media] = await admin<{ id: string }[]>`
     insert into media_assets (kind, storage_key, mime, bytes, width, height, variants, alt_text)
     values ('imagen', ${processed.storageKey}, ${processed.mime}, ${processed.bytes}, ${processed.width},
       ${processed.height}, ${admin.json(processed.variants)}, 'Escudo de tarjeta') returning id`
-  await admin`update teams set crest_media_id = ${media?.id ?? null} where id = ${teamId}`
+  await admin`update teams set ${column} = ${media?.id ?? null} where id = ${teamId}`
 }
 
 beforeAll(async () => {
@@ -247,6 +251,75 @@ describe('tarjetas para redes', () => {
     expect((await getCard('programacion', saturday, 'historia', `?v=${version}`)).status).toBe(200)
     expect((await getCard('resultados', '2026-02-30', 'cuadrado')).status).toBe(404)
     expect((await getCard('programacion', '2030-01-05', 'cuadrado')).status).toBe(404)
+  })
+
+  it('con disco blanco, el club usa su escudo para fondo claro y la versión cambia; el matchday no', async () => {
+    const id = await createMatch(admin, f, 'tarjeta-escudo-claro')
+    const next = await createMatch(admin, f, 'tarjeta-escudo-claro-previa', 'programado')
+    const saturday = '2030-08-03'
+    await admin`update matches set kickoff_at = '2030-08-03T19:00:00Z' where id = ${id}`
+    const [item] = await admin<{ id: string }[]>`
+      insert into news (title, slug, status, published_at)
+      values ('Noticia del escudo', 'noticia-escudo-claro', 'publicada', now() - interval '1 hour') returning id`
+    const newsId = item?.id ?? ''
+    const result = { template: 'resultado', id, format: 'cuadrado' } as const
+    const preview = { template: 'proximo', id: next, format: 'cuadrado' } as const
+    const state = async () => {
+      const [card, matchday, weekend, news] = await Promise.all([
+        loadShareCard(result),
+        loadShareCard(preview),
+        loadShareCard({ template: 'resultados', id: saturday, format: 'cuadrado' }),
+        loadShareCard({ template: 'noticia', id: newsId, format: 'og' }),
+      ])
+      if (card?.kind !== 'match' || matchday?.kind !== 'match') throw new Error('Faltan las tarjetas.')
+      if (weekend?.kind !== 'weekend' || news?.kind !== 'news') throw new Error('Faltan las tarjetas.')
+      const own = card.match.clubSide === 'local' ? card.match.home : card.match.away
+      const rival = card.match.clubSide === 'local' ? card.match.away : card.match.home
+      const ownNext = matchday.match.clubSide === 'local' ? matchday.match.home : matchday.match.away
+      return {
+        own: own.crest?.src,
+        rival: rival.crest?.src,
+        ownNext: ownNext.crest?.src,
+        weekend: weekend.clubCrest?.src,
+        news: news.clubCrest?.src,
+        versions: [
+          (await shareVersionOf(result))?.version,
+          await versionOf('resultados', saturday),
+          await versionOf('noticia', newsId),
+        ],
+        previewVersion: (await shareVersionOf(preview))?.version,
+      }
+    }
+    const before = await state()
+    expect(before.versions[0]).toBe('1e1')
+
+    await crestFor(f.ownTeamId, '#222222', true)
+    try {
+      const after = await state()
+      expect(after.own).not.toBe(before.own)
+      expect([after.weekend, after.news]).toEqual([after.own, after.own])
+      expect([after.rival, after.ownNext]).toEqual([before.rival, before.ownNext])
+      expect(after.previewVersion).toBe(before.previewVersion)
+      for (const [index, version] of after.versions.entries()) {
+        expect(version).not.toBe(before.versions[index])
+        expect(isValidVersion(version ?? null)).toBe(true)
+      }
+      // La misma versión que enlazan el panel y la página de la noticia: ninguna pasa por la redirección.
+      const links = await matchShareCards(id)
+      expect(links.find((link) => link.template === 'resultado')?.version).toBe(after.versions[0])
+      const [row] = await admin<{ updated_at: Date }[]>`select updated_at from news where id = ${newsId}`
+      const og = newsOgImage(
+        { id: newsId, updatedAt: row?.updated_at.toISOString() ?? '' },
+        'Noticia',
+        await lightCrestRevision(),
+      )
+      expect(og.url).toBe(`/api/share/noticia/${newsId}/og?v=${after.versions[2]}`)
+      const response = await getCard('resultado', id, 'cuadrado', `?v=${after.versions[0]}`)
+      expect(response.status).toBe(200)
+    } finally {
+      await admin`update teams set crest_light_media_id = null`
+    }
+    expect((await state()).versions).toEqual(before.versions)
   })
 
   it('la imagen Open Graph de una noticia publicada; una en borrador no tiene', async () => {

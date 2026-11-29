@@ -171,18 +171,16 @@ export function withDesignRevision(template: ShareTemplate, version: string | nu
 }
 
 /**
- * Versión de la tarjeta de un partido: la del partido (`share_version`) y la revisión del diseño. «Próximo
- * partido» suma la del matchday (fotos, línea superior y estilo de los escudos de los dos equipos).
+ * Versión de la tarjeta de un partido: la del partido (`share_version`), lo que no viene del partido y la
+ * revisión del diseño. `revision` es la del matchday en «Próximo partido» (fotos, línea superior y estilo de
+ * los escudos) y la del escudo para fondo claro en las demás (`lightCrestRevision`), que llevan disco.
  */
 export function matchCardVersion(
   template: MatchTemplate,
   shareVersion: number | string,
-  matchdayRevision: string,
+  revision: string,
 ): string {
-  return withDesignRevision(
-    template,
-    template === 'proximo' ? `${shareVersion}${matchdayRevision}` : shareVersion,
-  )
+  return withDesignRevision(template, `${shareVersion}${revision}`)
 }
 
 /**
@@ -415,22 +413,31 @@ export function matchOgImage(
   match: { id: string; status: string },
   version: number,
   alt: string,
-  matchdayRevision: string,
+  revision: string,
 ): OgCard | null {
   const template = matchOgTemplate(match.status)
   if (!template) return null
   const { width, height } = SHARE_FORMATS.og
   return {
-    url: shareUrl(template, match.id, 'og', matchCardVersion(template, version, matchdayRevision)),
+    url: shareUrl(template, match.id, 'og', matchCardVersion(template, version, revision)),
     width,
     height,
     alt,
   }
 }
 
-/** `og:image` de una noticia: su versión es la fecha de la última edición. */
-export function newsOgImage(news: { id: string; updatedAt: string }, alt: string): OgCard {
-  const version = shortHash([Date.parse(news.updatedAt)])
+/** Versión de la tarjeta de una noticia: su última edición y el escudo para fondo claro (`lightCrestRevision`). */
+export function newsCardVersion(updatedAt: number, crestRevision: string): string {
+  return shortHash(crestRevision ? [updatedAt, crestRevision] : [updatedAt])
+}
+
+/** `og:image` de una noticia. */
+export function newsOgImage(
+  news: { id: string; updatedAt: string },
+  alt: string,
+  crestRevision: string,
+): OgCard {
+  const version = newsCardVersion(Date.parse(news.updatedAt), crestRevision)
   const { width, height } = SHARE_FORMATS.og
   return { url: shareUrl('noticia', news.id, 'og', version), width, height, alt }
 }

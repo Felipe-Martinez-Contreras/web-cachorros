@@ -45,7 +45,13 @@ describe('utilidades de interfaz', () => {
   })
 
   it('describe el marcador para lectores de pantalla', () => {
-    const team = (shortName: string) => ({ name: shortName, shortName, crest: null, isOwnClub: false })
+    const team = (shortName: string) => ({
+      name: shortName,
+      shortName,
+      crest: null,
+      crestLight: null,
+      isOwnClub: false,
+    })
     const match = {
       home: team('Cachorros'),
       away: team('Los Litres'),

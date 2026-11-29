@@ -127,7 +127,7 @@ describe('estado en vivo sobre el partido de la página', () => {
       awayScore: 0,
       homePenalties: null,
       awayPenalties: null,
-      home: { name: 'Cachorros', shortName: 'Cachorros', crest: null, isOwnClub: true },
+      home: { name: 'Cachorros', shortName: 'Cachorros', crest: null, crestLight: null, isOwnClub: true },
       venue: { name: 'Cancha', directionsUrl: null },
     } as unknown as MatchDTO
     const patched = patchMatch(match, {

@@ -19,6 +19,7 @@ import { JsonLd } from '@/features/seo/components/json-ld'
 import { sportsEventJsonLd } from '@/features/seo/lib/json-ld'
 import { pageMetadata, siteBaseUrl } from '@/features/seo/metadata'
 import { matchOgImage, matchOgTemplate } from '@/features/share/lib/cards'
+import { lightCrestRevision } from '@/features/share/light-crest'
 import { matchdayRevision } from '@/features/share/matchday'
 import { env } from '@/lib/env'
 import { formatLongDateTime, formatLongDateTimeShown } from '@/lib/format'
@@ -50,8 +51,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       match,
       shareVersion,
       `${versus}, ${match.seriesName}`,
-      // Solo la previa lleva fotos y auspiciador: el resultado no consulta nada más.
-      matchOgTemplate(match.status) === 'proximo' ? await matchdayRevision() : '',
+      // La previa lleva fotos y auspiciador; el resultado, el escudo del club en un disco blanco.
+      matchOgTemplate(match.status) === 'proximo' ? await matchdayRevision() : await lightCrestRevision(),
     ),
   })
 }

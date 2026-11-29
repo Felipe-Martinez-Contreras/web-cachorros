@@ -1,8 +1,11 @@
 import 'server-only'
 import { asc, desc, eq, ilike } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import { mediaAssets, teams, venues } from '@/db/schema'
 import { type MediaThumbDTO, toMediaThumbDTO } from '@/features/media/dto'
+
+const crestLight = alias(mediaAssets, 'crest_light')
 
 // Lecturas del panel: sin caché, siempre el estado actual.
 
@@ -14,6 +17,8 @@ export type TeamAdminRow = {
   isOwnClub: boolean
   cardCrestStyle: (typeof teams.$inferSelect)['cardCrestStyle']
   crest: MediaThumbDTO | null
+  /** Solo el club propio: escudo para fondo claro. */
+  crestLight: MediaThumbDTO | null
 }
 
 export async function listTeamsAdmin(q?: string): Promise<TeamAdminRow[]> {
@@ -30,9 +35,14 @@ export async function listTeamsAdmin(q?: string): Promise<TeamAdminRow[]> {
       crestVariants: mediaAssets.variants,
       crestAlt: mediaAssets.altText,
       crestMinors: mediaAssets.containsMinors,
+      crestLightId: crestLight.id,
+      crestLightVariants: crestLight.variants,
+      crestLightAlt: crestLight.altText,
+      crestLightMinors: crestLight.containsMinors,
     })
     .from(teams)
     .leftJoin(mediaAssets, eq(mediaAssets.id, teams.crestMediaId))
+    .leftJoin(crestLight, eq(crestLight.id, teams.crestLightMediaId))
     .where(term ? ilike(teams.name, `%${term}%`) : undefined)
     // El club propio primero; después los rivales por nombre.
     .orderBy(desc(teams.isOwnClub), asc(teams.name))
@@ -49,6 +59,14 @@ export async function listTeamsAdmin(q?: string): Promise<TeamAdminRow[]> {
           variants: row.crestVariants,
           altText: row.crestAlt,
           containsMinors: row.crestMinors ?? false,
+        })
+      : null,
+    crestLight: row.crestLightId
+      ? toMediaThumbDTO({
+          id: row.crestLightId,
+          variants: row.crestLightVariants,
+          altText: row.crestLightAlt,
+          containsMinors: row.crestLightMinors ?? false,
         })
       : null,
   }))

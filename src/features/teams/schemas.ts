@@ -8,6 +8,8 @@ export const teamSchema = z.object({
   shortName: requiredText('Escribe el nombre corto.', 24),
   commune: optionalText(60),
   crestMediaId: optionalUuid(),
+  /** Solo vale para el club propio; en un rival la acción lo deja vacío. */
+  crestLightMediaId: optionalUuid().default(null),
   cardCrestStyle: labeledEnum(crestCardStyleLabels, 'Elige cómo va el escudo en las tarjetas.').default(
     'color',
   ),

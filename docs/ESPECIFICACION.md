@@ -890,7 +890,7 @@ export const opsRunStatus       = pgEnum('ops_run_status', ['ok', 'error'])
 | `seasons` | `name`, `year`, `starts_on`, `ends_on`, `is_current` | Único parcial `WHERE is_current` |
 | `series` | `name`, `slug`, `short_name`, `kind`, `sort_order`, `is_active`, `contains_minors`, `half_length_minutes` (45 por defecto, `[COMPLETAR por serie]`), `description` | Con datos asociados no se elimina: se desactiva |
 | `competitions` | `season_id`, `name`, `kind`, `organizer`, `points_win` (3), `points_draw` (1) | |
-| `teams` | `name`, `short_name`, `slug`, `crest_media_id`, `commune`, `is_own_club` | Único parcial `WHERE is_own_club` |
+| `teams` | `name`, `short_name`, `slug`, `crest_media_id`, `crest_light_media_id` (solo el club propio: escudo para fondo claro), `commune`, `is_own_club` | Único parcial `WHERE is_own_club` |
 | `venues` | `name`, `address`, `commune`, `geo_lat`, `geo_lng`, `is_home`, `notes` | |
 | `matches` | `season_id`, `competition_id`, `series_id`, `round_number`, `round_label`, `home_team_id`, `away_team_id`, `venue_id`, `kickoff_at`, `status`, `period`, `period_started_at`, `home_score`, `away_score`, `home_penalties`, `away_penalties`, `resolution`, `score_locked`, `club_side`, `slug`, `report jsonb`, `album_id`, `share_version`, `finished_at`, `notes` | `CHECK (home_team_id <> away_team_id)`; `club_side` lo fija la app |
 | `match_events` | `match_id`, `type`, `period`, `minute`, `stoppage_minute`, `team_id`, `player_id` (nullable), `related_player_id` (asistencia o cambio), `free_text_name` (rivales), `comment`, `client_event_id`, `created_by` | `client_event_id` único; `CASCADE` con el partido |
