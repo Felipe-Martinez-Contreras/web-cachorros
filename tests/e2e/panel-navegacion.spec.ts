@@ -57,6 +57,14 @@ test('el menú agrupa los módulos y cada grupo muestra sus pestañas', async ({
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 
+  // En el celular, la fila se desliza y deja a la vista la pestaña activa (la última de Temporada).
+  await page.goto('/admin/canchas')
+  const seasonTabs = page.getByRole('navigation', { name: 'Secciones de Temporada' })
+  await expect(seasonTabs.getByRole('link', { name: 'Canchas' })).toBeInViewport()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0)
+
   // Temporada se marca como configuración anual también sobre sus pestañas.
   await page.goto('/admin/rivales')
   await expect(page.getByText('Temporada · Configuración anual')).toBeVisible()
@@ -137,6 +145,12 @@ test('capturas del menú a 375 y 1280 px', async ({ page }, testInfo) => {
   await page.goto('/admin/temporadas')
   await expect(page.getByRole('navigation', { name: 'Secciones de Temporada' })).toBeVisible()
   await shot('temporada')
+  await page.goto('/admin/canchas')
+  await expect(page.getByRole('heading', { name: 'Canchas', level: 1 })).toBeVisible()
+  await shot('temporada-canchas')
+  await page.goto('/admin/auspiciadores/reporte')
+  await expect(page.getByRole('navigation', { name: 'Secciones de Auspiciadores' })).toBeVisible()
+  await shot('auspiciadores-reporte')
   await openUserMenu(page)
   await expect(page.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
   await shot('usuario')

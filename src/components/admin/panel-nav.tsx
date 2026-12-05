@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { type AdminNavTab, activeNav } from './nav'
+import { TabsScroller } from './tabs-scroller'
 
 /** Lo que el cliente necesita de un grupo (sin el ícono, que no se puede serializar). */
 export type NavGroupData = { label: string; note?: string; exact?: boolean; tabs: AdminNavTab[] }
@@ -52,7 +53,7 @@ export function GroupTabs({ groups }: { groups: NavGroupData[] }) {
             <span className="font-semibold text-ink">{group.label}</span> · {group.note}
           </p>
         )}
-        <nav aria-label={`Secciones de ${group.label}`} className="-mb-px overflow-x-auto">
+        <TabsScroller label={`Secciones de ${group.label}`} className="-mx-4 -mb-px px-4">
           <ul className="flex gap-1">
             {group.tabs.map((tab) => {
               const active = tab.href === activeTab.href
@@ -72,7 +73,7 @@ export function GroupTabs({ groups }: { groups: NavGroupData[] }) {
               )
             })}
           </ul>
-        </nav>
+        </TabsScroller>
       </div>
     </div>
   )

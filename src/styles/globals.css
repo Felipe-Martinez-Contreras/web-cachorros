@@ -358,6 +358,25 @@
   }
 }
 
+/*
+ * Fila que se desliza de lado (pestañas del panel) con una pista en el borde: una sombra degradada aparece
+ * solo en el lado donde queda contenido oculto, sin JavaScript. Las capas `local` se mueven con el contenido
+ * y tapan la sombra (`scroll`, fija) cuando ese borde ya está a la vista. `--scroll-fade-bg` es el fondo.
+ */
+@utility scroll-fade {
+  --scroll-fade-bg: var(--color-paper);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background:
+    linear-gradient(to right, var(--scroll-fade-bg) 30%, transparent) left center / 2.5rem 100% no-repeat
+    local,
+    linear-gradient(to left, var(--scroll-fade-bg) 30%, transparent) right center / 2.5rem 100% no-repeat
+    local,
+    linear-gradient(to right, rgb(0 0 0 / 0.22), transparent) left center / 1.75rem 100% no-repeat scroll,
+    linear-gradient(to left, rgb(0 0 0 / 0.22), transparent) right center / 1.75rem 100% no-repeat scroll,
+    var(--scroll-fade-bg);
+}
+
 /* Área táctil mínima de 44 × 44 px (48 px en el panel). */
 @utility tap-target {
   min-height: 44px;

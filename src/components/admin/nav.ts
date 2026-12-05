@@ -1,15 +1,15 @@
 import {
   CalendarDays,
-  CalendarRange,
   GalleryHorizontalEnd,
   Globe,
+  Handshake,
   House,
   ListOrdered,
   type LucideIcon,
   Newspaper,
   ShieldCheck,
+  Trophy,
   Users,
-  UsersRound,
 } from 'lucide-react'
 import type { Permission } from '@/lib/permissions'
 
@@ -81,7 +81,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: 'Comunidad',
-    icon: UsersRound,
+    icon: Handshake,
     tabs: [
       { href: '/admin/socios', label: 'Socios', permission: 'members:write' },
       { href: '/admin/mensajes', label: 'Mensajes', permission: 'messages:write' },
@@ -90,7 +90,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: 'Temporada',
-    icon: CalendarRange,
+    icon: Trophy,
     note: 'Configuración anual',
     tabs: [
       { href: '/admin/temporadas', label: 'Temporadas', permission: 'sport:write' },

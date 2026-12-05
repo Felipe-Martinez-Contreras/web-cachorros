@@ -143,14 +143,15 @@ export function FilterSelect({
   allLabel?: string
 }) {
   return (
-    <label className="grid min-w-0 basis-40 gap-1 text-sm font-medium">
+    // El `<select>` toma el ancho de su opción más larga («Todos los estados»), sin pasar del ancho disponible.
+    <label className="grid min-w-40 max-w-full gap-1 text-sm font-medium">
       {label}
       <select
         // Con `key`, al llegar desde otra pantalla React no reutiliza un `<select>` con su selección anterior.
         key={`${name}:${value ?? ''}`}
         name={name}
         defaultValue={value ?? ''}
-        className="block min-h-12 w-full rounded-md border border-neutral-500 bg-paper px-3 text-base font-normal"
+        className="block min-h-12 w-full max-w-full rounded-md border border-neutral-500 bg-paper pr-9 pl-3 text-base font-normal"
       >
         {allLabel && <option value="">{allLabel}</option>}
         {options.map((option) => (

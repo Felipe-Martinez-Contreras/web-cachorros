@@ -1,7 +1,11 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
+import { TabsScroller } from './tabs-scroller'
 
-/** Pestañas de un módulo con varias pantallas (Socios: solicitudes, padrón y planes). Son enlaces. */
+/**
+ * Pestañas de un módulo con varias pantallas (Socios: solicitudes, padrón y planes). Son enlaces; en el
+ * celular se deslizan de lado con una pista en el borde (`TabsScroller`).
+ */
 export function SectionTabs({
   label,
   current,
@@ -12,7 +16,8 @@ export function SectionTabs({
   tabs: { href: string; label: string }[]
 }) {
   return (
-    <nav aria-label={label} className="mb-6 overflow-x-auto">
+    // Fondo del contenido del panel (`bg-neutral-50`): la pista del borde se funde con él.
+    <TabsScroller label={label} className="mb-6 [--scroll-fade-bg:var(--color-neutral-50)]">
       <ul className="flex gap-1 border-b border-neutral-300">
         {tabs.map((tab) => {
           const active = tab.href === current
@@ -32,6 +37,6 @@ export function SectionTabs({
           )
         })}
       </ul>
-    </nav>
+    </TabsScroller>
   )
 }
