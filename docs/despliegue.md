@@ -307,6 +307,36 @@ sudo sysctl --system >/dev/null
 sysctl vm.dirty_bytes vm.dirty_background_bytes     # 50331648 y 16777216
 ```
 
+**Salida a internet de los contenedores (diciembre de 2026).** Al aplicar el archivo anterior con
+`sysctl --system`, también se aplicó `/etc/sysctl.d/60-gce-network-security.conf` (viene con la imagen de
+Google), que trae `net.ipv4.ip_forward=0`. Sin reenvío de paquetes, los contenedores (red *bridge* de Docker)
+quedan sin salida a internet: falló el respaldo, el aviso al monitor y, probablemente, los correos (Brevo) y
+Turnstile. El sitio seguía respondiendo, porque las visitas entran por Caddy. Hay tres cambios:
+
+- **`deploy/sysctl-cachorros.conf` fija `net.ipv4.ip_forward=1`.** Se instala como `99-cachorros.conf` y
+  `sysctl --system` aplica los archivos en orden alfabético, así que el nuestro va después del de Google y gana.
+- **`deploy.sh` revisa la salida a internet antes del respaldo previo.** Prueba desde `ops` (curl) y `app`
+  (Node) una dirección externa, con 10 s de tope. Si alguno no sale, se detiene sin respaldar ni desplegar, dice
+  cuál, y si `ip_forward` está en 0 lo nombra como causa y da los comandos para arreglarlo. El CI lo prueba
+  (`probar-compose.sh`) con una dirección que nunca responde.
+- **rclone falla rápido en `backup.sh`:** 10 s para conectar (`--contimeout`), 60 s sin recibir datos
+  (`--timeout`) y pocos reintentos (`--low-level-retries 2 --retries 2 --retries-sleep 5s`). Sin red, cada
+  llamada se rinde en menos de un minuto en vez de colgar el respaldo (y con él, el despliegue); el respaldo
+  queda registrado como fallido y avisa al monitor.
+
+En una VM ya preparada se aplica una vez (después de `git pull`):
+
+```bash
+cd /opt/cachorros
+sudo install -m 0644 deploy/sysctl-cachorros.conf /etc/sysctl.d/99-cachorros.conf
+sudo sysctl --system >/dev/null
+sysctl net.ipv4.ip_forward                          # = 1
+docker compose exec ops curl -sS -o /dev/null -w '%{http_code}\n' https://www.google.com/generate_204   # 204
+```
+
+Si `deploy.sh` se detiene con «sin salida a internet desde: …», revisa primero `sysctl net.ipv4.ip_forward`.
+Si ya está en 1, la causa es otra: el firewall de salida de la VM o el DNS de Docker.
+
 ## 6. Verificar
 
 Desde tu PC:
