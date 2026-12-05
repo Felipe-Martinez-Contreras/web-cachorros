@@ -116,7 +116,7 @@ Todo lo descrito en las secciones 4 a 13. Lo que queda fuera está en la secció
 
 | Capa | Decisión | Notas |
 |---|---|---|
-| Runtime | Node.js 24 LTS | Imagen `node:24-alpine`. Node 26 pasa a LTS a fines de octubre de 2026: adoptarlo vía Renovate cuando lo esté. |
+| Runtime | Node.js 26 LTS | Imagen `node:26-alpine` (adoptado en diciembre de 2026, ya LTS). Node 25+ no trae Corepack: se instala desde npm con versión fija. La 28 se adopta vía Renovate cuando sea LTS. |
 | Framework | Next.js 16.x: App Router, React Server Components, Server Actions, Cache Components (`cacheComponents: true`), `output: 'standalone'` | `proxy.ts` (ex `middleware.ts`) solo para redirecciones optimistas y cabeceras del panel y para el estado HTTP (404 / 301) de las páginas de detalle públicas (ADR 0008); su *matcher* excluye `/api`, `/_next` y `/media` (ver 16). Si al iniciar existe una versión mayor estable, evaluarla vía ADR. |
 | Lenguaje | TypeScript en modo estricto ampliado | Sección 3.2. |
 | Estilos | Tailwind CSS v4 (configuración CSS-first con `@theme`) | Tokens en `src/styles/tokens.css`. |
@@ -1112,11 +1112,13 @@ Los límites son topes, no reservas. Uso esperado en reposo: ≈ 450–550 MB en
 
 ```dockerfile
 # syntax=docker/dockerfile:1.7
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
+ARG COREPACK_VERSION=0.36.0
 
 FROM node:${NODE_VERSION}-alpine AS base
+ARG COREPACK_VERSION
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
+RUN npm install -g corepack@${COREPACK_VERSION} && corepack enable
 WORKDIR /app
 
 FROM base AS deps
