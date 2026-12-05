@@ -5,6 +5,7 @@ import { connection } from 'next/server'
 import { Breadcrumbs } from '@/components/site/page-shell'
 import { ShareBar } from '@/components/site/share-bar'
 import { EmptyState } from '@/components/ui/feedback'
+import { isHiddenPath } from '@/config/secciones'
 import { AlbumLightbox } from '@/features/gallery/components/album-lightbox'
 import { getAlbumDetail, resolveAlbumRedirect } from '@/features/gallery/queries'
 import { pageMetadata, siteBaseUrl } from '@/features/seo/metadata'
@@ -53,14 +54,14 @@ export default async function AlbumPage({ params }: Props) {
           )}
           <span>{album.photos.length === 1 ? '1 foto' : `${album.photos.length} fotos`}</span>
         </p>
-        {(album.match || album.event) && (
+        {(album.match || (album.event && !isHiddenPath('/eventos'))) && (
           <p>
             {album.match && (
               <Link href={`/partidos/${album.match.slug}`} className="text-(--link) underline">
                 Ver el partido: {album.match.label}
               </Link>
             )}
-            {album.event && (
+            {album.event && !isHiddenPath('/eventos') && (
               <Link href={`/eventos/${album.event.slug}`} className="text-(--link) underline">
                 Ver el evento: {album.event.title}
               </Link>

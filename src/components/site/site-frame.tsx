@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { BottomNav } from '@/components/site/bottom-nav'
 import { SiteFooter } from '@/components/site/site-footer'
 import { SiteHeader } from '@/components/site/site-header'
+import { isSectionHidden } from '@/config/secciones'
 import { hasUpcomingEvent } from '@/features/events/queries'
 import type { SiteDTO } from '@/features/settings/dto'
 import { getSite } from '@/features/settings/queries'
@@ -46,7 +47,8 @@ export async function loadSiteOrFallback(): Promise<SiteDTO> {
 /** Lo que el menú necesita de los datos. Si la base falla, el menú sale sin las entradas opcionales. */
 export async function loadNavState(): Promise<NavState> {
   try {
-    return { hasUpcomingEvent: await hasUpcomingEvent() }
+    // Con «Eventos» oculta no se consulta: el menú no la mostraría de todos modos.
+    return { hasUpcomingEvent: isSectionHidden('eventos') ? false : await hasUpcomingEvent() }
   } catch (error) {
     logger.warn({ err: error }, 'no se pudo leer si hay eventos próximos; el menú sale sin «Eventos»')
     return { hasUpcomingEvent: false }

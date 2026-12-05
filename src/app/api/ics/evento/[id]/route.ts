@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { isSectionHidden } from '@/config/secciones'
 import { db } from '@/db/client'
 import { events, venues } from '@/db/schema'
 import { getSite } from '@/features/settings/queries'
@@ -12,7 +13,8 @@ const DEFAULT_MINUTES = 120
 /** `.ics` de un evento publicado del club (especificación 6.11). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  if (!isUuid(id)) return new Response(null, { status: 404 })
+  // Con la sección «Eventos» oculta (`src/config/secciones.ts`), el calendario tampoco se entrega.
+  if (isSectionHidden('eventos') || !isUuid(id)) return new Response(null, { status: 404 })
 
   const [event] = await db
     .select({

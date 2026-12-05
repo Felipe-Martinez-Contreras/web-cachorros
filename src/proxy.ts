@@ -129,6 +129,7 @@ export const config = {
     '/plantel/:serie',
     '/tienda',
     '/tienda/:path*',
+    '/eventos',
     '/eventos/:slug',
     '/galeria/:slug',
     '/club/directiva',

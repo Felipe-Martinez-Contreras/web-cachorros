@@ -16,6 +16,7 @@ import { JsonLd } from '@/features/seo/components/json-ld'
 import { eventJsonLd } from '@/features/seo/lib/json-ld'
 import { pageMetadata, siteBaseUrl } from '@/features/seo/metadata'
 import { formatLongDateTime, formatLongDateTimeShown, formatTime, toIsoDate } from '@/lib/format'
+import { hideIfHidden } from '@/lib/hidden-section'
 import { eventTypeLabels } from '@/lib/labels'
 import { richTextToPlain } from '@/lib/rich-text/document'
 
@@ -24,6 +25,7 @@ type Props = { params: Promise<{ slug: string }> }
 async function loadEvent(slug: string) {
   // Los datos se leen en runtime: sin esto, el build intentaría consultar la base (especificación 3.4).
   await connection()
+  hideIfHidden('eventos')
   const event = await getEventDetail(slug)
   if (event) return event
   // Segunda barrera (el 404 y el 301 reales los responde el proxy, ADR 0008).

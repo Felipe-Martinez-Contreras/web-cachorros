@@ -140,7 +140,10 @@ export async function getSitemapEntries(): Promise<SitemapEntry[]> {
       path: `/tienda/${row.slug}`,
       lastModified: iso(row.updatedAt),
     })),
-    ...eventRows.map((row) => ({ path: `/eventos/${row.slug}`, lastModified: iso(row.updatedAt) })),
+    ...(isHiddenPath('/eventos') ? [] : eventRows).map((row) => ({
+      path: `/eventos/${row.slug}`,
+      lastModified: iso(row.updatedAt),
+    })),
     ...albumRows.map((row) => ({ path: `/galeria/${row.slug}`, lastModified: iso(row.updatedAt) })),
   ]
 }
