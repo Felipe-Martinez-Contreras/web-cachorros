@@ -20,9 +20,9 @@
       "schedule": ["at any time"]
     },
     {
-      "description": "Node se mantiene en la línea 24 LTS hasta que la 26 sea LTS (especificación 2.1)",
+      "description": "Node se mantiene en la línea 26 LTS: la 28 se adopta cuando sea LTS (especificación 2.1)",
       "matchPackageNames": ["node", "@types/node"],
-      "allowedVersions": "<25"
+      "allowedVersions": "<27"
     },
     {
       "description": "Los runners del CI se fijaron en ubuntu-24.04 a propósito: Renovate no propone ubuntu 26.04",
