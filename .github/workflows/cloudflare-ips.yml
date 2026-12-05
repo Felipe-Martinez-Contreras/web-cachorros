@@ -6,7 +6,7 @@ name: Firewall con los rangos de Cloudflare
 # permite leer y actualizar reglas de firewall (docs/despliegue.md). Sin las variables, no hace nada.
 on:
   schedule:
-    - cron: '17 9 3 * *'
+    - cron: "17 9 3 * *"
   workflow_dispatch:
 
 permissions:

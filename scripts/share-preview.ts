@@ -433,10 +433,10 @@ async function main() {
   const panel = { left: box.panelLeft, top: box.panelTop, width: box.panelWidth, height: box.panelHeight }
   await writeFile(path.join(OUT, 'encuadre-medios.json'), JSON.stringify({ ...framing, ...panel }))
   for (const format of ['vertical', 'cuadrado', 'historia', 'og'] as const) {
-    const describe = (panel: ReturnType<typeof matchdayPanelGeometry>) =>
+    const describePanel = (panel: ReturnType<typeof matchdayPanelGeometry>) =>
       panel ? `${panel.ratio.toFixed(3)} (tapa ${(panel.hiddenTop * 100).toFixed(1)} %)` : '-'
-    const proximo = describe(matchdayPanelGeometry(next(match({})), format))
-    const fecha = describe(matchdayPanelGeometry(jornada(match({}), fiveSeries), format))
+    const proximo = describePanel(matchdayPanelGeometry(next(match({})), format))
+    const fecha = describePanel(matchdayPanelGeometry(jornada(match({}), fiveSeries), format))
     console.log(`Panel ${format}: próximo ${proximo} · jornada ${fecha}`)
   }
   console.log(`Listo: ${OUT}`)
