@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión a desplegar (sha-1a2b3c4) o «rollback»'
+        description: "Versión a desplegar (sha-1a2b3c4) o «rollback»"
         required: true
       environment:
-        description: 'Entorno'
+        description: "Entorno"
         type: choice
         options: [staging, produccion]
         default: staging
