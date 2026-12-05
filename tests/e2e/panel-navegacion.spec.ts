@@ -90,7 +90,11 @@ test('los módulos fuera del menú siguen por su dirección', async ({ page }) =
   }
 })
 
-test('sin JavaScript, el menú y las pestañas llegan en el HTML', async ({ page, browser, baseURL }) => {
+test('sin JavaScript, el menú y las pestañas llegan en el HTML', async ({
+  page,
+  browser,
+  baseURL,
+}, testInfo) => {
   await enter(page)
   // La sesión se toma con JavaScript (el login usa /api/auth) y se abre el panel en un contexto sin él.
   const context = await browser.newContext({
@@ -103,9 +107,12 @@ test('sin JavaScript, el menú y las pestañas llegan en el HTML', async ({ page
   const tabs = noJs.getByRole('navigation', { name: 'Secciones de Galería' })
   await expect(tabs.getByRole('link')).toHaveText(['Fotos', 'Videos', 'Biblioteca de medios'])
   await expect(tabs.getByRole('link', { name: 'Videos' })).toHaveAttribute('aria-current', 'page')
-  await expect(
-    noJs.getByRole('navigation', { name: 'Módulos del panel' }).getByRole('link', { name: /^Galería/ }),
-  ).toHaveAttribute('aria-current', 'page')
+  // El menú lateral es de escritorio (en el celular, la hoja «Más» se abre con el popover nativo).
+  if (testInfo.project.name === 'escritorio') {
+    await expect(
+      noJs.getByRole('navigation', { name: 'Módulos del panel' }).getByRole('link', { name: /^Galería/ }),
+    ).toHaveAttribute('aria-current', 'page')
+  }
   await context.close()
 })
 

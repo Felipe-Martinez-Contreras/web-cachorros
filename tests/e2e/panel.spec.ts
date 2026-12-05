@@ -50,9 +50,7 @@ test.describe('acceso al panel', () => {
     await login(page, ADMIN.email)
     await expect(page).toHaveURL(/\/admin$/)
     await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-    await expect(
-      page.getByRole('button', { name: `Menú de ${ADMIN.name}: Mi cuenta y cerrar sesión` }),
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: `Menú de ${ADMIN.name}` })).toBeVisible()
 
     // Server Action protegida: guarda y confirma.
     await page.goto('/admin/configuracion/club')

@@ -73,7 +73,7 @@ export function PanelShell({ user, children }: { user: SessionUser; children: Re
               <button
                 type="button"
                 popoverTarget={USER_MENU_ID}
-                aria-label={`Menú de ${userName}: Mi cuenta y cerrar sesión`}
+                aria-label={`Menú de ${userName}`}
                 className="flex min-h-12 max-w-[60%] items-center gap-2 rounded-md border border-neutral-300 px-3 font-medium hover:bg-neutral-100"
               >
                 <span className="truncate">{userName}</span>
