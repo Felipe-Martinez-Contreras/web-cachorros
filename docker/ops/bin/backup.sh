@@ -12,6 +12,11 @@ set -eu
 : "${BACKUP_GCS_BUCKET:?Falta BACKUP_GCS_BUCKET}"
 : "${BACKUP_AGE_RECIPIENT:?Falta BACKUP_AGE_RECIPIENT (clave pública age1…)}"
 
+# Red: una conexión trabada falla en segundos en vez de colgar el respaldo (y con él, el despliegue). Hasta
+# 10 s para conectar, 60 s sin recibir datos, 2 reintentos de cada operación (low-level) y 2 del comando, con
+# 5 s entre medio: si no hay salida a internet, cada llamada a rclone se rinde en menos de un minuto.
+RCLONE_NET='--contimeout 10s --timeout 60s --low-level-retries 2 --retries 2 --retries-sleep 5s'
+
 started=$(now_iso)
 day=$(date '+%Y-%m-%d')
 remote="gcs:${BACKUP_GCS_BUCKET}"
@@ -46,8 +51,10 @@ encrypted_bytes=$(wc -c <"${work}/${day}.dump.age" | tr -d ' ')
 local_md5=$(md5sum "${work}/${day}.dump.age" | cut -d ' ' -f 1)
 
 upload() { # upload <ruta remota>
-  rclone copyto "${work}/${day}.dump.age" "$1"
-  remote_md5=$(rclone md5sum "$1" | cut -d ' ' -f 1)
+  # shellcheck disable=SC2086 # RCLONE_NET son varias opciones a propósito.
+  rclone $RCLONE_NET copyto "${work}/${day}.dump.age" "$1"
+  # shellcheck disable=SC2086
+  remote_md5=$(rclone $RCLONE_NET md5sum "$1" | cut -d ' ' -f 1)
   if [ "$remote_md5" != "$local_md5" ]; then
     log "La copia en ${1} no coincide con la local (${remote_md5} ≠ ${local_md5})."
     return 1
@@ -65,7 +72,8 @@ fi
 step='copia de las imágenes'
 uploads=false
 if [ -d "$UPLOADS_SOURCE" ]; then
-  rclone sync "$UPLOADS_SOURCE" "${remote}/uploads" --backup-dir "${remote}/uploads-historial/${day}"
+  # shellcheck disable=SC2086
+  rclone $RCLONE_NET sync "$UPLOADS_SOURCE" "${remote}/uploads" --backup-dir "${remote}/uploads-historial/${day}"
   uploads=true
 fi
 
