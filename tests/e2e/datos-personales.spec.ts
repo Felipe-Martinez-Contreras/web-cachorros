@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { ADMIN, expectAccessible, login, uniqueIp, useOwnIp, waitForTurnstile } from './support'
+import { ADMIN, expectAccessible, login, openModule, uniqueIp, useOwnIp, waitForTurnstile } from './support'
 
 test('exportar y eliminar los datos de una persona desde el panel', async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === 'celular'
@@ -22,19 +22,7 @@ test('exportar y eliminar los datos de una persona desde el panel', async ({ pag
 
   await login(page, ADMIN.email)
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Más' }).click()
-    await page
-      .getByRole('navigation', { name: 'Todos los módulos' })
-      .getByRole('link', { name: 'Datos personales' })
-      .click()
-  } else {
-    await page
-      .getByRole('navigation', { name: 'Módulos del panel' })
-      .getByRole('link', { name: 'Datos personales' })
-      .click()
-  }
-  await expect(page.getByRole('heading', { level: 1, name: 'Datos personales' })).toBeVisible()
+  await openModule(page, 'Datos personales', isMobile)
 
   // Un texto que no es correo, RUT ni celular se explica junto al campo.
   await page.getByRole('textbox', { name: /^Correo, RUT o celular/ }).fill('Juan')

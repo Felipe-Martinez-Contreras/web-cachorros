@@ -6,6 +6,7 @@ import {
   expectAccessible,
   formAlert,
   login,
+  logout,
   PASSWORD,
   twoFactorUser,
   waitForMail,
@@ -14,11 +15,6 @@ import {
 async function enter(page: Page, email = ADMIN.email, password = PASSWORD) {
   await login(page, email, password)
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-}
-
-async function logout(page: Page) {
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
-  await expect(page).toHaveURL(/\/admin\/login$/)
 }
 
 test('configuración: cambiar el WhatsApp del club se ve en el sitio en la carga siguiente', async ({

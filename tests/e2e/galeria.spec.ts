@@ -48,7 +48,7 @@ test('un álbum nuevo del panel, con una foto de la biblioteca, aparece en la ga
   const title = `E2E Álbum ${testInfo.project.name} ${Date.now()}`
   await login(page, ADMIN.email)
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-  await openModule(page, 'Galería y videos', testInfo.project.name === 'celular')
+  await openModule(page, 'Fotos', testInfo.project.name === 'celular', 'Galería y videos')
   await page.getByRole('link', { name: 'Nuevo álbum' }).click()
   await page.getByRole('textbox', { name: 'Nombre' }).fill(title)
   await page.getByRole('checkbox', { name: 'Publicado en la galería' }).check()

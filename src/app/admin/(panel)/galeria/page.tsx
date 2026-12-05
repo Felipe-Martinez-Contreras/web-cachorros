@@ -1,11 +1,9 @@
 import { Images } from 'lucide-react'
 import type { Metadata } from 'next'
 import { NewLink, PageHeader, ResourceList, ResourceRow } from '@/components/admin/resource-list'
-import { SectionTabs } from '@/components/admin/section-tabs'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/feedback'
 import { listAlbumsAdmin } from '@/features/gallery/admin-queries'
-import { GALLERY_TABS } from '@/features/gallery/nav'
 import { requirePanelUser } from '@/lib/auth/session'
 import { formatShortDate, fromIsoDate } from '@/lib/format'
 
@@ -22,7 +20,6 @@ export default async function GalleryAdminPage() {
         description="Los álbumes de fotos de partidos y actividades. Por defecto, sin fotos de menores."
         action={<NewLink href="/admin/galeria/nuevo">Nuevo álbum</NewLink>}
       />
-      <SectionTabs label="Secciones de Galería" current="/admin/galeria" tabs={GALLERY_TABS} />
       {rows.length === 0 ? (
         <EmptyState icon={<Images aria-hidden="true" />} title="Todavía no hay álbumes">
           Crea el primero y súbele las fotos del partido.
