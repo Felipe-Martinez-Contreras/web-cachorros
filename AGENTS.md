@@ -10,7 +10,7 @@ Sitio web (propuesta de web oficial) del Club Deportivo Los Cachorros, club de f
 1 de abril de 1934 en Sagrada Familia, Región del Maule, Chile. Producto 100 % en español de Chile, pensado para el
 celular, con un panel propio para 1–2 administradores no técnicos.
 
-**Stack vinculante (sección 2.1):** Node.js 24 LTS · Next.js 16 (App Router, RSC, Server Actions, Cache Components,
+**Stack vinculante (sección 2.1):** Node.js 26 LTS · Next.js 16 (App Router, RSC, Server Actions, Cache Components,
 `output: 'standalone'`) · TypeScript estricto · Tailwind CSS v4 + shadcn/ui · PostgreSQL 18 + Drizzle ORM (driver
 `postgres`) · Better Auth · Zod 4 · sharp · `next/og` · Biome · Vitest · Playwright · pnpm · Docker Compose + Caddy
 detrás de Cloudflare.

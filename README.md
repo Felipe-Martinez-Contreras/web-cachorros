@@ -18,8 +18,8 @@ administración propio, pensado para usarse desde el celular.
 
 | Herramienta | Versión | Cómo instalarla en Windows |
 |---|---|---|
-| Node.js | 24 LTS | `winget install OpenJS.NodeJS.LTS` |
-| pnpm | la que fija `package.json` | `corepack enable` (viene con Node) |
+| Node.js | 26 LTS | `winget install OpenJS.NodeJS.LTS` |
+| pnpm | la que fija `package.json` | `npm install -g corepack@0.36.0` y `corepack enable` (Node 26 ya no trae Corepack) |
 | Docker Desktop | reciente, con WSL 2 | `winget install Docker.DockerDesktop` |
 | Git | reciente | `winget install Git.Git` |
 
@@ -31,6 +31,7 @@ Desde un clon limpio toma menos de 15 minutos.
 
 ```powershell
 # 1. Dependencias
+npm install -g corepack@0.36.0
 corepack enable
 pnpm i
 
@@ -225,7 +226,7 @@ Todavía no existen: llegan con la Fase 5 (producción). Este README se completa
 | `pnpm db:migrate` no conecta | Revisa que Docker Desktop esté abierto y corre `docker compose -f compose.dev.yaml up -d`. |
 | `ports are not available … 5439` | Otro programa usa ese puerto. Cambia `5439` en `compose.dev.yaml` y en las dos URLs de `.env`. |
 | No llega el correo de recuperación | En local los correos quedan en <http://localhost:8025>, no en tu casilla. |
-| `pnpm` no se reconoce | Corre `corepack enable` y abre una terminal nueva. |
+| `pnpm` no se reconoce | Corre `npm install -g corepack@0.36.0`, luego `corepack enable`, y abre una terminal nueva. |
 | pnpm rechaza instalar una versión «demasiado nueva» | Es a propósito: no se instalan versiones publicadas hace menos de 7 días (`pnpm-workspace.yaml`). |
 | `docker build` falla descargando la fuente | El build necesita internet: `next/font` descarga la tipografía Archivo al compilar. |
 | Las pruebas e2e no parten | Corre `pnpm build` antes de `pnpm test:e2e`. |

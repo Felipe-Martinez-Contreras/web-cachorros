@@ -27,7 +27,7 @@ export async function bundleScripts(names, { outdir, standalone }) {
     bundle: true,
     platform: 'node',
     format: 'esm',
-    target: 'node24',
+    target: 'node26',
     sourcemap: standalone ? false : 'inline',
     logLevel: 'warning',
     tsconfig: 'tsconfig.json',
