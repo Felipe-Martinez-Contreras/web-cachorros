@@ -94,7 +94,7 @@ test('usuarios: invitar, crear la contraseña desde el correo, entrar y desactiv
   await expect(page.getByRole('status')).toContainText('tu contraseña cambió')
 
   await enter(page, invited.email, password)
-  await expect(page.getByText(invited.name)).toBeVisible()
+  await expect(page.getByRole('button', { name: `Menú de ${invited.name}` })).toBeVisible()
   await logout(page)
 
   // Al desactivarla pierde el acceso de inmediato.
