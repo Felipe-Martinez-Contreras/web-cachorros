@@ -1,11 +1,14 @@
 # syntax=docker/dockerfile:1.29
 # Imagen web (Next.js standalone: sitio + panel + API). Se construye en CI, nunca en la VM,
 # y no depende del entorno: la misma imagen sirve para staging y producción.
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
+# Node 25+ ya no trae Corepack: se instala desde npm (versión fija) y sigue leyendo `packageManager`.
+ARG COREPACK_VERSION=0.36.0
 
 FROM node:${NODE_VERSION}-alpine AS base
+ARG COREPACK_VERSION
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
+RUN npm install -g corepack@${COREPACK_VERSION} && corepack enable
 WORKDIR /app
 
 # Las dependencias se instalan dentro de la imagen (musl): nunca se copia node_modules del host.
