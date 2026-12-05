@@ -22,7 +22,10 @@ RUN apk add --no-cache rclone age curl tzdata supercronic  && rm -f /usr/local/b
 # uso no crece con la cantidad de fotos. Sin --fast-list (lista carpeta por carpeta, con menos memoria) y sin
 # revisar el bucket (ya existe y la cuenta de servicio no necesita permisos sobre él). GOMEMLIMIT es un tope
 # blando bajo el límite del contenedor: cerca de 120 MiB el recolector de Go libera memoria antes de que el
-# kernel corte el proceso («Killed»).
+# kernel corte el proceso («Killed»). Con esto rclone usa unos 30 MB propios aunque copie miles de fotos.
+# Lo que no controla rclone (no tiene fsync ni fadvise en el backend local) son las páginas sucias de lo que
+# escribe en el disco (una restauración, o el respaldo del CI hacia una carpeta): cuentan contra el límite del
+# contenedor y las acota el kernel de la VM con vm.dirty_bytes (deploy/sysctl-cachorros.conf).
 ENV RCLONE_CONFIG_GCS_TYPE="google cloud storage" \
     RCLONE_CONFIG_GCS_ENV_AUTH=true \
     RCLONE_CONFIG_GCS_BUCKET_POLICY_ONLY=true \
