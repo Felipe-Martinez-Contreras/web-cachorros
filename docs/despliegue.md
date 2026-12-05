@@ -289,6 +289,24 @@ docker stats --no-stream "$(docker compose ps -q ops)"           # memoria en us
 El CI lo comprueba en cada cambio (`probar-ops.sh`): un respaldo con 4.030 imágenes y el límite de
 `compose.yaml` aplicado sin swap. Si rclone no cupiera, la prueba falla igual que en la VM.
 
+**Escrituras pendientes (diciembre de 2026).** La prueba volvió a fallar con «Killed», pero ya no por rclone:
+en el momento del corte, los procesos usaban 0,1 MB y el contenedor tenía 147 MB de *páginas sucias* (lo
+escrito que aún no llega al disco). Esas páginas cuentan contra el límite del contenedor y no se pueden liberar
+hasta escribirse. El kernel solo las frena por contenedor si cgroup v2 tiene activo el control de E/S; si no,
+usa el tope global (20 % de la RAM, del orden de 192 MB en la e2-micro). Le pasa a todo lo que escribe mucho:
+una **restauración con imágenes** en la VM, PostgreSQL o la app. Ahora el kernel tiene un tope absoluto de 48 MB
+(`vm.dirty_bytes` en `deploy/sysctl-cachorros.conf`, que instala `bootstrap-vm.sh`), y el CI corre la prueba con
+el mismo archivo y anota el máximo de páginas sucias.
+
+En una VM ya preparada se aplica una vez, sin reiniciar nada (después de `git pull` en `/opt/cachorros`):
+
+```bash
+cd /opt/cachorros
+sudo install -m 0644 deploy/sysctl-cachorros.conf /etc/sysctl.d/99-cachorros.conf
+sudo sysctl --system >/dev/null
+sysctl vm.dirty_bytes vm.dirty_background_bytes     # 50331648 y 16777216
+```
+
 ## 6. Verificar
 
 Desde tu PC:

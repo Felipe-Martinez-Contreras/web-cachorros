@@ -2,7 +2,7 @@
 # Prepara una VM Debian nueva (especificación 12.6, pasos 3 a 6). Se ejecuta una vez, con sudo:
 #   sudo ./deploy/bootstrap-vm.sh
 # Instala Docker Engine y el plugin Compose desde el repositorio oficial de Docker, deja la rotación de logs,
-# crea 2 GB de swap, activa las actualizaciones automáticas de seguridad y prepara /opt/cachorros.
+# crea 2 GB de swap, ajusta el kernel (deploy/sysctl-cachorros.conf), activa las actualizaciones automáticas de seguridad y prepara /opt/cachorros.
 # Se puede volver a correr sin romper nada.
 set -euo pipefail
 
@@ -44,7 +44,8 @@ if ! swapon --show | grep -q /swapfile; then
   swapon /swapfile
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
 fi
-printf 'vm.swappiness=10\nvm.vfs_cache_pressure=50\n' >/etc/sysctl.d/99-cachorros.conf
+# Swap y tope de escrituras pendientes (deploy/sysctl-cachorros.conf; el CI prueba ops con lo mismo).
+install -m 0644 "$(dirname "$0")/sysctl-cachorros.conf" /etc/sysctl.d/99-cachorros.conf
 sysctl --system >/dev/null
 
 say 'Actualizaciones automáticas de seguridad'
