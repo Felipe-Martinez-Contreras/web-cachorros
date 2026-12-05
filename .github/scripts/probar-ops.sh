@@ -9,6 +9,8 @@ set -euo pipefail
 
 BUCKET_DIR="$PWD/bucket-ci"
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/stdout}
+# El kernel del runner con los mismos ajustes que la VM (tope de escrituras pendientes, ver el archivo).
+sudo sysctl -q -p deploy/sysctl-cachorros.conf
 mkdir -p "$BUCKET_DIR"
 chmod 777 "$BUCKET_DIR"
 
@@ -93,19 +95,34 @@ docker run --rm -v uploads_muchas:/u alpine sh -c '
   mkdir -p /u/grandes
   for f in $(seq 1 30); do head -c 8000000 /dev/urandom >"/u/grandes/$f.jpg"; done
   chown -R 1001:1001 /u' || fail 'no se pudieron generar las imágenes de prueba'
-# Al terminar, el pico de memoria del contenedor (cgroup v2; incluye la caché de archivos, que se libera sola).
+# Aquí el «bucket» es una carpeta local: rclone ESCRIBE las 4.030 imágenes, como en una restauración en la VM.
+# Las páginas sucias cuentan contra el límite del contenedor y no se liberan hasta llegar al disco; el tope
+# es vm.dirty_bytes (deploy/sysctl-cachorros.conf). Se mide su máximo cada 0,2 s y, al terminar, el pico de
+# memoria del contenedor (cgroup v2; incluye la caché de archivos limpia, que sí se libera sola).
 # Las comillas simples son a propósito (aquí y arriba): lo expande el shell del contenedor.
 # shellcheck disable=SC2016
-peak=$(ops --memory "$ops_limit" --memory-swap "$ops_limit" -e BACKUP_GCS_BUCKET=/bucket/muchas \
+measures=$(ops --memory "$ops_limit" --memory-swap "$ops_limit" -e BACKUP_GCS_BUCKET=/bucket/muchas \
   -v uploads_muchas:/srv/app-data/uploads:ro -- \
-  sh -c 'backup.sh >&2 || { grep -E "^(anon|file|file_dirty|file_writeback|shmem|sock|kernel) " \
-    /sys/fs/cgroup/memory.stat >&2; cat /sys/fs/cgroup/memory.events >&2; exit 1; }
-    cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0') \
+  sh -c 'echo 0 >/tmp/dirty
+    ( while :; do
+        d=$(sed -n "s/^file_dirty //p" /sys/fs/cgroup/memory.stat)
+        [ "$d" -gt "$(cat /tmp/dirty)" ] && echo "$d" >/tmp/dirty
+        sleep 0.2
+      done ) &
+    sampler=$!
+    backup.sh >&2 || { grep -E "^(anon|file|file_dirty|file_writeback|shmem|sock|kernel) " \
+      /sys/fs/cgroup/memory.stat >&2; cat /sys/fs/cgroup/memory.events >&2
+      echo "máximo de file_dirty: $(cat /tmp/dirty)" >&2; exit 1; }
+    kill "$sampler"
+    echo "$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0) $(cat /tmp/dirty)"') \
   || { sudo dmesg 2>/dev/null | grep -iE 'killed process|oom-kill' | tail -n 3 >&2 || true
-       fail "backup.sh con ${many_files} imágenes no cupo en ${ops_limit} (revisa las opciones de rclone del Dockerfile de ops)"; }
+       fail "backup.sh con ${many_files} imágenes no cupo en ${ops_limit} (revisa deploy/sysctl-cachorros.conf y las opciones de rclone del Dockerfile de ops)"; }
+read -r peak dirty_max <<<"$measures"
 copied=$(find "$BUCKET_DIR/muchas/uploads" -type f | wc -l)
 (( copied == many_files )) || fail "se copiaron ${copied} de ${many_files} imágenes con el límite de memoria"
 peak_mb=$(( ${peak:-0} / 1024 / 1024 ))
+dirty_mb=$(( ${dirty_max:-0} / 1024 / 1024 ))
+echo "Respaldo de ${many_files} imágenes: pico ${peak_mb} MB, páginas sucias hasta ${dirty_mb} MB."
 docker volume rm uploads_muchas >/dev/null || true
 
 # Las comillas invertidas son Markdown, no comandos.
@@ -122,6 +139,6 @@ docker volume rm uploads_muchas >/dev/null || true
   echo '| Chequeo de disco | ok |'
   echo '| Respaldo fallido registrado en `ops_runs` | ok |'
   echo '| Restauración real (base + imágenes) con la app detenida | ok |'
-  echo "| Respaldo de ${many_files} imágenes con \`--memory ${ops_limit}\` sin swap | ok (pico ${peak_mb} MB, con caché de archivos) |"
+  echo "| Respaldo de ${many_files} imágenes con \`--memory ${ops_limit}\` sin swap | ok (pico ${peak_mb} MB con caché de archivos; páginas sucias hasta ${dirty_mb} MB) |"
 } >>"$SUMMARY"
 echo 'Imagen ops: todas las pruebas pasaron.'
