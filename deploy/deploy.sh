@@ -6,7 +6,11 @@
 # «healthy» → prueba por el dominio público → registro en .deploy-history. Si la versión nueva no queda sana,
 # vuelve sola a la anterior (las migraciones son expand/contract: la versión anterior sigue funcionando).
 #
-# Variables opcionales (las usa el CI): DEPLOY_SKIP_PULL=1, DEPLOY_SKIP_BACKUP=1, SMOKE_URL, SMOKE_CURL_OPTS.
+# Antes del respaldo revisa que los contenedores tengan salida a internet (DEPLOY_NET_CHECK_URL): si no, se
+# detiene y lo explica, en vez de quedar esperando a Cloud Storage.
+#
+# Variables opcionales (las usa el CI): DEPLOY_SKIP_PULL=1, DEPLOY_SKIP_BACKUP=1, SMOKE_URL, SMOKE_CURL_OPTS,
+# DEPLOY_NET_CHECK_URL.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -57,6 +61,46 @@ smoke_test() {
   curl -fsS --max-time 15 --retry 5 --retry-delay 3 --retry-all-errors ${SMOKE_CURL_OPTS:-} "$url" >/dev/null
 }
 
+# Cualquier respuesta HTTP sirve (no importa el código): solo se prueba que la conexión salga.
+NET_CHECK_URL=${DEPLOY_NET_CHECK_URL:-https://www.google.com/generate_204}
+
+# Salida a internet de un contenedor, con lo que trae: curl en ops y Node (fetch) en la app. Hasta 10 s.
+container_online() { # container_online <servicio>
+  case "$1" in
+    ops) docker compose exec -T ops curl -sS -o /dev/null --connect-timeout 5 --max-time 10 "$NET_CHECK_URL" ;;
+    app)
+      # shellcheck disable=SC2016 # El código es de Node: `$` no se expande aquí.
+      docker compose exec -T app node -e \
+        'fetch(process.argv[1], { signal: AbortSignal.timeout(10000) }).catch((e) => { console.error(e.cause?.code ?? e.name); process.exit(1) })' \
+        "$NET_CHECK_URL"
+      ;;
+  esac
+}
+
+check_internet() {
+  local service forward
+  local offline=()
+  for service in ops app; do
+    [[ -n "$(docker compose ps -q "$service" 2>/dev/null)" ]] || continue
+    container_online "$service" >/dev/null 2>&1 || offline+=("$service")
+  done
+  [[ ${#offline[@]} -eq 0 ]] && return 0
+  {
+    printf '\nERROR: sin salida a internet desde: %s (probado con %s).\n' "${offline[*]}" "$NET_CHECK_URL"
+    printf 'Sin ella fallan el respaldo (Cloud Storage), el aviso al monitor, los correos (Brevo) y Turnstile.\n'
+    forward=$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null || echo '?')
+    if [[ "$forward" == 0 ]]; then
+      printf 'Causa: net.ipv4.ip_forward está en 0 en la VM. Enciéndelo y deja el archivo del kernel al día\n'
+      printf '(docs/despliegue.md §5.6):\n'
+      printf '  sudo sysctl -w net.ipv4.ip_forward=1\n'
+      printf '  sudo install -m 0644 deploy/sysctl-cachorros.conf /etc/sysctl.d/99-cachorros.conf\n'
+    else
+      printf 'net.ipv4.ip_forward está en %s: revisa el firewall de salida de la VM y el DNS de Docker.\n' "$forward"
+    fi
+  } >&2
+  return 1
+}
+
 # Cada paso se verifica a mano: dentro de un `if`, `set -e` no corta la función ante un error.
 start_version() { # start_version <versión>
   local namespace id
@@ -86,6 +130,8 @@ fi
 before=$(current_version)
 
 if [[ "${DEPLOY_SKIP_BACKUP:-}" != 1 && -n "$(docker compose ps -q ops 2>/dev/null)" ]]; then
+  say 'Revisando la salida a internet de los contenedores'
+  check_internet || die 'No se respalda ni se despliega hasta que los contenedores tengan salida a internet.'
   say 'Respaldo previo de la base'
   docker compose exec -T ops backup.sh || die 'El respaldo previo falló: no se despliega. Revisa «docker compose logs ops».'
 fi

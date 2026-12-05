@@ -124,6 +124,16 @@ ok 'Segundo despliegue con respaldo previo registrado'
 grep -q '^APP_VERSION=ci-1$' .env || fail 'el rollback no volvió a ci-1'
 ok 'Rollback a la versión anterior'
 
+# Sin salida a internet (una dirección que nunca responde), deploy.sh se detiene antes del respaldo, lo explica
+# y no cambia la versión.
+version_before=$(sed -n 's/^APP_VERSION=//p' .env | tail -n 1)
+if output=$(DEPLOY_NET_CHECK_URL=http://192.0.2.1/ ./deploy/deploy.sh ci-2 2>&1); then
+  fail 'deploy.sh debía detenerse sin salida a internet'
+fi
+grep -q 'sin salida a internet desde: ops app' <<<"$output" || fail "deploy.sh no explicó la falta de red: $output"
+[[ "$(sed -n 's/^APP_VERSION=//p' .env | tail -n 1)" == "$version_before" ]] || fail 'deploy.sh cambió la versión sin red'
+ok 'deploy.sh se detiene y lo explica si los contenedores no tienen salida a internet'
+
 if DEPLOY_SKIP_BACKUP=1 ./deploy/deploy.sh ci-no-existe; then fail 'una versión rota no debía quedar desplegada'; fi
 grep -q '^APP_VERSION=ci-1$' .env || fail 'no volvió sola a ci-1 tras la versión rota'
 [[ "$(site -o /dev/null -w '%{http_code}' https://localhost/api/health)" == 200 ]] || fail 'el sitio no quedó arriba'
