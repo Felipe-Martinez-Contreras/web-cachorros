@@ -29,11 +29,25 @@
   "css": {
     "parser": { "tailwindDirectives": true }
   },
+  // Biome 2.6 empezó a formatear Markdown: rellena las tablas y cambia *cursiva* por _cursiva_ en toda la
+  // documentación (reportes de fases ya cerrados incluidos) y choca con docs/pendientes-contenido.md, que
+  // genera `pnpm content:pending`. Se deja como está; el YAML sí se formatea.
+  "markdown": { "formatter": { "enabled": false } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        // Nueva en Biome 2.6: propone Math.max/Math.min también para fechas ISO en texto (json-ld.ts), donde
+        // devolvería NaN. Las comparaciones con ternario se quedan.
+        "useMathMinMax": "off"
+      },
+      "performance": {
+        // Nueva en Biome 2.6: innerText y textContent no son equivalentes (texto visible frente a todo el
+        // nodo); las pruebas usan innerText a propósito.
+        "useDomNodeTextContent": "off"
+      },
       "suspicious": {
         "noExplicitAny": "error",
         "noConsole": "error",
