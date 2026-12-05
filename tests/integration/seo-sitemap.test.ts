@@ -83,8 +83,7 @@ describe('entradas del sitemap', () => {
         '/galeria',
         '/galeria?vista=videos',
         ...(isSectionHidden('tienda') ? [] : ['/tienda', '/tienda/camiseta-del-sitemap']),
-        '/eventos',
-        '/eventos/bingo-del-sitemap',
+        ...(isSectionHidden('eventos') ? [] : ['/eventos', '/eventos/bingo-del-sitemap']),
       ]),
     )
     for (const hidden of [
@@ -103,6 +102,7 @@ describe('entradas del sitemap', () => {
       '/apoya-al-club',
       ...[...HIDDEN_SECTIONS].map((key) => SECTION_PATHS[key]),
       ...(isSectionHidden('tienda') ? ['/tienda/camiseta-del-sitemap'] : []),
+      ...(isSectionHidden('eventos') ? ['/eventos/bingo-del-sitemap'] : []),
     ]) {
       expect(paths, `${hidden} no debe estar en el sitemap`).not.toContain(hidden)
     }
