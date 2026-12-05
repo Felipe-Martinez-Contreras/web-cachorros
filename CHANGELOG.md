@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### Respaldos sin «Killed» por escrituras pendientes
+
+- El kernel de la VM tiene un tope absoluto de páginas sucias (`deploy/sysctl-cachorros.conf`: 16 MB para
+  empezar a escribir, 48 MB como máximo). Con miles de imágenes, la restauración (y la prueba de respaldos del
+  CI) llenaba de escrituras pendientes el límite de 192 MB de `ops`. En una VM ya preparada se aplica a mano
+  (`docs/despliegue.md`, «Memoria del contenedor `ops`»).
+
 ### Escudo del club sin disco
 
 - El escudo del club va directo sobre el negro (encabezado, pie y demás secciones oscuras); los rivales conservan
