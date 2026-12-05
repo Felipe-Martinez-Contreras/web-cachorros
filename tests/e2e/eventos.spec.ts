@@ -1,9 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, expectAccessible, login, openModule } from './support'
+import { isSectionHidden } from '../../src/config/secciones'
+import { ADMIN, expectAccessible, login } from './support'
 
 const COMPLETADA = 'Gran completada a beneficio de las series'
 
+// «Eventos» puede estar oculta en el sitio (`src/config/secciones.ts`): su módulo del panel sigue por URL.
+const hidden = isSectionHidden('eventos')
+
 test('próximos y pasados, detalle con afiche ampliable, WhatsApp y calendario', async ({ page, request }) => {
+  test.skip(hidden, 'la sección eventos está oculta')
   await page.goto('/eventos')
   await expect(page.getByRole('heading', { level: 1, name: 'Eventos' })).toBeVisible()
   const upcoming = page.getByRole('region', { name: 'Próximos eventos' })
@@ -37,7 +42,9 @@ test('un evento creado en el panel aparece en los próximos', async ({ page }, t
   const date = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10)
   await login(page, ADMIN.email)
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-  await openModule(page, 'Eventos', testInfo.project.name === 'celular')
+  // Eventos no está en el menú del panel: se entra por su dirección.
+  await page.goto('/admin/eventos')
+  await expect(page.getByRole('heading', { name: 'Eventos', level: 1 })).toBeVisible()
   await page.getByRole('link', { name: 'Nuevo evento' }).click()
   await page.getByRole('textbox', { name: 'Nombre' }).fill(title)
   await page.getByRole('combobox', { name: 'Tipo' }).selectOption('rifa')
@@ -46,6 +53,11 @@ test('un evento creado en el panel aparece en los próximos', async ({ page }, t
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page).toHaveURL(/\/admin\/eventos$/)
   await expectAccessible(page)
+  if (hidden) {
+    // El sitio responde 404 aunque el evento exista.
+    expect((await page.request.get('/eventos'))?.status()).toBe(404)
+    return
+  }
 
   await page.goto('/eventos')
   await page.getByRole('region', { name: 'Próximos eventos' }).getByRole('link', { name: title }).click()
@@ -63,6 +75,7 @@ test.describe('sin JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
   test('el afiche se amplía con el popover nativo', async ({ page }) => {
+    test.skip(hidden, 'la sección eventos está oculta')
     await page.goto('/eventos/completada-a-beneficio')
     await page.getByRole('button', { name: 'Ver el afiche ampliado' }).click()
     await expect(page.getByRole('button', { name: 'Cerrar el afiche' })).toBeVisible()

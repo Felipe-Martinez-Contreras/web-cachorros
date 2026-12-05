@@ -24,6 +24,8 @@ describe('secciones ocultas', () => {
     expect(hiddenSectionOf('/tiendas')).toBeNull()
     expect(hiddenSectionOf('/partidos/posiciones')).toBeNull()
     expect(hiddenSectionOf('/club/la-cancha')).toBeNull()
+    expect(hiddenSectionOf('/eventos/completada-a-beneficio')).toBe('eventos')
+    expect(hiddenSectionOf('/admin/eventos')).toBeNull()
   })
 
   it('ningún menú enlaza una sección oculta', () => {
@@ -54,8 +56,10 @@ describe('secciones ocultas', () => {
 })
 
 describe('menú «Club»', () => {
-  it('muestra «Eventos» solo cuando hay un evento próximo', () => {
-    expect(clubNav({ hasUpcomingEvent: true }).map((item) => item.href)).toContain(EVENTS_HREF)
+  it('muestra «Eventos» solo cuando hay un evento próximo y la sección está visible', () => {
+    const withEvent = clubNav({ hasUpcomingEvent: true }).map((item) => item.href)
+    if (isHiddenPath(EVENTS_HREF)) expect(withEvent).not.toContain(EVENTS_HREF)
+    else expect(withEvent).toContain(EVENTS_HREF)
     expect(clubNav({ hasUpcomingEvent: false }).map((item) => item.href)).not.toContain(EVENTS_HREF)
   })
 })

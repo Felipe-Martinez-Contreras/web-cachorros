@@ -11,6 +11,7 @@ const { getEventDetail, getEventsPage, getUpcomingEvents, resolveEventRedirect }
 )
 const { eventSlugStatus } = await import('@/features/events/slug')
 const icsRoute = await import('@/app/api/ics/evento/[id]/route')
+const { isSectionHidden } = await import('@/config/secciones')
 
 const admin = postgres(testDb.adminUrl, { max: 1, onnotice: () => {} })
 
@@ -162,6 +163,11 @@ describe('.ics de un evento', () => {
     const response = await icsRoute.GET(new Request('http://localhost:3000'), {
       params: Promise.resolve({ id }),
     })
+    // Con «Eventos» oculta en el sitio (`src/config/secciones.ts`), el calendario tampoco se entrega.
+    if (isSectionHidden('eventos')) {
+      expect(response.status).toBe(404)
+      return
+    }
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('text/calendar; charset=utf-8')
     const body = await response.text()

@@ -46,6 +46,7 @@ export type NavState = { hasUpcomingEvent: boolean }
 
 /** El menú «Club» según los datos: sin «Eventos» si no hay ningún evento próximo. */
 export function clubNav(state: NavState): NavItem[] {
+  // `CLUB_NAV` ya no trae «Eventos» si la sección está oculta.
   return state.hasUpcomingEvent ? CLUB_NAV : CLUB_NAV.filter((item) => item.href !== EVENTS_HREF)
 }
 

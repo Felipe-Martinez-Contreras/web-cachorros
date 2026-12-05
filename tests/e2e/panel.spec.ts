@@ -5,6 +5,7 @@ import {
   expectAccessible,
   formAlert,
   login,
+  logout,
   PASSWORD,
   recoveryUser,
   waitForMail,
@@ -49,7 +50,7 @@ test.describe('acceso al panel', () => {
     await login(page, ADMIN.email)
     await expect(page).toHaveURL(/\/admin$/)
     await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-    await expect(page.getByText(ADMIN.name)).toBeVisible()
+    await expect(page.getByRole('button', { name: `Menú de ${ADMIN.name}` })).toBeVisible()
 
     // Server Action protegida: guarda y confirma.
     await page.goto('/admin/configuracion/club')
@@ -59,8 +60,7 @@ test.describe('acceso al panel', () => {
     await page.getByRole('button', { name: 'Guardar' }).click()
     await expect(page.getByText('Configuración guardada.')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click()
-    await expect(page).toHaveURL(/\/admin\/login$/)
+    await logout(page)
 
     await page.goto('/admin')
     await expect(page).toHaveURL(/\/admin\/login$/)

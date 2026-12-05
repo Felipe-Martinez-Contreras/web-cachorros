@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { isSectionHidden } from '../../src/config/secciones'
-import { ADMIN, expectAccessible, login, openModule } from './support'
+import { ADMIN, expectAccessible, login } from './support'
 
 // Toda la tienda pública puede estar oculta (`src/config/secciones.ts`): mientras lo esté, estas pruebas
 // se saltan y `secciones.spec.ts` verifica que responda 404.
@@ -70,7 +70,9 @@ test('un producto nuevo del panel aparece en la tienda; al renombrarlo, su direc
   const name = `E2E Producto ${stamp}`
   await login(page, ADMIN.email)
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
-  await openModule(page, 'Tienda', testInfo.project.name === 'celular')
+  // Tienda no está en el menú del panel: se entra por su dirección.
+  await page.goto('/admin/tienda')
+  await expect(page.getByRole('heading', { name: 'Tienda', level: 1 })).toBeVisible()
   await page.getByRole('link', { name: 'Nuevo producto' }).click()
   await page.getByRole('textbox', { name: 'Nombre' }).fill(name)
   await page.getByRole('spinbutton', { name: 'Precio en pesos' }).fill('7500')

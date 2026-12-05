@@ -7,6 +7,7 @@ import { EventCard } from '@/features/events/components/event-card'
 import { eventsListHref, parsePage } from '@/features/events/lib/public'
 import { getEventsPage } from '@/features/events/queries'
 import { pageMetadata } from '@/features/seo/metadata'
+import { hideIfHidden } from '@/lib/hidden-section'
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
@@ -24,6 +25,7 @@ const gridClass = 'grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3'
 export default async function EventsPage({ searchParams }: Props) {
   // Los datos se leen en runtime: sin esto, el build intentaría consultar la base (especificación 3.4).
   await connection()
+  hideIfHidden('eventos')
   const { upcoming, past, page, totalPages } = await getEventsPage(parsePage((await searchParams).pagina))
 
   return (

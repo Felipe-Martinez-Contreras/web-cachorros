@@ -1,158 +1,163 @@
 import {
-  Building2,
   CalendarDays,
-  CalendarHeart,
-  CalendarRange,
-  ClipboardList,
-  Contact,
-  FileText,
   GalleryHorizontalEnd,
+  Globe,
   Handshake,
-  History,
   House,
-  Images,
-  Inbox,
-  KeyRound,
-  Landmark,
   ListOrdered,
   type LucideIcon,
-  MapPin,
-  Megaphone,
   Newspaper,
-  Palette,
-  Settings,
-  Share2,
-  Shield,
   ShieldCheck,
-  ShieldHalf,
-  ShoppingBag,
   Trophy,
-  UserCog,
   Users,
 } from 'lucide-react'
 import type { Permission } from '@/lib/permissions'
 
-export type AdminNavItem = {
-  href: string
+/** Una pestaña de un grupo: la pantalla de un módulo, con su dirección de siempre y su permiso. */
+export type AdminNavTab = { href: string; label: string; permission: Permission }
+
+export type AdminNavGroup = {
   label: string
   icon: LucideIcon
-  permission: Permission
+  tabs: AdminNavTab[]
+  /** Aclaración breve bajo el nombre (por ejemplo, «Configuración anual»). */
+  note?: string
   /** Aparece en la barra inferior del celular (máximo 4; el resto va en «Más»). */
   primary?: boolean
+  /** Solo coincide con la ruta exacta (Inicio, que es prefijo de todo lo demás). */
+  exact?: boolean
 }
 
-export type AdminNavGroup = { label: string; items: AdminNavItem[] }
-
-/** Módulos del panel (especificación 7.2). Cada módulo se agrega aquí cuando su página existe. */
+/**
+ * Menú del panel (especificación 7.2): cada entrada es un grupo y sus pantallas van como pestañas. Las
+ * direcciones son las mismas de siempre; aquí solo se decide cómo se agrupan.
+ *
+ * Fuera del menú, pero accesibles por su dirección para quien tenga el permiso: Tienda (`/admin/tienda`),
+ * Facebook (`/admin/facebook`), Eventos (`/admin/eventos`) y Sistema de diseño (`/admin/sistema-de-diseno`).
+ * «Mi cuenta» va en el menú del usuario (arriba a la derecha).
+ */
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
-    label: 'General',
-    items: [{ href: '/admin', label: 'Inicio', icon: House, permission: 'panel:access', primary: true }],
+    label: 'Inicio',
+    icon: House,
+    primary: true,
+    exact: true,
+    tabs: [{ href: '/admin', label: 'Inicio', permission: 'panel:access' }],
   },
   {
-    label: 'Partidos',
-    items: [
-      {
-        href: '/admin/partidos',
-        label: 'Partidos',
-        icon: CalendarDays,
-        permission: 'matches:write',
-        primary: true,
-      },
-      { href: '/admin/posiciones', label: 'Posiciones', icon: ListOrdered, permission: 'standings:write' },
+    label: 'Jornadas',
+    icon: CalendarDays,
+    primary: true,
+    tabs: [{ href: '/admin/partidos', label: 'Partidos y resultados', permission: 'matches:write' }],
+  },
+  {
+    label: 'Posiciones',
+    icon: ListOrdered,
+    tabs: [{ href: '/admin/posiciones', label: 'Posiciones', permission: 'standings:write' }],
+  },
+  {
+    label: 'Noticias',
+    icon: Newspaper,
+    primary: true,
+    tabs: [{ href: '/admin/noticias', label: 'Noticias', permission: 'news:write' }],
+  },
+  {
+    label: 'Galería',
+    icon: GalleryHorizontalEnd,
+    tabs: [
+      { href: '/admin/galeria', label: 'Fotos', permission: 'gallery:write' },
+      { href: '/admin/galeria/videos', label: 'Videos', permission: 'gallery:write' },
+      { href: '/admin/medios', label: 'Biblioteca de medios', permission: 'media:write' },
     ],
   },
   {
     label: 'Plantel',
-    items: [
-      {
-        href: '/admin/jugadores',
-        label: 'Jugadores',
-        icon: Users,
-        permission: 'players:write',
-        primary: true,
-      },
-      {
-        href: '/admin/cuerpo-tecnico',
-        label: 'Cuerpo técnico',
-        icon: ClipboardList,
-        permission: 'players:write',
-      },
-    ],
-  },
-  {
-    label: 'Competencia',
-    items: [
-      { href: '/admin/series', label: 'Series', icon: Shield, permission: 'sport:write' },
-      { href: '/admin/temporadas', label: 'Temporadas', icon: CalendarRange, permission: 'sport:write' },
-      { href: '/admin/competencias', label: 'Competencias', icon: Trophy, permission: 'sport:write' },
-      { href: '/admin/rivales', label: 'Rivales', icon: ShieldHalf, permission: 'sport:write' },
-      { href: '/admin/canchas', label: 'Canchas', icon: MapPin, permission: 'sport:write' },
-    ],
-  },
-  {
-    label: 'Contenido',
-    items: [
-      {
-        href: '/admin/noticias',
-        label: 'Noticias',
-        icon: Newspaper,
-        permission: 'news:write',
-        primary: true,
-      },
-      { href: '/admin/historia', label: 'Historia', icon: Landmark, permission: 'history:write' },
-      {
-        href: '/admin/galeria',
-        label: 'Galería y videos',
-        icon: GalleryHorizontalEnd,
-        permission: 'gallery:write',
-      },
-      { href: '/admin/redes', label: 'Redes sociales', icon: Share2, permission: 'social:write' },
-      { href: '/admin/facebook', label: 'Facebook', icon: Megaphone, permission: 'social:write' },
-      { href: '/admin/textos', label: 'Textos de páginas', icon: FileText, permission: 'pages:write' },
-      { href: '/admin/medios', label: 'Medios', icon: Images, permission: 'media:write' },
+    icon: Users,
+    primary: true,
+    tabs: [
+      { href: '/admin/jugadores', label: 'Jugadores', permission: 'players:write' },
+      { href: '/admin/cuerpo-tecnico', label: 'Cuerpo técnico', permission: 'players:write' },
     ],
   },
   {
     label: 'Comunidad',
-    items: [
-      { href: '/admin/socios', label: 'Socios', icon: Contact, permission: 'members:write' },
-      { href: '/admin/mensajes', label: 'Mensajes', icon: Inbox, permission: 'messages:write' },
-      {
-        href: '/admin/auspiciadores',
-        label: 'Auspiciadores',
-        icon: Handshake,
-        permission: 'sponsors:write',
-      },
-      { href: '/admin/eventos', label: 'Eventos', icon: CalendarHeart, permission: 'events:write' },
-      { href: '/admin/tienda', label: 'Tienda', icon: ShoppingBag, permission: 'store:write' },
-      { href: '/admin/club', label: 'Club', icon: Building2, permission: 'club:write' },
+    icon: Handshake,
+    tabs: [
+      { href: '/admin/socios', label: 'Socios', permission: 'members:write' },
+      { href: '/admin/mensajes', label: 'Mensajes', permission: 'messages:write' },
+      { href: '/admin/auspiciadores', label: 'Auspiciadores', permission: 'sponsors:write' },
     ],
   },
   {
-    label: 'Sistema',
-    items: [
-      {
-        href: '/admin/configuracion',
-        label: 'Configuración',
-        icon: Settings,
-        permission: 'settings:write',
-      },
-      { href: '/admin/usuarios', label: 'Usuarios', icon: UserCog, permission: 'users:manage' },
-      { href: '/admin/actividad', label: 'Actividad', icon: History, permission: 'audit:read' },
-      {
-        href: '/admin/datos-personales',
-        label: 'Datos personales',
-        icon: ShieldCheck,
-        permission: 'privacy:manage',
-      },
-      { href: '/admin/cuenta', label: 'Mi cuenta', icon: KeyRound, permission: 'panel:access' },
-      {
-        href: '/admin/sistema-de-diseno',
-        label: 'Sistema de diseño',
-        icon: Palette,
-        permission: 'panel:access',
-      },
+    label: 'Temporada',
+    icon: Trophy,
+    note: 'Configuración anual',
+    tabs: [
+      { href: '/admin/temporadas', label: 'Temporadas', permission: 'sport:write' },
+      { href: '/admin/competencias', label: 'Competencias', permission: 'sport:write' },
+      { href: '/admin/series', label: 'Series', permission: 'sport:write' },
+      { href: '/admin/rivales', label: 'Rivales', permission: 'sport:write' },
+      { href: '/admin/canchas', label: 'Canchas', permission: 'sport:write' },
+    ],
+  },
+  {
+    label: 'Sitio',
+    icon: Globe,
+    tabs: [
+      { href: '/admin/club', label: 'Club', permission: 'club:write' },
+      { href: '/admin/configuracion', label: 'Configuración', permission: 'settings:write' },
+      { href: '/admin/textos', label: 'Textos de páginas', permission: 'pages:write' },
+      { href: '/admin/historia', label: 'Historia', permission: 'history:write' },
+      { href: '/admin/redes', label: 'Redes sociales', permission: 'social:write' },
+    ],
+  },
+  {
+    label: 'Administración',
+    icon: ShieldCheck,
+    tabs: [
+      { href: '/admin/usuarios', label: 'Usuarios', permission: 'users:manage' },
+      { href: '/admin/actividad', label: 'Actividad', permission: 'audit:read' },
+      { href: '/admin/datos-personales', label: 'Datos personales', permission: 'privacy:manage' },
     ],
   },
 ]
+
+/** Dirección del menú del usuario. */
+export const ACCOUNT_HREF = '/admin/cuenta'
+
+/** Un grupo tal como lo ve una persona: solo sus pestañas permitidas, y su enlace es la primera. */
+export type VisibleNavGroup = AdminNavGroup & { href: string }
+
+/** El menú según los permisos: sin las pestañas no permitidas y sin los grupos que quedan vacíos. */
+export function visibleNav(
+  allowed: (permission: Permission) => boolean,
+  nav: AdminNavGroup[] = ADMIN_NAV,
+): VisibleNavGroup[] {
+  return nav.flatMap((group) => {
+    const tabs = group.tabs.filter((tab) => allowed(tab.permission))
+    const [first] = tabs
+    return first ? [{ ...group, tabs, href: first.href }] : []
+  })
+}
+
+function matches(pathname: string, href: string, exact: boolean): boolean {
+  return pathname === href || (!exact && pathname.startsWith(`${href}/`))
+}
+
+/**
+ * La pestaña de la ruta actual y su grupo: la de dirección más larga que la contiene (así
+ * `/admin/galeria/videos/nuevo` es «Videos» y no «Fotos»). `null` fuera del menú (Mi cuenta, Tienda…).
+ */
+export function activeNav<G extends Pick<AdminNavGroup, 'tabs' | 'exact'>>(
+  pathname: string,
+  groups: G[],
+): { group: G; tab: AdminNavTab } | null {
+  let best: { group: G; tab: AdminNavTab } | null = null
+  for (const group of groups) {
+    for (const tab of group.tabs) {
+      if (!matches(pathname, tab.href, group.exact ?? false)) continue
+      if (!best || tab.href.length > best.tab.href.length) best = { group, tab }
+    }
+  }
+  return best
+}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, expectAccessible, login, openModule } from './support'
+import { ADMIN, expectAccessible, login } from './support'
 
 // Programar en Facebook la tarjeta de una jornada y cancelarla. No se publica nada: la tarea `tick` no corre
 // en las e2e y la programada se cancela antes de su hora. Los partidos usan fechas desde la 40 (`e2e-clean`).
@@ -67,7 +67,8 @@ test('programar una jornada en Facebook y cancelarla', async ({ page }, testInfo
   await expect(facebook.getByRole('button', { name: 'Programar' })).toHaveCount(0)
 
   // 3. Aparece en Facebook → Programadas, con su hora.
-  await openModule(page, 'Facebook', isMobile)
+  // Facebook no está en el menú del panel: se entra por su dirección.
+  await page.goto('/admin/facebook')
   await expect(page.getByRole('heading', { name: 'Facebook', level: 1 })).toBeVisible()
   // La de este proyecto (la otra corrida programa otra jornada): por el enlace a su página.
   const jornadaPath = new URL(jornadaUrl).pathname

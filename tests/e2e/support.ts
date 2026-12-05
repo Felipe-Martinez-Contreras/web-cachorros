@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
+import { ADMIN_NAV } from '../../src/components/admin/nav'
 
 /**
  * Sin violaciones serias ni críticas de axe. Antes espera el `<title>`: tras una navegación en el cliente,
@@ -40,6 +41,18 @@ export async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Correo').fill(email)
   await page.getByLabel('Contraseña').fill(password)
   await page.getByRole('button', { name: 'Entrar' }).click()
+}
+
+/** El menú del usuario (arriba a la derecha): «Mi cuenta» y «Cerrar sesión». */
+export async function openUserMenu(page: Page) {
+  await page.getByRole('button', { name: /^Menú de / }).click()
+}
+
+/** Cierra la sesión desde el menú del usuario y espera el login. */
+export async function logout(page: Page) {
+  await openUserMenu(page)
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await expect(page).toHaveURL(/\/admin\/login$/)
 }
 
 /** El mensaje de error del formulario (Next agrega su propio role="alert" para anunciar rutas). */
@@ -89,15 +102,34 @@ export async function waitForTurnstile(page: Page) {
   await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, { timeout: 20_000 })
 }
 
-/** Abre un módulo desde la navegación del panel: en el celular está dentro de «Más». */
-export async function openModule(page: Page, name: string, isMobile: boolean) {
+/**
+ * Abre una pantalla del panel como lo haría una persona: su grupo desde el menú (en el celular, dentro de
+ * «Más») y, si no es la primera, su pestaña. `tab` es el nombre de la pestaña en `ADMIN_NAV`; `heading`, el
+ * título de la página si es distinto.
+ */
+export async function openModule(page: Page, tab: string, isMobile: boolean, heading = tab) {
+  const group = ADMIN_NAV.find((item) => item.tabs.some((t) => t.label === tab))
+  if (!group) throw new Error(`«${tab}» no está en el menú del panel`)
+  const groupName = new RegExp(`^${escapeRegExp(group.label)}`)
   if (isMobile) {
     await page.getByRole('button', { name: 'Más' }).click()
-    await page.getByRole('navigation', { name: 'Todos los módulos' }).getByRole('link', { name }).click()
+    await page
+      .getByRole('navigation', { name: 'Todos los módulos' })
+      .getByRole('link', { name: groupName })
+      .click()
   } else {
-    await page.getByRole('navigation', { name: 'Módulos del panel' }).getByRole('link', { name }).click()
+    await page
+      .getByRole('navigation', { name: 'Módulos del panel' })
+      .getByRole('link', { name: groupName })
+      .click()
   }
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  if (group.tabs[0]?.label !== tab) {
+    await page
+      .getByRole('navigation', { name: `Secciones de ${group.label}` })
+      .getByRole('link', { name: tab, exact: true })
+      .click()
+  }
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

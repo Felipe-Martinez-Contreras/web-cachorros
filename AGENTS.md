@@ -154,14 +154,14 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   como 200). Una sección pública todavía no construida tiene su `page.tsx` con `<ComingSoon>` (`noindex`). La página 404
   (`src/app/not-found.tsx`) lleva el marco del sitio (`SiteFrame`) y lee los datos del club con
   `loadSiteOrFallback()`: si la base falla usa el respaldo, nunca responde 500.
-- **Secciones ocultas** (`src/config/secciones.ts`: hoy goleadores, directiva, formativas, tienda y
-  transparencia): conservan código, tablas y panel, pero en el sitio responden 404 desde `proxy.ts` (su ruta va
+- **Secciones ocultas** (`src/config/secciones.ts`: hoy goleadores, directiva, formativas, tienda,
+  transparencia y eventos): conservan código, tablas y panel, pero en el sitio responden 404 desde `proxy.ts` (su ruta va
   en el *matcher*; lo revisa `tests/unit/secciones.test.ts`) y su página llama a `hideIfHidden()`. Los menús
   (`components/site/nav.ts`), la portada, el sitemap, el manifest y todo enlace interno pasan por
   `isHiddenPath()` / `isSectionHidden()`; las e2e de una sección oculta se saltan con `test.skip`. Con
   formativas oculta, sus series tampoco salen en las pestañas (`getSportsNav`, `getMatchCenter`, `getSeriesCards`). Para
   mostrar una de nuevo, basta con quitarla de `HIDDEN_SECTIONS`.
-- Menú: «Eventos» sale solo con un evento próximo (`clubNav()` + `loadNavState()`). Salón de la fama y
+- Menú: «Eventos» (hoy oculta) sale solo con un evento próximo (`clubNav()` + `loadNavState()`). Salón de la fama y
   Camisetas no van en el menú de Historia: `/historia` las enlaza solo si tienen contenido (lo mismo el
   sitemap). `/videos` es la pestaña «Videos» de `/galeria` (`?vista=videos`) y «Apoya al club» está dentro de
   `/socios`: las direcciones antiguas redirigen con 301 desde `next.config.ts`.
@@ -321,7 +321,11 @@ se traducen con `constraints`. Los ids que llegan enlazados desde el cliente se 
 ### Panel (7)
 
 - Cada pantalla verifica su permiso con `requirePanelUser('permiso')`. Un módulo nuevo se agrega a
-  `src/components/admin/nav.ts` cuando su página existe.
+  `src/components/admin/nav.ts` cuando su página existe: como pestaña de un grupo (`ADMIN_NAV`, cada una con
+  su permiso) o, si va solo por dirección, en la lista de fuera del menú de `tests/unit/admin-nav.test.ts`.
+  El menú muestra grupos (`visibleNav()`: solo las pestañas permitidas; un grupo sin ninguna no sale) y el
+  marco dibuja las pestañas del grupo actual (`GroupTabs`, `aria-label` «Secciones de <grupo>»). «Mi cuenta» y
+  «Cerrar sesión» están en el menú del usuario (arriba a la derecha).
 - Formularios: `EntityForm` (`src/components/admin/entity-form.tsx`, react-hook-form + Zod) con el **mismo
   esquema** que valida la acción; el formulario envía los valores tal como están y el servidor los vuelve a validar.
   Las piezas de esquema están en `src/lib/form-schemas.ts` (un campo vacío llega como `''` y se guarda `null`).
@@ -491,8 +495,9 @@ Convenciones de las pruebas:
 - **E2E:** todo lo que crean empieza con «E2E» (o usa fechas de partido desde la 40 y camisetas desde la 90);
   `scripts/e2e-clean.ts` lo borra antes de cada corrida. Las pruebas no escriben en la BD por fuera del panel: el
   panel es lo que invalida la caché. Se busca por rol (`getByRole`): Next conserva oculta la pantalla anterior y
-  `getByLabel` / `getByText` también encuentran sus elementos. Para entrar a un módulo del panel usa
-  `openModule()` (`tests/e2e/support.ts`; en el celular está dentro de «Más»). No fijes datos que otra prueba
+  `getByLabel` / `getByText` también encuentran sus elementos. Para entrar a una pantalla del panel usa
+  `openModule(page, pestaña, isMobile)` (`tests/e2e/support.ts`: abre el grupo, en el celular dentro de «Más»,
+  y luego la pestaña); para cerrar sesión, `logout()`. No fijes datos que otra prueba
   puede cambiar (por ejemplo, el WhatsApp de Configuración): revisa su forma. Un formulario público exige 3 s
   desde que se dibujó: espéralos antes de enviar.
 
