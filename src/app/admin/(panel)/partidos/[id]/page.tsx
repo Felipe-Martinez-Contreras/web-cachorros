@@ -1,11 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ActionButton } from '@/components/admin/action-button'
 import { DeleteSection } from '@/components/admin/delete-section'
 import { PageHeader, ResourceList } from '@/components/admin/resource-list'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
-import { actualizarPartido, cambiarEstadoPartido, eliminarPartido } from '@/features/matches/actions'
+import {
+  actualizarPartido,
+  anularResultado,
+  cambiarEstadoPartido,
+  eliminarPartido,
+} from '@/features/matches/actions'
 import { matchFormOptions } from '@/features/matches/admin-options'
 import { getMatchAdmin } from '@/features/matches/admin-queries'
 import { MatchForm, MatchStatusForm } from '@/features/matches/components/admin-forms'
@@ -186,9 +192,39 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
         </section>
       )}
 
+      {finished && !match.hasEvents && (
+        <section
+          aria-labelledby="anular-titulo"
+          className="mt-10 grid max-w-2xl gap-2 border-t border-neutral-200 pt-6"
+        >
+          <h2 id="anular-titulo" className="text-lg font-bold">
+            Anular resultado
+          </h2>
+          <p className="text-neutral-600">
+            Borra el marcador, los penales y la forma de definición, y el partido vuelve a «Programado» (por
+            ejemplo, para corregirlo o eliminar uno de prueba). La foto se queda en el álbum. Queda registrado
+            en la actividad.
+          </p>
+          <div>
+            <ActionButton
+              action={anularResultado.bind(null, match.id)}
+              variant="danger"
+              successMessage="Resultado anulado. El partido quedó programado."
+              confirm={{
+                title: '¿Anular el resultado de este partido?',
+                description: `Se borra el ${match.homeScore}–${match.awayScore} y el partido deja de salir como finalizado en el sitio.`,
+                confirmLabel: 'Sí, anular',
+              }}
+            >
+              Anular resultado
+            </ActionButton>
+          </div>
+        </section>
+      )}
+
       <DeleteSection
         what="este partido"
-        description="Solo se puede eliminar un partido sin resultado cargado (por ejemplo, uno creado por error). Si no se va a jugar, cancélalo."
+        description="Solo se puede eliminar un partido sin resultado cargado (por ejemplo, uno creado por error); si tiene uno sin goles registrados, anúlalo primero. Si no se va a jugar, cancélalo. Su álbum no se borra: queda sin publicar."
         action={eliminarPartido.bind(null, match.id)}
         redirectTo="/admin/partidos"
         buttonLabel="Eliminar partido"

@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, ne } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import {
@@ -128,6 +128,7 @@ export async function getMatchAdmin(id: string) {
       awayScore: matches.awayScore,
       homePenalties: matches.homePenalties,
       awayPenalties: matches.awayPenalties,
+      hasEvents: sql<boolean>`exists (select 1 from ${matchEvents} where ${matchEvents.matchId} = ${matches.id})`,
     })
     .from(matches)
     .innerJoin(seasons, eq(seasons.id, matches.seasonId))

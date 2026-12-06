@@ -8,7 +8,7 @@ import { actAs, ensureTestUsers, invalidatedTags } from './session'
 const { db, sql } = await import('@/db/client')
 const { albumItems, albums, auditLog, matches, mediaAssets } = await import('@/db/schema')
 const actions = await import('@/features/matches/actions')
-const { getQuickResult } = await import('@/features/matches/admin-queries')
+const { getMatchAdmin, getQuickResult } = await import('@/features/matches/admin-queries')
 
 const admin = postgres(testDb.adminUrl, { max: 1, onnotice: () => {} })
 let f: SportFixture
@@ -217,5 +217,95 @@ describe('resultado rápido', () => {
     await admin`update matches set status = 'cancelado' where id = ${id}`
     expect(await actions.guardarResultadoRapido(id, input())).toMatchObject({ ok: false })
     expect((await readMatch(id)).status).toBe('cancelado')
+  })
+})
+
+describe('anular resultado y eliminar', () => {
+  it('deja programado un partido con resultado rápido, sin marcador ni penales, y lo registra', async () => {
+    const id = await newMatch(9)
+    const photo = await newPhoto('resultado-rapido-anular')
+    const values = input({ homePenalties: '4', awayPenalties: '3', photoMediaId: photo, credit: 'E2E' })
+    expect(await actions.guardarResultadoRapido(id, values)).toMatchObject({ ok: true })
+
+    await actAs('prensa')
+    expect(await actions.anularResultado(id)).toMatchObject({ ok: false })
+    await actAs('admin')
+    const before = (await readMatch(id)).shareVersion
+    expect(await actions.anularResultado(id)).toEqual({ ok: true, data: { id } })
+    const match = await readMatch(id)
+    expect(match).toMatchObject({
+      status: 'programado',
+      period: 'previa',
+      homeScore: 0,
+      awayScore: 0,
+      homePenalties: null,
+      awayPenalties: null,
+      resolution: 'normal',
+      scoreLocked: false,
+      finishedAt: null,
+    })
+    expect(match.shareVersion).toBeGreaterThan(before)
+    expect(invalidatedTags()).toContain(`match:${id}`)
+    const [audit] = await db
+      .select({ summary: auditLog.summary })
+      .from(auditLog)
+      .where(and(eq(auditLog.entityId, id), eq(auditLog.action, 'match.result.annul')))
+    expect(audit?.summary).toBe('Anuló el resultado 1–1')
+    // La foto sigue en el álbum.
+    const [album] = await db.select().from(albums).where(eq(albums.matchId, id))
+    expect(
+      await db
+        .select()
+        .from(albumItems)
+        .where(eq(albumItems.albumId, album?.id ?? '')),
+    ).toHaveLength(1)
+
+    expect((await getMatchAdmin(id))?.hasEvents).toBe(false)
+    // Ya no hay resultado que anular.
+    expect(await actions.anularResultado(id)).toMatchObject({ ok: false })
+
+    // Eliminar funciona aunque tenga álbum y foto de tarjeta: el álbum queda sin partido, sin publicar.
+    await db
+      .update(albums)
+      .set({ isPublished: true })
+      .where(eq(albums.id, album?.id ?? ''))
+    expect(await actions.eliminarPartido(id)).toEqual({ ok: true, data: { id } })
+    expect(await db.select().from(matches).where(eq(matches.id, id))).toHaveLength(0)
+    const [orphan] = await db
+      .select()
+      .from(albums)
+      .where(eq(albums.id, album?.id ?? ''))
+    expect(orphan).toMatchObject({ matchId: null, isPublished: false })
+    expect(
+      await db
+        .select()
+        .from(albumItems)
+        .where(eq(albumItems.albumId, album?.id ?? '')),
+    ).toHaveLength(1)
+    expect(invalidatedTags()).toContain('gallery')
+    await db.delete(albums).where(eq(albums.id, album?.id ?? ''))
+  })
+
+  it('no anula un partido con eventos ni uno que no terminó', async () => {
+    const id = await newMatch(10)
+    expect(await actions.anularResultado(id)).toEqual({
+      ok: false,
+      message: 'Este partido no tiene un resultado que anular.',
+    })
+    expect(await actions.guardarResultadoRapido(id, input({ homeScore: '2', awayScore: '0' }))).toMatchObject(
+      {
+        ok: true,
+      },
+    )
+    await admin`insert into match_events (match_id, type, period, minute, team_id)
+      values (${id}, 'gol', 'primer_tiempo', 10, ${f.ownTeamId})`
+    // La ficha no muestra el botón.
+    expect((await getMatchAdmin(id))?.hasEvents).toBe(true)
+    const result = await actions.anularResultado(id)
+    expect(result).toMatchObject({ ok: false })
+    expect(result.ok ? '' : result.message).toMatch(/no se anula/)
+    expect(await readMatch(id)).toMatchObject({ status: 'finalizado', homeScore: 2 })
+    // Y eliminar mantiene su protección.
+    expect(await actions.eliminarPartido(id)).toMatchObject({ ok: false })
   })
 })
