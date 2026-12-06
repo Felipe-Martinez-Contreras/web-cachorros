@@ -16,6 +16,7 @@ import {
 import { matchFormOptions } from '@/features/matches/admin-options'
 import { getMatchAdmin } from '@/features/matches/admin-queries'
 import { MatchForm, MatchStatusForm } from '@/features/matches/components/admin-forms'
+import { matchResultHref } from '@/features/matches/lib/result-href'
 import { toSantiagoWallTime } from '@/features/matches/lib/schedule'
 import { matchAficheCard, matchFotoCard } from '@/features/share/admin-queries'
 import { PosterSection } from '@/features/share/components/poster-section'
@@ -44,11 +45,6 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
   const { date, time } = toSantiagoWallTime(match.kickoffAt)
   const customLabel =
     match.roundLabel && match.roundLabel !== `Fecha ${match.roundNumber}` ? match.roundLabel : ''
-  // Entre dos rivales no hay «Resultado rápido» (solo se carga el marcador final, en la carga completa).
-  const resultHref =
-    match.clubSide === 'ninguno'
-      ? `/admin/partidos/${match.id}/resultado`
-      : `/admin/partidos/${match.id}/resultado-rapido`
 
   return (
     <>
@@ -63,7 +59,10 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
         back={{ href: '/admin/partidos', label: 'Partidos' }}
         action={
           match.status !== 'cancelado' && (
-            <Link href={resultHref} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+            <Link
+              href={matchResultHref(match)}
+              className={buttonVariants({ variant: 'primary', size: 'lg' })}
+            >
               {finished ? 'Corregir resultado' : 'Resultado rápido'}
             </Link>
           )

@@ -334,7 +334,8 @@ se traducen con `constraints`. Los ids que llegan enlazados desde el cliente se 
 - **Ficha del partido** (`/admin/partidos/[id]`): un solo botón principal («Resultado rápido», o «Corregir
   resultado» si ya terminó), solo la tarjeta del momento (`PosterSection`: el afiche P4 antes del partido, la P6
   después) y, plegados, «Editar datos del partido» y «Estado, anular y eliminar». La consola en vivo y la carga
-  con nómina y eventos siguen en sus direcciones, pero la ficha no las ofrece. Su vista previa se pide siempre
+  con nómina y eventos siguen en sus direcciones, pero la ficha no las ofrece; todo enlace al resultado del
+  panel (Inicio, lista y ficha) sale de `matchResultHref()` (la carga completa solo entre dos rivales). Su vista previa se pide siempre
   al abrirla (sobre un estado de carga, sin JavaScript): las acciones del partido la dibujan antes con
   `after(() => warmMatchCard(id))` (`src/features/share/warm.ts`, la misma cola de 1). Las tarjetas anteriores
   (próximo, resultado, gol, jornada…) están apagadas en el panel con `PANEL_FEATURES.legacyShareCards`.

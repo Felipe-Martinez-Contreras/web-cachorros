@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/feedback'
 import { Pagination } from '@/components/ui/pagination'
 import { isPanelFeatureOn } from '@/config/panel'
 import { listMatchesAdmin, type MatchListView } from '@/features/matches/admin-queries'
+import { matchResultHref } from '@/features/matches/lib/result-href'
 import { sportOptions } from '@/features/series/queries'
 import { upcomingJornadas } from '@/features/share/admin-queries'
 import { requirePanelUser } from '@/lib/auth/session'
@@ -172,7 +173,7 @@ export default async function MatchesListPage({ searchParams }: Props) {
                   actions={
                     match.status !== 'cancelado' && (
                       <Link
-                        href={`/admin/partidos/${match.id}/resultado`}
+                        href={matchResultHref(match)}
                         className={buttonVariants({ variant: pending ? 'dark' : 'outline', size: 'lg' })}
                       >
                         {played ? 'Corregir resultado' : 'Cargar resultado'}

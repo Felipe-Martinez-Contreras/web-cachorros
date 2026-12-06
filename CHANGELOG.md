@@ -8,6 +8,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - La ficha del partido tiene un solo botón principal: «Resultado rápido» («Corregir resultado» si ya terminó).
   Ya no ofrece «Iniciar en vivo» ni la carga con nómina y eventos (siguen en sus direcciones).
+- En Inicio y en la lista de partidos, «Cargar resultado» / «Corregir resultado» también llevan a «Resultado
+  rápido» (salvo en partidos entre dos rivales, que van a la carga completa).
 - Muestra solo la tarjeta del momento: el afiche (publicación e historia) antes del partido y el resultado
   final (historia) después, con su vista previa al abrir la ficha (se dibuja en segundo plano al guardar),
   «Descargar», «Compartir» y el texto sugerido. «Editar datos del partido» y «Estado, anular y eliminar» van

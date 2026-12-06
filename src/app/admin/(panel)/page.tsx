@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/feedback'
 import { isPanelFeatureOn } from '@/config/panel'
 import { listClubMatchesBetween, type MatchAdminListItem } from '@/features/matches/admin-queries'
 import { groupHomeMatches, homeMatchWindow } from '@/features/matches/lib/home-window'
+import { matchResultHref } from '@/features/matches/lib/result-href'
 import { listPendingNews } from '@/features/news/admin-queries'
 import { recentShareCards } from '@/features/share/admin-queries'
 import { ShareCards } from '@/features/share/components/share-cards'
@@ -77,7 +78,7 @@ function MatchList({
                     </Link>
                   )}
                   <Link
-                    href={`/admin/partidos/${match.id}/resultado`}
+                    href={matchResultHref(match)}
                     className={buttonVariants({ variant: highlight ? 'dark' : 'outline', size: 'lg' })}
                   >
                     {played ? 'Corregir resultado' : 'Cargar resultado'}
