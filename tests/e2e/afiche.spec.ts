@@ -32,8 +32,10 @@ test('la ficha de un partido programado ofrece el afiche en 4:5 y 9:16', async (
   await page.goto(`/admin/partidos/${match?.id}`)
   const section = page.getByRole('region', { name: 'Afiche próximo partido' })
   await expect(section).toBeVisible()
-  await expect(section.getByText(/^PRÓXIMO PARTIDO · Cuartos de final/)).toBeVisible()
-  await expect(section.getByText('Segunda: Cachorros vs Los Litres')).toBeVisible()
+  // El texto sugerido (la vista previa repite el título en su texto alternativo).
+  const caption = section.getByText(/^PRÓXIMO PARTIDO · Cuartos de final/)
+  await expect(caption).toBeVisible()
+  await expect(caption).toContainText('Segunda: Cachorros vs Los Litres')
   await expectAccessible(page)
 
   for (const [label, format, width, height] of [
