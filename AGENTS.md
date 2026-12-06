@@ -69,7 +69,7 @@ detrás de Cloudflare.
 | `pnpm admin:create` | Crea un administrador (no hay registro público); `--restablecer` cambia su contraseña |
 | `pnpm content:pending` | Regenera `docs/pendientes-contenido.md` |
 | `pnpm build:scripts` | Empaqueta `scripts/` con esbuild a `.mjs` autocontenidos |
-| `node scripts/run.mjs share-preview` | Dibuja «Próximo partido», «Programación» y el afiche P4 con datos de ejemplo en `tmp/tarjetas/` (revisar un diseño sin la BD) |
+| `node scripts/run.mjs share-preview` | Dibuja «Próximo partido», «Programación», el afiche P4 y el «Resultado final» P6 con datos de ejemplo en `tmp/tarjetas/` (revisar un diseño sin la BD) |
 | `node scripts/run.mjs afiche-fondos` | Escala los fondos del afiche P4 de `docs/diseno/plantillas/` a `src/assets/cards/` (se commitean; sube la revisión `afiche` en `DESIGN_REVISION`) |
 | `node scripts/run.mjs reprocess-logos [--limpiar]` | Reprocesa los escudos y logos subidos con un proceso anterior (recorte y medidas); `--limpiar` borra sus carpetas anteriores. En la VM: `docs/despliegue.md` |
 | `pnpm pwa:icons [archivo]` | Regenera los íconos de la PWA en `public/icons/` desde el escudo (por defecto `public/placeholder/escudo.svg`) |
@@ -239,6 +239,11 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   Satori no tiene filtros: el blanco y negro de las fotos (con `focalCrop()`, `src/lib/images/focal-crop.ts`, la
   misma regla que la vista previa de Medios) lo hace sharp en `images.ts`, dentro de la cola. Satori tampoco
   admite fragmentos `<>` anidados (los dibuja como una fila sin ancho): dentro de una plantilla, usa `div`.
+  El afiche P4 y el «Resultado final» P6 (`templates/afiche.tsx`, `templates/foto.tsx`, piezas comunes en
+  `templates/parts.tsx`) se dibujan por zonas (`lib/zones.ts`, en % del lienzo, revisadas por
+  `tests/unit/share-zones.test.ts` y `share-foto.test.ts`) y cada texto se mide con `fitText()`. La foto de la
+  P6 es `matches.card_photo_media_id` (la fija «Resultado rápido»); con «contiene menores» la tarjeta sale sin
+  ella.
   Los escudos del matchday van **sin disco** (`crest-card.ts`: quita el fondo blanco, recorta en círculo el de
   color, agrega contorno claro a lo oscuro, o monocromo según `teams.card_crest_style`, que se elige en Rivales →
   Escudos en las tarjetas); el estilo de los equipos entra en la versión. Las demás plantillas y el sitio

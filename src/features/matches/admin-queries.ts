@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, asc, count, desc, eq, gte, inArray, lt, ne } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, ne } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import {
@@ -7,6 +7,7 @@ import {
   matchEvents,
   matches,
   matchLineups,
+  mediaAssets,
   players,
   seasons,
   series,
@@ -14,6 +15,7 @@ import {
   teams,
   venues,
 } from '@/db/schema'
+import { mediaUrl } from '@/lib/images/dto'
 import { compareEvents } from './lib/match-clock'
 
 // Lecturas del panel: sin caché, siempre el estado actual. Aquí se ven los nombres completos.
@@ -353,3 +355,66 @@ export function consoleSnapshot(sheet: ResultSheet) {
   }
 }
 export type ConsoleSnapshot = ReturnType<typeof consoleSnapshot>
+
+export type QuickResultPhoto = {
+  id: string
+  /** La variante más grande que se sirve (WebP), para la vista previa del encuadre. */
+  src: string
+  width: number
+  height: number
+  focalX: number
+  focalY: number
+  focalZoom: number
+  credit: string | null
+  containsMinors: boolean
+}
+
+/**
+ * Lo que necesita «Resultado rápido»: el partido, la foto actual de su tarjeta (si tiene) y el último crédito
+ * usado en una tarjeta (casi siempre es el mismo fotógrafo). `null` si el partido no existe.
+ */
+export async function getQuickResult(id: string) {
+  const match = await getMatchAdmin(id)
+  if (!match) return null
+  const [[photo], [last]] = await Promise.all([
+    db
+      .select({
+        id: mediaAssets.id,
+        variants: mediaAssets.variants,
+        width: mediaAssets.width,
+        height: mediaAssets.height,
+        focalX: mediaAssets.focalX,
+        focalY: mediaAssets.focalY,
+        focalZoom: mediaAssets.focalZoom,
+        credit: mediaAssets.credit,
+        containsMinors: mediaAssets.containsMinors,
+      })
+      .from(matches)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, matches.cardPhotoMediaId))
+      .where(eq(matches.id, id))
+      .limit(1),
+    db
+      .select({ credit: mediaAssets.credit })
+      .from(matches)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, matches.cardPhotoMediaId))
+      .where(isNotNull(mediaAssets.credit))
+      .orderBy(desc(matches.updatedAt))
+      .limit(1),
+  ])
+  const largest = photo?.variants?.webp.at(-1)?.path ?? photo?.variants?.master
+  const current: QuickResultPhoto | null =
+    photo && largest && photo.width && photo.height
+      ? {
+          id: photo.id,
+          src: mediaUrl(largest),
+          width: photo.width,
+          height: photo.height,
+          focalX: photo.focalX,
+          focalY: photo.focalY,
+          focalZoom: photo.focalZoom,
+          credit: photo.credit,
+          containsMinors: photo.containsMinors,
+        }
+      : null
+  return { match, photo: current, lastCredit: current?.credit ?? last?.credit ?? '' }
+}

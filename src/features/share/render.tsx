@@ -31,6 +31,7 @@ import {
 } from './lib/cards'
 import { type ScheduleLayout, scheduleTileLayout, TILE_LINE } from './lib/schedule-layout'
 import { AficheCard, aficheFonts } from './templates/afiche'
+import { FotoCard } from './templates/foto'
 
 // Plantillas de las tarjetas (especificación 2.8) con Satori (`next/og`): solo flexbox, fuentes TTF
 // estáticas y escudos como *data URI* PNG (trampa 8). Fondo negro, marcador en display condensada,
@@ -78,15 +79,18 @@ function loadFonts() {
 export async function renderShareCard(data: ShareCardData, format: ShareFormat): Promise<Buffer> {
   const { width, height } = SHARE_FORMATS[format]
   const layout: Layout = { width, height, s: width / 1080, wide: format === 'og', tall: height > 1500 }
+  const zoned = format === 'vertical' || format === 'historia' ? format : null
   const element =
-    data.kind === 'afiche' && (format === 'vertical' || format === 'historia') ? (
-      <AficheCard data={data} format={format} fonts={await aficheFonts()} />
+    data.kind === 'afiche' && zoned ? (
+      <AficheCard data={data} format={zoned} fonts={await aficheFonts()} />
+    ) : data.kind === 'foto' && zoned ? (
+      <FotoCard data={data} format={zoned} fonts={await aficheFonts()} />
     ) : (
       <Card data={data} layout={layout} />
     )
   const response = new ImageResponse(element, { width, height, fonts: await loadFonts() })
   const png = Buffer.from(await response.arrayBuffer())
-  if (data.kind === 'afiche') return toCardJpeg(png)
+  if (data.kind === 'afiche' || data.kind === 'foto') return toCardJpeg(png)
   if (format !== 'og') return png
   return toOgJpeg(png)
 }

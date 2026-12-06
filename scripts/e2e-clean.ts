@@ -16,6 +16,8 @@ try {
   try {
     // Los partidos que crean las pruebas usan números de fecha desde el 40 (el seed llega al 11).
     await sql`delete from social_publications where match_id in (select id from matches where round_number >= 40)`
+    // «Resultado rápido» crea el álbum del partido al subir la foto de la tarjeta.
+    await sql`delete from albums where match_id in (select id from matches where round_number >= 40)`
     await sql`delete from matches where round_number >= 40`
     // Las inscripciones que crean las pruebas usan camisetas desde la 90.
     await sql`delete from squad_registrations where shirt_number >= 90`

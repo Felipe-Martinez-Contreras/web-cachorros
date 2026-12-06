@@ -177,6 +177,9 @@ export const matches = pgTable(
     slug: text('slug').notNull(),
     report: jsonb('report').$type<RichTextDoc>(),
     albumId: uuid('album_id').references((): AnyPgColumn => albums.id, { onDelete: 'set null' }),
+    // Foto de la tarjeta «Resultado final» (P6), con su encuadre en `media_assets`. Sin ella, la tarjeta sale
+    // en su variante sin foto (y también si la foto está marcada «contiene menores»).
+    cardPhotoMediaId: uuid('card_photo_media_id').references(() => mediaAssets.id, { onDelete: 'set null' }),
     shareVersion: integer('share_version').notNull().default(1),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     notes: text('notes'),
@@ -193,6 +196,7 @@ export const matches = pgTable(
     index('matches_away_team_id_idx').on(table.awayTeamId),
     index('matches_venue_id_idx').on(table.venueId),
     index('matches_album_id_idx').on(table.albumId),
+    index('matches_card_photo_media_id_idx').on(table.cardPhotoMediaId),
     check('matches_distinct_teams_check', sql`${table.homeTeamId} <> ${table.awayTeamId}`),
     check('matches_score_check', sql`${table.homeScore} >= 0 AND ${table.awayScore} >= 0`),
     check(
