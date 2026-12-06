@@ -243,7 +243,8 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   `templates/parts.tsx`) se dibujan por zonas (`lib/zones.ts`, en % del lienzo, revisadas por
   `tests/unit/share-zones.test.ts` y `share-foto.test.ts`) y cada texto se mide con `fitText()`. La foto de la
   P6 es `matches.card_photo_media_id` (la fija «Resultado rápido»); con «contiene menores» la tarjeta sale sin
-  ella.
+  ella. La P6 se ofrece solo en 9:16 (`templateFormats('foto')`); su encuadre lo decide `fotoPlacement()`
+  (la cara bajo el título: si no alcanza, la foto baja dentro de su zona).
   Los escudos del matchday van **sin disco** (`crest-card.ts`: quita el fondo blanco, recorta en círculo el de
   color, agrega contorno claro a lo oscuro, o monocromo según `teams.card_crest_style`, que se elige en Rivales →
   Escudos en las tarjetas); el estilo de los equipos entra en la versión. Las demás plantillas y el sitio
