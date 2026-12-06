@@ -1,5 +1,6 @@
 import { getSessionCookie } from 'better-auth/cookies'
 import { type NextRequest, NextResponse } from 'next/server'
+import { isDisabledPanelPath } from '@/config/panel'
 import { isHiddenPath } from '@/config/secciones'
 import { eventSlugStatus } from '@/features/events/slug'
 import { albumSlugStatus } from '@/features/gallery/slug'
@@ -24,6 +25,8 @@ function adminProxy(request: NextRequest) {
   if (!PUBLIC_ADMIN_PATHS.has(request.nextUrl.pathname) && !getSessionCookie(request)) {
     return NextResponse.redirect(new URL('/admin/login', request.url))
   }
+  // Función del panel apagada (`src/config/panel.ts`): 404 real antes del render.
+  if (isDisabledPanelPath(request.nextUrl.pathname)) return notFoundRewrite(request)
   // CSP estricta con un nonce por petición (9.3): Next lo lee de la cabecera de la petición y lo pone
   // en sus scripts; la respuesta lleva la misma política.
   const csp = adminCsp(newNonce(), { dev: isDevServer })

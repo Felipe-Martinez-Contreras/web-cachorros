@@ -256,7 +256,7 @@ Repite los pasos 2 a 6 y reinicia la app. Hay que hacerlo si:
 ## Reactivar la publicación
 
 1. En `src/config/panel.ts`, cambia `facebook: false` a `facebook: true` (un commit, un PR).
-2. Con eso vuelven solas las pantallas `/admin/facebook` (Programadas, Publicadas y Ajustes) y
+2. Con eso vuelven solas (`proxy.ts` deja de responder 404 con `isDisabledPanelPath()`) las pantallas `/admin/facebook` (Programadas, Publicadas y Ajustes) y
    `/admin/partidos/[id]/facebook`, la redirección de `/admin/configuracion/facebook`, los avisos de Inicio
    (programadas y descartadas) y la publicación en la tarea `tick`.
 3. Lo que **no** vuelve solo, porque se sacó al simplificar la ficha del partido: la sección «Facebook» de la

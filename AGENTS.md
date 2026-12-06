@@ -259,7 +259,8 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   con series o fotos elegidas sale de `GET /api/admin/tarjetas/jornada/[clave]/[formato]?series=&fotos=` (con
   sesión), y la publicación guarda lo elegido en `series_ids` / `photo_ids`.
 - **Publicación en Facebook (ADR 0009), hoy apagada:** el club publica desde Meta Business Suite;
-  `PANEL_FEATURES.facebook = false` (`src/config/panel.ts`) da 404 en sus pantallas, la saca de Inicio y la
+  `PANEL_FEATURES.facebook = false` (`src/config/panel.ts`) da 404 real en sus pantallas (desde `proxy.ts`,
+  con `isDisabledPanelPath()`), la saca de Inicio y la
   tarea `tick` no la corre. Para reactivarla: `docs/integraciones/facebook.md` → «Reactivar la publicación».
   `src/features/social-publishing/`, sección propia del panel
   (`/admin/facebook`: Programadas, Publicadas y Ajustes). Toda publicación es una fila de `social_publications`
