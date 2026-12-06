@@ -3,7 +3,7 @@ import { getShareImage } from '@/features/share/images'
 import {
   isValidVersion,
   parseShareRequest,
-  SHARE_FORMATS,
+  shareExt,
   shareFilename,
   shareUrl,
 } from '@/features/share/lib/cards'
@@ -40,7 +40,7 @@ export async function GET(request: Request, { params }: Params) {
 
     const image = await getShareImage(card, current.version, request.signal)
     if (!image) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
-    const { ext } = SHARE_FORMATS[card.format]
+    const ext = shareExt(card)
     return new Response(new Uint8Array(image.bytes), {
       headers: {
         'Content-Type': ext === 'jpg' ? 'image/jpeg' : 'image/png',

@@ -19,6 +19,7 @@ import type { CrestCardStyle } from './crest-card'
 import type { CardCrest, CardMatch, ShareCardData } from './dto'
 import {
   addDays,
+  aficheFitsStatus,
   jornadaCardVersion,
   lastClubGoal,
   matchCardVersion,
@@ -33,6 +34,7 @@ import {
 import { jornadaStart, parseJornadaKey, selectJornadaMatches, weekendCardFor } from './lib/jornada'
 import { lightCrestRevision, loadLightCrest } from './light-crest'
 import { loadMatchday, loadTopLine, matchdayRevision, topLineRevision } from './matchday'
+import { cardSponsorsRevision, loadCardSponsors } from './sponsors'
 
 export type ShareVersion = { version: string; slug: string }
 
@@ -78,6 +80,16 @@ export async function shareVersionOf(request: ShareRequest): Promise<ShareVersio
         await crestStylesOf(rows.map((row) => row.id)),
       ])
       return { version: jornadaCardVersion(rows, matchday), slug: request.id.slice(0, 10) }
+    }
+    case 'afiche': {
+      const [row] = await db
+        .select({ version: matches.shareVersion, status: matches.status, slug: matches.slug })
+        .from(matches)
+        .where(and(eq(matches.id, request.id), isClubMatch))
+        .limit(1)
+      if (!row || !aficheFitsStatus(row.status)) return null
+      const version = withDesignRevision('afiche', `${row.version}${await cardSponsorsRevision()}`)
+      return { version, slug: row.slug }
     }
     case 'noticia': {
       const [row] = await db
@@ -288,6 +300,34 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
         matchday,
       }
     }
+    case 'afiche': {
+      const [row] = await selectMatches()
+        .where(and(eq(matches.id, request.id), isClubMatch))
+        .limit(1)
+      if (!row || !aficheFitsStatus(row.status)) return null
+      // El escudo del club, con su estilo (Rivales → Escudos en las tarjetas); el del rival, siempre en un
+      // color (blanco), sin importar su estilo.
+      const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>
+        cardCrest(crest, team.isOwnClub ? team.cardCrestStyle : 'blanco')
+      const [card, homeCrest, awayCrest, sponsorList] = await Promise.all([
+        toCard(row),
+        crestOf(row.home, row.homeCrest),
+        crestOf(row.away, row.awayCrest),
+        loadCardSponsors(),
+      ])
+      return {
+        kind: 'afiche',
+        template: 'afiche',
+        clubName: club.name,
+        match: {
+          ...card,
+          home: { ...card.home, crest: homeCrest },
+          away: { ...card.away, crest: awayCrest },
+        },
+        sponsors: sponsorList,
+        background: null,
+      }
+    }
     case 'noticia': {
       const [row] = await db
         .select({
@@ -325,7 +365,7 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
   }
 }
 
-const MATCHDAY_TEMPLATES = new Set<ShareRequest['template']>(['proximo', 'jornada', 'programacion'])
+const MATCHDAY_TEMPLATES = new Set<ShareRequest['template']>(['proximo', 'jornada', 'programacion', 'afiche'])
 
 async function toCardMatch(row: MatchRow, bare: boolean, lightCrest: CardCrest | null): Promise<CardMatch> {
   const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>

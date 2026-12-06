@@ -3,8 +3,10 @@ import path from 'node:path'
 import { santiagoWallTime } from '@/features/matches/lib/schedule'
 import { type CrestCardStyle, cardCrestImage, type DarkTreatment } from '@/features/share/crest-card'
 import type {
+  AficheCardData,
   CardCrest,
   CardMatch,
+  CardSponsor,
   CardTeam,
   JornadaCardData,
   MatchCardData,
@@ -13,14 +15,14 @@ import type {
   ShareCardData,
   WeekendCardData,
 } from '@/features/share/dto'
-import { treatMatchdayPhoto, whiteLogo } from '@/features/share/images'
-import { SHARE_FORMATS, type ShareFormat } from '@/features/share/lib/cards'
+import { treatMatchdayPhoto, whiteLogo, whiteLogoImage } from '@/features/share/images'
+import { type ShareFormat, shareExt } from '@/features/share/lib/cards'
 import { matchdayFrameBox, matchdayPanelGeometry, renderShareCard } from '@/features/share/render'
 import { crestScale } from '@/lib/images/crest'
 import type { FocalPoint } from '@/lib/images/focal-crop'
 import { processImage } from '@/lib/images/process'
 
-// Dibuja las plantillas «Próximo partido», «Jornada» y «Programación» con datos de ejemplo (rivales, canchas,
+// Dibuja las plantillas «Próximo partido», «Jornada», «Programación» y el afiche P4 con datos de ejemplo (rivales, canchas,
 // auspiciador y asociación ficticios, nunca datos del club) en `tmp/tarjetas/`, para revisar un diseño sin la
 // base de datos. Incluye escudos de prueba (transparentes, fondo blanco, fondo de color, monocromos) procesados
 // como una subida, las 3 líneas superiores y el zoom de las fotos. Deja los bytes de cada archivo en
@@ -53,6 +55,45 @@ async function crest(
 const placeholder = (file: string) => readFile(path.join(root, 'public', 'placeholder', file))
 const svg = (width: number, height: number, body: string) =>
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${body}</svg>`)
+
+/** Logos ficticios de auspiciadores (anchos, cuadrados y con fondo blanco), para la franja del afiche. */
+const TEST_SPONSOR_LOGOS = [
+  svg(
+    900,
+    220,
+    '<rect width="900" height="220" fill="#fff"/><circle cx="110" cy="110" r="80" fill="#1f4fa3"/><text x="220" y="145" font-family="Arial" font-weight="700" font-size="110" fill="#1f4fa3">EJEMPLO</text>',
+  ),
+  svg(
+    400,
+    400,
+    '<circle cx="200" cy="200" r="180" fill="#c62828"/><text x="200" y="250" font-family="Arial" font-weight="700" font-size="150" text-anchor="middle" fill="#fff">FM</text>',
+  ),
+  svg(
+    700,
+    300,
+    '<rect x="10" y="10" width="680" height="280" rx="40" fill="#2e7d32"/><text x="350" y="190" font-family="Arial" font-weight="700" font-size="120" text-anchor="middle" fill="#fff">MUESTRA</text>',
+  ),
+  svg(
+    600,
+    200,
+    '<text x="300" y="140" font-family="Georgia" font-style="italic" font-size="120" text-anchor="middle" fill="#0b0b0c">Prueba</text>',
+  ),
+  svg(
+    300,
+    300,
+    '<rect width="300" height="300" fill="#f2c230"/><text x="150" y="190" font-family="Arial" font-weight="700" font-size="120" text-anchor="middle" fill="#0b0b0c">AB</text>',
+  ),
+  svg(
+    1000,
+    200,
+    '<text x="500" y="140" font-family="Arial" font-weight="700" font-size="120" text-anchor="middle" fill="#333">FERRETERÍA</text>',
+  ),
+  svg(
+    500,
+    260,
+    '<ellipse cx="250" cy="130" rx="240" ry="120" fill="#6a1b9a"/><text x="250" y="170" font-family="Arial" font-weight="700" font-size="110" text-anchor="middle" fill="#fff">OVAL</text>',
+  ),
+]
 
 /** Escudos ficticios que cubren los casos difíciles: fondo de color, fondo blanco, alto y ancho. */
 const TEST_CRESTS = {
@@ -410,6 +451,72 @@ async function main() {
     { name: 'resultado-sin-cambios', formats: ['cuadrado'], data: result(match({ away: squareRival })) },
   ]
 
+  // Afiche P4 «Próximo partido»: el escudo del rival en blanco y los auspiciadores en blanco (hasta 8).
+  const rivalWhite = await crest('generico', await placeholder('escudo-generico.svg'), 'blanco')
+  const sponsorsOf = async (count: number): Promise<CardSponsor[]> =>
+    Promise.all(
+      Array.from({ length: count }, async (_, index) => {
+        const logo = TEST_SPONSOR_LOGOS[index % TEST_SPONSOR_LOGOS.length] as Buffer
+        const id = `auspiciador-${index + 1}`
+        // El último sin logo: se dibuja su nombre.
+        if (index === 7) return { id, name: 'Almacén de Ejemplo', file: null, image: null }
+        return {
+          id,
+          name: `Auspiciador ${index + 1}`,
+          file: null,
+          image: await whiteLogoImage(logo, 120, { knockout: true }),
+        }
+      }),
+    )
+  const afiche = (data: CardMatch, sponsors: CardSponsor[]): AficheCardData => ({
+    kind: 'afiche',
+    template: 'afiche',
+    clubName,
+    match: data,
+    sponsors,
+    background: null,
+  })
+  const quarterFinal = match({
+    seriesName: 'Segunda',
+    roundLabel: 'Cuartos de final',
+    away: { name: 'Deportivo Ejemplo', crest: rivalWhite },
+    kickoffAt: at('2026-12-08', '15:30'),
+    venueName: 'Estadio Municipal de Ejemplo',
+  })
+  const aficheFormats: ShareFormat[] = ['vertical', 'historia']
+  cases.push(
+    {
+      name: 'afiche-cuartos-segunda',
+      formats: aficheFormats,
+      data: afiche(quarterFinal, await sponsorsOf(4)),
+    },
+    {
+      name: 'afiche-visita-nombre-largo-8-auspiciadores',
+      formats: aficheFormats,
+      data: afiche(
+        away(
+          { ...longestRival, crest: test.anchoBlanco },
+          {
+            seriesName: 'Senior 35',
+            roundLabel: 'Semifinal',
+            kickoffAt: at('2026-12-13', '11:00'),
+            venueName: 'Complejo Deportivo Municipal Población Ejemplo del Sur, cancha 2',
+          },
+        ),
+        await sponsorsOf(8),
+      ),
+    },
+    {
+      name: 'afiche-sin-fase-sin-auspiciadores',
+      formats: ['vertical'],
+      data: afiche({ ...quarterFinal, roundLabel: null, away: longRival }, []),
+    },
+  )
+  const backgrounds = {
+    vertical: `data:image/jpeg;base64,${(await readFile(path.join(root, 'src', 'assets', 'cards', 'p4-afiche-vertical.jpg'))).toString('base64')}`,
+    historia: `data:image/jpeg;base64,${(await readFile(path.join(root, 'src', 'assets', 'cards', 'p4-afiche-historia.jpg'))).toString('base64')}`,
+  }
+
   const sizes: string[] = []
   for (const item of cases) {
     for (const format of item.formats) {
@@ -422,8 +529,10 @@ async function main() {
           raw.map((photo) => (photo ? treatMatchdayPhoto(photo.bytes, photo.focal, panel) : null)),
         )
       }
+      if (item.data.kind === 'afiche' && (format === 'vertical' || format === 'historia'))
+        item.data.background = backgrounds[format]
       const bytes = await renderShareCard(item.data, format)
-      const file = `${item.name}-${format}.${SHARE_FORMATS[format].ext}`
+      const file = `${item.name}-${format}.${shareExt({ template: item.data.template, format })}`
       await writeFile(path.join(OUT, file), bytes)
       sizes.push(`${String(bytes.byteLength).padStart(9)}  ${file}`)
     }
