@@ -574,7 +574,7 @@ async function main() {
       data: foto(penaltiesMatch, people[2] ?? null, await sponsorsOf(2)),
     },
     // La cara casi en el borde de arriba de la foto (la misma foto, sin su quinto de arriba): el encuadre no
-    // alcanza y la foto baja dentro de su zona.
+    // alcanza: la foto baja dentro de su zona y su borde se funde a negro.
     {
       name: 'foto-cuartos-segunda-penales-cara-arriba',
       formats: fotoFormats,

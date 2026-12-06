@@ -14,6 +14,7 @@ import {
   fotoPhotoCrop,
   fotoPlacement,
   fotoTextFits,
+  fotoTopFade,
   scoreLine,
 } from '@/features/share/lib/foto'
 import {
@@ -152,6 +153,20 @@ describe('fundidos de la foto', () => {
       }
     })
   }
+})
+
+describe('borde de arriba cuando la foto baja', () => {
+  it('arriba queda negro limpio y la foto entra con un degradado corto, sin llegar a la cara', () => {
+    const offset = 0.2
+    const length = fotoTopFade('historia', offset)
+    expect(fotoFade(0.1, 'historia', offset)).toBe(0)
+    expect(fotoFade(offset, 'historia', offset)).toBe(0)
+    expect(fotoFade(offset + length / 2, 'historia', offset)).toBeCloseTo(0.5)
+    expect(fotoFade(offset + length, 'historia', offset)).toBe(1)
+    // Corto, como el inferior, y termina antes de la cara.
+    expect(length).toBeLessThanOrEqual(1 - FOTO_BLEND.historia.fadeOutFrom + 1e-9)
+    expect(offset + length).toBeLessThan(fotoFocalAnchor('historia'))
+  })
 })
 
 describe('recorte de la foto', () => {

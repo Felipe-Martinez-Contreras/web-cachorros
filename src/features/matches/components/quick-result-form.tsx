@@ -180,7 +180,7 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
   const crop = placement?.crop ?? null
   const offset = placement?.offset ?? 0
   const fadeStops = Array.from({ length: 41 }, (_, index) => index / 40)
-    .map((y) => `rgba(11, 11, 12, ${(1 - fotoFade(y, 'historia')).toFixed(2)}) ${y * 100}%`)
+    .map((y) => `rgba(11, 11, 12, ${(1 - fotoFade(y, 'historia', offset)).toFixed(2)}) ${y * 100}%`)
     .join(', ')
 
   return (
@@ -294,19 +294,6 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
                       className="relative w-full overflow-hidden rounded-md bg-ink"
                       style={{ aspectRatio: `${PREVIEW_BOX.width} / ${PREVIEW_BOX.height}` }}
                     >
-                      {offset > 0 && (
-                        // Si la foto bajó, arriba va su borde desenfocado (como en la tarjeta).
-                        // biome-ignore lint/performance/noImgElement: vista previa local del recorte.
-                        <img
-                          src={current.src}
-                          alt=""
-                          className="absolute inset-x-0 top-0 w-full object-cover object-top"
-                          style={{
-                            height: `${offset * 100 + 5}%`,
-                            filter: 'grayscale(1) blur(12px) brightness(0.8)',
-                          }}
-                        />
-                      )}
                       {/* biome-ignore lint/performance/noImgElement: vista previa local del recorte. */}
                       <img
                         src={current.src}

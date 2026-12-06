@@ -15,7 +15,7 @@ import {
   type ShareRequest,
   shareCachePath,
 } from './lib/cards'
-import { fotoFade, fotoPhotoBox, fotoPlacement, PHOTO_EDGE_BLEND } from './lib/foto'
+import { fotoFade, fotoPhotoBox, fotoPlacement } from './lib/foto'
 import type { ZoneFormat } from './lib/zones'
 import { loadShareCard, readMediaFile } from './queries'
 
@@ -278,7 +278,7 @@ export async function treatResultPhoto(
   const ramp = Buffer.alloc(box.height * 4)
   for (let y = 0; y < box.height; y++) {
     ramp.set([INK_RGB[0], INK_RGB[1], INK_RGB[2]], y * 4)
-    ramp[y * 4 + 3] = Math.round((1 - fotoFade((y + 0.5) / box.height, format)) * 255)
+    ramp[y * 4 + 3] = Math.round((1 - fotoFade((y + 0.5) / box.height, format, offset)) * 255)
   }
   const shade = await sharp(ramp, { raw: { width: 1, height: box.height, channels: 4 } })
     .resize({ width: box.width, height: box.height, fit: 'fill', kernel: 'nearest' })
@@ -292,52 +292,19 @@ export async function treatResultPhoto(
     .linear(RESULT_PHOTO_CONTRAST, -128 * (RESULT_PHOTO_CONTRAST - 1) + RESULT_PHOTO_LIFT)
     .png()
     .toBuffer()
-  const layers =
-    top > 0
-      ? await raisedPhotoLayers(photo, box.width, top, Math.round(box.height * PHOTO_EDGE_BLEND))
-      : [{ input: photo, top: 0, left: 0 }]
   const jpeg = await sharp({
     create: { width: box.width, height: box.height, channels: 3, background: BRAND.ink },
   })
-    .composite([...layers, { input: shade, top: 0, left: 0 }])
+    // Si la foto bajó, lo de arriba queda en negro limpio: la rampa funde su borde (fotoFade con offset).
+    .composite([
+      { input: photo, top, left: 0 },
+      { input: shade, top: 0, left: 0 },
+    ])
     .flatten({ background: BRAND.ink })
     .toColourspace('srgb')
     .jpeg({ quality: 90, mozjpeg: true })
     .toBuffer()
   return `data:image/jpeg;base64,${jpeg.toString('base64')}`
-}
-
-/**
- * Si la foto bajó `top` px para que la cara quede bajo el título, lo de arriba se rellena con su propio borde
- * superior estirado, desenfocado y más oscuro (no queda un bloque negro), y la foto entra fundida sobre él en
- * `blend` px.
- */
-async function raisedPhotoLayers(photo: Buffer, width: number, top: number, blend: number) {
-  const { default: sharp } = await import('sharp')
-  const { height = 0 } = await sharp(photo).metadata()
-  const fill = await sharp(photo)
-    .extract({ left: 0, top: 0, width, height: Math.min(24, height) })
-    .resize({ width, height: top + blend, fit: 'fill' })
-    .blur(18)
-    .linear(0.8, 0)
-    .png()
-    .toBuffer()
-  // La foto entra con su borde de arriba transparente: se funde con el relleno.
-  const ramp = Buffer.alloc(height * 4, 255)
-  for (let y = 0; y < Math.min(blend, height); y++) ramp[y * 4 + 3] = Math.round(((y + 0.5) / blend) * 255)
-  const alpha = await sharp(ramp, { raw: { width: 1, height, channels: 4 } })
-    .resize({ width, height, fit: 'fill', kernel: 'nearest' })
-    .png()
-    .toBuffer()
-  const faded = await sharp(photo)
-    .ensureAlpha()
-    .composite([{ input: alpha, blend: 'dest-in' }])
-    .png()
-    .toBuffer()
-  return [
-    { input: fill, top: 0, left: 0 },
-    { input: faded, top, left: 0 },
-  ]
 }
 
 async function fillTopLineLogo(line: MatchdayTopLine | null): Promise<void> {
