@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   CARD_PHOTO_ZOOM,
   clampCardZoom,
+  DEFAULT_PHOTO_CREDIT,
   penaltiesApply,
   penaltiesLine,
   quickResolution,
   quickResultIssues,
 } from '@/features/matches/lib/quick-result'
+import { ROUND_LABEL_OPTIONS, roundLabelChoices } from '@/features/matches/lib/round-label'
 import { quickResultSchema } from '@/features/matches/schemas'
 
 const score = (
@@ -52,6 +54,33 @@ describe('reglas de los penales', () => {
     expect(quickResolution(score(1, 1, 4, 3))).toBe('penales')
     expect(penaltiesLine(score(1, 1, 4, 3))).toBe('PENALES 4 – 3')
     expect(penaltiesLine(score(1, 1))).toBeNull()
+  })
+})
+
+describe('crédito por defecto', () => {
+  it('es el fotógrafo del club', () => {
+    expect(DEFAULT_PHOTO_CREDIT).toBe('BF click Fotos')
+  })
+})
+
+describe('lista de fases', () => {
+  it('ofrece las rondas de la liguilla (la fecha regular es la opción vacía)', () => {
+    expect(ROUND_LABEL_OPTIONS).toEqual([
+      'Octavos de final',
+      'Cuartos de final',
+      'Semifinal',
+      'Final',
+      'Final campeón general',
+    ])
+    expect(roundLabelChoices(null).map((option) => option.value)).toEqual([...ROUND_LABEL_OPTIONS])
+    expect(roundLabelChoices('Semifinal')).toHaveLength(ROUND_LABEL_OPTIONS.length)
+  })
+
+  it('conserva un rótulo escrito a mano antes de la lista', () => {
+    expect(roundLabelChoices('Cuartos de final · Vuelta').at(-1)).toEqual({
+      value: 'Cuartos de final · Vuelta',
+      label: 'Cuartos de final · Vuelta (actual)',
+    })
   })
 })
 

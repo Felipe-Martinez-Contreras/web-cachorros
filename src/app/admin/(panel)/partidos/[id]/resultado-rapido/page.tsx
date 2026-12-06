@@ -5,6 +5,8 @@ import { Alert } from '@/components/ui/feedback'
 import { guardarResultadoRapido } from '@/features/matches/actions'
 import { getQuickResult } from '@/features/matches/admin-queries'
 import { QuickResultForm } from '@/features/matches/components/quick-result-form'
+import { matchFotoCard } from '@/features/share/admin-queries'
+import { PosterSection } from '@/features/share/components/poster-section'
 import { requirePanelUser } from '@/lib/auth/session'
 import { isUuid } from '@/lib/form-schemas'
 import { formatLongDateTime } from '@/lib/format'
@@ -20,7 +22,7 @@ const asText = (value: number | null) => (value === null ? '' : String(value))
 export default async function QuickResultPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePanelUser('matches:write')
   const { id } = await params
-  const data = isUuid(id) ? await getQuickResult(id) : null
+  const [data, card] = isUuid(id) ? await Promise.all([getQuickResult(id), matchFotoCard(id)]) : [null, null]
   if (!data) notFound()
   const { match, photo, lastCredit } = data
   const started = match.status === 'finalizado'
@@ -60,6 +62,15 @@ export default async function QuickResultPage({ params }: { params: Promise<{ id
           }}
           photo={photo}
         />
+      )}
+      {card && (
+        <div className="mt-10">
+          <PosterSection
+            card={card}
+            heading="Tarjeta resultado final"
+            description="Para historias (9:16). Si cambias el resultado o la foto, se actualiza sola."
+          />
+        </div>
       )}
     </>
   )
