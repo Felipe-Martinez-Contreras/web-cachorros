@@ -7,6 +7,7 @@ import { type FocalPoint, focalCrop } from '@/lib/images/focal-crop'
 import { logger } from '@/lib/logger'
 import { cardCrestImage } from './crest-card'
 import type { CardCrest, MatchdayPhotoSource, MatchdayTopLine, ShareCardData } from './dto'
+import { BRAND } from './lib/brand'
 import {
   type PanelGeometry,
   panelFocalAnchor,
@@ -14,6 +15,8 @@ import {
   type ShareRequest,
   shareCachePath,
 } from './lib/cards'
+import { fotoFade, fotoPhotoBox, fotoPhotoCrop } from './lib/foto'
+import type { ZoneFormat } from './lib/zones'
 import { loadShareCard, readMediaFile } from './queries'
 
 // Tarjetas generadas una vez por versión (especificación 2.8): se guardan en `SHARE_CACHE_DIR` y se
@@ -103,8 +106,14 @@ export async function prepareCardImages(data: ShareCardData, format: ShareFormat
   }
   if (data.kind === 'weekend') await fillTopLineLogo(data.topLine)
   if (data.kind === 'news' && data.photoFile) data.photo = await newsPhoto(data.photoFile)
-  if (data.kind === 'afiche') {
-    data.background = await aficheBackground(format)
+  if (data.kind === 'foto' && data.photoSource && (format === 'vertical' || format === 'historia')) {
+    data.photo = await resultPhoto(data.photoSource, format).catch((error: unknown) => {
+      logger.warn({ err: error }, 'no se pudo tratar la foto de la tarjeta de resultado')
+      return null
+    })
+  }
+  if (data.kind === 'afiche' || data.kind === 'foto') {
+    if (data.kind === 'afiche') data.background = await aficheBackground(format)
     for (const sponsor of data.sponsors) {
       const bytes = sponsor.file ? await readMediaFile(sponsor.file) : null
       sponsor.image = bytes
@@ -139,7 +148,7 @@ export async function prepareCardImages(data: ShareCardData, format: ShareFormat
 /** Todos los escudos de una tarjeta. */
 function cardCrests(data: ShareCardData): CardCrest[] {
   const teams: (CardCrest | null)[] = []
-  if (data.kind === 'match' || data.kind === 'jornada' || data.kind === 'afiche')
+  if (data.kind === 'match' || data.kind === 'jornada' || data.kind === 'afiche' || data.kind === 'foto')
     teams.push(data.match.home.crest, data.match.away.crest)
   if (data.kind === 'weekend') {
     teams.push(data.clubCrest)
@@ -228,6 +237,61 @@ export async function treatMatchdayPhoto(
     .normalise({ lower: 1, upper: 99 })
     .linear(PANEL_CONTRAST, -128 * (PANEL_CONTRAST - 1))
     .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer()
+  return `data:image/jpeg;base64,${jpeg.toString('base64')}`
+}
+
+/** El color del lienzo de las tarjetas (`BRAND.ink`) en RGB. */
+const INK_RGB = [11, 11, 12] as const
+
+/** Contraste del blanco y negro de la foto completa (más suave que el de las barras del matchday). */
+const RESULT_PHOTO_CONTRAST = 1.12
+
+/** La foto de la P6: ver `treatResultPhoto`. `null` si el archivo no está. */
+async function resultPhoto(source: MatchdayPhotoSource, format: ZoneFormat): Promise<string | null> {
+  const bytes = await readMediaFile(source.file)
+  return bytes ? treatResultPhoto(bytes, source, format) : null
+}
+
+/**
+ * La foto de la P6 como *data URI* JPEG del tamaño exacto de su zona: recortada con su punto focal a la altura
+ * de la cara (y su zoom de 1,0 a 1,6), en blanco y negro con autocontraste y con los fundidos a negro ya
+ * quemados (Satori no tiene filtros ni máscaras). También la usa `share-preview`.
+ */
+export async function treatResultPhoto(
+  bytes: Buffer,
+  focal: FocalPoint,
+  format: ZoneFormat,
+): Promise<string | null> {
+  const { default: sharp } = await import('sharp')
+  const { data, info } = await sharp(bytes, { limitInputPixels: 50_000_000 })
+    .rotate()
+    .toBuffer({ resolveWithObject: true })
+  if (info.width === 0 || info.height === 0) return null
+  const box = fotoPhotoBox(format)
+  // La rampa de los fundidos en una columna de 1 px de ancho, estirada a la zona: el fondo con la opacidad que
+  // le falta a la foto en cada altura.
+  // le falta a la foto en cada altura. Del color del lienzo (no negro puro): así no se nota el borde.
+  const ramp = Buffer.alloc(box.height * 4)
+  for (let y = 0; y < box.height; y++) {
+    ramp.set([INK_RGB[0], INK_RGB[1], INK_RGB[2]], y * 4)
+    ramp[y * 4 + 3] = Math.round((1 - fotoFade((y + 0.5) / box.height, format)) * 255)
+  }
+  const shade = await sharp(ramp, { raw: { width: 1, height: box.height, channels: 4 } })
+    .resize({ width: box.width, height: box.height, fit: 'fill', kernel: 'nearest' })
+    .png()
+    .toBuffer()
+  const gray = await sharp(data)
+    .extract(fotoPhotoCrop(info.width, info.height, focal, format))
+    .resize({ width: box.width, height: box.height, fit: 'fill' })
+    .grayscale()
+    .normalise({ lower: 1, upper: 99 })
+    .linear(RESULT_PHOTO_CONTRAST, -128 * (RESULT_PHOTO_CONTRAST - 1))
+    .toBuffer()
+  const jpeg = await sharp(gray)
+    .composite([{ input: shade }])
+    .flatten({ background: BRAND.ink })
+    .jpeg({ quality: 90, mozjpeg: true })
     .toBuffer()
   return `data:image/jpeg;base64,${jpeg.toString('base64')}`
 }

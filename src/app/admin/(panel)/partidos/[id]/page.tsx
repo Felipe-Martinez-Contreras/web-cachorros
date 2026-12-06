@@ -10,8 +10,8 @@ import { matchFormOptions } from '@/features/matches/admin-options'
 import { getMatchAdmin } from '@/features/matches/admin-queries'
 import { MatchForm, MatchStatusForm } from '@/features/matches/components/admin-forms'
 import { toSantiagoWallTime } from '@/features/matches/lib/schedule'
-import { matchAficheCard, matchShareCards } from '@/features/share/admin-queries'
-import { AficheSection } from '@/features/share/components/afiche-section'
+import { matchAficheCard, matchFotoCard, matchShareCards } from '@/features/share/admin-queries'
+import { PosterSection } from '@/features/share/components/poster-section'
 import { ShareCards } from '@/features/share/components/share-cards'
 import { matchFacebookState } from '@/features/social-publishing/admin-queries'
 import { PublicationRow } from '@/features/social-publishing/components/publication-row'
@@ -25,12 +25,13 @@ export const metadata: Metadata = { title: 'Editar partido' }
 export default async function EditMatchPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePanelUser('matches:write')
   const { id } = await params
-  const [match, options, cards, facebook, afiche] = await Promise.all([
+  const [match, options, cards, facebook, afiche, foto] = await Promise.all([
     isUuid(id) ? getMatchAdmin(id) : null,
     matchFormOptions(),
     isUuid(id) ? matchShareCards(id) : [],
     isUuid(id) ? matchFacebookState(id) : null,
     isUuid(id) ? matchAficheCard(id) : null,
+    isUuid(id) ? matchFotoCard(id) : null,
   ])
   if (!match) notFound()
   const { date, time } = toSantiagoWallTime(match.kickoffAt)
@@ -61,8 +62,14 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
                 </Link>
               )}
               <Link
-                href={`/admin/partidos/${match.id}/resultado`}
+                href={`/admin/partidos/${match.id}/resultado-rapido`}
                 className={buttonVariants({ variant: 'dark', size: 'lg' })}
+              >
+                Resultado rápido
+              </Link>
+              <Link
+                href={`/admin/partidos/${match.id}/resultado`}
+                className={buttonVariants({ variant: 'outline', size: 'lg' })}
               >
                 {finished ? 'Corregir resultado' : 'Cargar resultado'}
               </Link>
@@ -71,7 +78,20 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
         }
       />
 
-      {afiche && <AficheSection afiche={afiche} />}
+      {foto && (
+        <PosterSection
+          card={foto}
+          heading="Tarjeta resultado final"
+          description="Marcador, penales, serie, fase, cancha, foto y auspiciadores salen del partido. Sin foto (o con una marcada con menores), sale la versión sin foto."
+        />
+      )}
+      {afiche && (
+        <PosterSection
+          card={afiche}
+          heading="Afiche próximo partido"
+          description="Fase, serie, rival, día, hora, cancha y auspiciadores salen del partido: si cambias algo, el afiche se actualiza solo."
+        />
+      )}
 
       {cards.length > 0 && (
         <section aria-labelledby="tarjetas" className="mb-10 grid gap-3">

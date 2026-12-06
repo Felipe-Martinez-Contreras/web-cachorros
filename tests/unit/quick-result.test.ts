@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CARD_PHOTO_ZOOM,
+  clampCardZoom,
+  penaltiesApply,
+  penaltiesLine,
+  quickResolution,
+  quickResultIssues,
+} from '@/features/matches/lib/quick-result'
+import { quickResultSchema } from '@/features/matches/schemas'
+
+const score = (
+  homeScore: number,
+  awayScore: number,
+  homePenalties: number | null = null,
+  awayPenalties: number | null = null,
+) => ({
+  homeScore,
+  awayScore,
+  homePenalties,
+  awayPenalties,
+})
+
+describe('reglas de los penales', () => {
+  it('solo se ofrecen con el marcador empatado', () => {
+    expect(penaltiesApply(1, 1)).toBe(true)
+    expect(penaltiesApply(0, 0)).toBe(true)
+    expect(penaltiesApply(2, 1)).toBe(false)
+    expect(penaltiesApply(null, 1)).toBe(false)
+  })
+
+  it('un empate sin penales es válido (fase regular)', () => {
+    expect(quickResultIssues(score(1, 1))).toEqual([])
+    expect(quickResolution(score(1, 1))).toBe('normal')
+  })
+
+  it('rechaza penales sin empate', () => {
+    expect(quickResultIssues(score(2, 1, 4, 3))).toEqual([
+      { path: 'homePenalties', message: 'Los penales solo se cargan si el partido terminó empatado.' },
+    ])
+    expect(quickResultIssues(score(2, 1, null, 3))[0]?.path).toBe('awayPenalties')
+  })
+
+  it('exige los penales de los dos y que no terminen empatados', () => {
+    expect(quickResultIssues(score(1, 1, 4, null))[0]?.path).toBe('awayPenalties')
+    expect(quickResultIssues(score(1, 1, null, 3))[0]?.path).toBe('homePenalties')
+    expect(quickResultIssues(score(1, 1, 4, 4))[0]?.message).toMatch(/no puede terminar empatada/)
+  })
+
+  it('con penales la definición es «penales» y la línea dice el marcador local – visita', () => {
+    expect(quickResultIssues(score(1, 1, 4, 3))).toEqual([])
+    expect(quickResolution(score(1, 1, 4, 3))).toBe('penales')
+    expect(penaltiesLine(score(1, 1, 4, 3))).toBe('PENALES 4 – 3')
+    expect(penaltiesLine(score(1, 1))).toBeNull()
+  })
+})
+
+describe('zoom de la foto de la tarjeta', () => {
+  it('va de 1,0 a 1,6 con 1,2 por defecto', () => {
+    expect(CARD_PHOTO_ZOOM).toMatchObject({ min: 1, max: 1.6, default: 1.2 })
+    expect(clampCardZoom(0.5)).toBe(1)
+    expect(clampCardZoom(2)).toBe(1.6)
+    expect(clampCardZoom(1.35)).toBe(1.35)
+    expect(clampCardZoom(Number.NaN)).toBe(1.2)
+  })
+})
+
+describe('esquema del resultado rápido', () => {
+  const base = {
+    homeScore: '1',
+    awayScore: '1',
+    homePenalties: '',
+    awayPenalties: '',
+    photoMediaId: '',
+    credit: '',
+  }
+
+  it('acepta el marcador solo, con el encuadre por defecto', () => {
+    const parsed = quickResultSchema.safeParse(base)
+    expect(parsed.success).toBe(true)
+    expect(parsed.data).toMatchObject({ homeScore: 1, awayScore: 1, homePenalties: null, focalZoom: 1.2 })
+  })
+
+  it('marca el campo de los penales que no cuadran', () => {
+    const parsed = quickResultSchema.safeParse({
+      ...base,
+      homeScore: '2',
+      homePenalties: '4',
+      awayPenalties: '3',
+    })
+    expect(parsed.success).toBe(false)
+    expect(parsed.error?.issues[0]?.path).toEqual(['homePenalties'])
+  })
+
+  it('rechaza un zoom fuera de 1,0 a 1,6', () => {
+    expect(quickResultSchema.safeParse({ ...base, focalZoom: 1.7 }).success).toBe(false)
+    expect(quickResultSchema.safeParse({ ...base, focalZoom: 1.6 }).success).toBe(true)
+  })
+})
