@@ -87,7 +87,6 @@ test('los módulos fuera del menú siguen por su dirección', async ({ page }) =
   await enter(page)
   for (const [path, heading] of [
     ['/admin/tienda', 'Tienda'],
-    ['/admin/facebook', 'Facebook'],
     ['/admin/eventos', 'Eventos'],
     ['/admin/sistema-de-diseno', 'Sistema de diseño'],
     ['/admin/cuenta', 'Mi cuenta'],
@@ -95,6 +94,10 @@ test('los módulos fuera del menú siguen por su dirección', async ({ page }) =
     const response = await page.goto(path)
     expect(response?.status(), path).toBe(200)
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
+  }
+  // Facebook está apagado (src/config/panel.ts): sus pantallas no existen.
+  for (const path of ['/admin/facebook', '/admin/facebook/ajustes', '/admin/configuracion/facebook']) {
+    expect((await page.goto(path))?.status(), path).toBe(404)
   }
 })
 

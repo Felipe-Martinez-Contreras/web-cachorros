@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { ActionButton } from '@/components/admin/action-button'
 import { PageHeader } from '@/components/admin/resource-list'
 import { Alert } from '@/components/ui/feedback'
+import { isPanelFeatureOn } from '@/config/panel'
 import { guardarFacebook, probarConexionFacebook } from '@/features/social-publishing/actions'
 import { facebookSettingsState } from '@/features/social-publishing/admin-queries'
 import { FacebookTabs } from '@/features/social-publishing/components/facebook-notices'
@@ -12,6 +14,8 @@ export const metadata: Metadata = { title: 'Facebook: ajustes' }
 
 export default async function FacebookSettingsPage() {
   await requirePanelUser('settings:write')
+  // Apagado: el club publica desde Meta Business Suite (src/config/panel.ts).
+  if (!isPanelFeatureOn('facebook')) notFound()
   const state = await facebookSettingsState()
   const { settings } = state
 

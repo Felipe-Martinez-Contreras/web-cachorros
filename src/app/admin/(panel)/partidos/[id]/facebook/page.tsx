@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/admin/resource-list'
 import { Alert } from '@/components/ui/feedback'
+import { isPanelFeatureOn } from '@/config/panel'
 import { getMatchAdmin } from '@/features/matches/admin-queries'
 import { CardPreview } from '@/features/share/components/card-preview'
 import { elegirFotosPublicacion, publicarOProgramarPartido } from '@/features/social-publishing/actions'
@@ -23,6 +24,8 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ fotos?: 
 
 export default async function PublishMatchPage({ params, searchParams }: Props) {
   await requirePanelUser('social:write')
+  // Apagado: el club publica desde Meta Business Suite (src/config/panel.ts).
+  if (!isPanelFeatureOn('facebook')) notFound()
   const { id } = await params
   if (!isUuid(id)) notFound()
   const [match, state] = await Promise.all([getMatchAdmin(id), matchFacebookState(id)])

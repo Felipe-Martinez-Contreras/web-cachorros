@@ -1,4 +1,5 @@
 import { revalidateTag } from 'next/cache'
+import { isPanelFeatureOn } from '@/config/panel'
 import { retryPendingNotifications } from '@/features/inbox/notify'
 import { publishDueNews } from '@/features/news/publish-due'
 import { runSocialPublishing } from '@/features/social-publishing/tick'
@@ -9,7 +10,8 @@ import { logger } from '@/lib/logger'
 /**
  * Tarea `tick` (especificación 12.8): cada 5 minutos el contenedor `ops` llama a esta ruta con
  * `Authorization: Bearer $CRON_SECRET`. Publica las noticias programadas que llegaron a su hora, reintenta
- * los avisos por correo de los formularios que fallaron y publica en Facebook lo que corresponda (ADR 0009).
+ * los avisos por correo de los formularios que fallaron y, si está encendido, publica en Facebook lo que
+ * corresponda (ADR 0009; hoy apagado en `src/config/panel.ts`).
  */
 export async function GET(request: Request) {
   const rejection = cronRejection(request)
@@ -25,11 +27,13 @@ export async function GET(request: Request) {
     if (notifications.sent + notifications.failed > 0) {
       logger.info(notifications, 'tick: avisos de formularios reintentados')
     }
-    // Facebook va aparte: si falla, no tumba lo demás de la tarea.
-    const social = await runSocialPublishing().catch((error: unknown) => {
-      logger.error({ err: error }, 'tick: falló la publicación en redes')
-      return null
-    })
+    // Facebook va aparte: si falla, no tumba lo demás de la tarea. Apagado (src/config/panel.ts), no corre.
+    const social = isPanelFeatureOn('facebook')
+      ? await runSocialPublishing().catch((error: unknown) => {
+          logger.error({ err: error }, 'tick: falló la publicación en redes')
+          return null
+        })
+      : null
     if (social && social.queued + social.published + social.failed > 0) {
       logger.info(social, 'tick: publicaciones en redes')
     }
