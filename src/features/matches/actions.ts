@@ -55,6 +55,13 @@ function matchTags(match: { id: string; competitionId: string; seriesId: string 
   ]
 }
 
+/**
+ * `matches.id` con su tabla, para los `exists (…)` correlacionados: en un `select` de una sola tabla Drizzle
+ * escribe la columna sin la tabla y, dentro del `exists`, `"id"` apuntaría a la fila de la subconsulta (el
+ * chequeo daba siempre falso).
+ */
+const MATCH_ROW_ID = sql.raw('"matches"."id"')
+
 type MatchData = z.output<typeof matchSchema>
 
 /** Completa lo que la app deriva del formulario: temporada, lado del club, rótulo de la fecha y slug. */
@@ -142,8 +149,8 @@ export async function actualizarPartido(id: string, input: unknown): Result {
           seriesId: matches.seriesId,
           homeTeamId: matches.homeTeamId,
           awayTeamId: matches.awayTeamId,
-          hasEvents: sql<boolean>`exists (select 1 from ${matchEvents} where ${matchEvents.matchId} = ${matches.id})`,
-          hasLineup: sql<boolean>`exists (select 1 from ${matchLineups} where ${matchLineups.matchId} = ${matches.id})`,
+          hasEvents: sql<boolean>`exists (select 1 from ${matchEvents} where ${matchEvents.matchId} = ${MATCH_ROW_ID})`,
+          hasLineup: sql<boolean>`exists (select 1 from ${matchLineups} where ${matchLineups.matchId} = ${MATCH_ROW_ID})`,
         })
         .from(matches)
         .where(eq(matches.id, matchId))
@@ -279,6 +286,11 @@ export async function eliminarPartido(id: string): Result {
     schema: nothing,
     input: null,
     tags: [],
+    constraints: {
+      news_match_id_matches_id_fk: {
+        message: 'Este partido tiene una crónica o noticia enlazada. Elimínala o quítale el partido antes.',
+      },
+    },
     write: async (tx) => {
       const matchId = assertId(id, NOT_FOUND)
       const [current] = await tx
@@ -287,7 +299,7 @@ export async function eliminarPartido(id: string): Result {
           status: matches.status,
           competitionId: matches.competitionId,
           seriesId: matches.seriesId,
-          hasEvents: sql<boolean>`exists (select 1 from ${matchEvents} where ${matchEvents.matchId} = ${matches.id})`,
+          hasEvents: sql<boolean>`exists (select 1 from ${matchEvents} where ${matchEvents.matchId} = ${MATCH_ROW_ID})`,
         })
         .from(matches)
         .where(eq(matches.id, matchId))
@@ -298,11 +310,84 @@ export async function eliminarPartido(id: string): Result {
           'Este partido ya tiene resultado cargado y no se elimina: sus goles cuentan en las estadísticas. Si no se jugó, cámbialo a cancelado.',
         )
       }
+      // El álbum del partido (y su foto de la tarjeta) no se borra: queda sin partido y sin publicar.
+      const orphaned = await tx
+        .update(albums)
+        .set({ matchId: null, isPublished: false, updatedAt: new Date() })
+        .where(eq(albums.matchId, matchId))
+        .returning({ id: albums.id })
       await tx.delete(matches).where(eq(matches.id, matchId))
       return {
         id: matchId,
         summary: `Eliminó el partido ${current.slug}`,
-        tags: matchTags({ id: matchId, ...current }),
+        meta: { albums: orphaned.length },
+        tags: [...matchTags({ id: matchId, ...current }), ...(orphaned.length > 0 ? [tags.gallery()] : [])],
+      }
+    },
+  })
+}
+
+/**
+ * «Anular resultado»: para un partido finalizado sin goles registrados (por ejemplo, uno de prueba cargado
+ * con «Resultado rápido»). Borra marcador, penales y forma de definición y lo deja «programado»; con eso se
+ * puede corregir o eliminar. La foto de la tarjeta y el álbum del partido se conservan. Con eventos no se
+ * anula: sus goles cuentan en las estadísticas (se corrigen desde la carga del resultado).
+ */
+export async function anularResultado(id: string): Result {
+  return mutate({
+    action: 'match.result.annul',
+    permission: 'matches:write',
+    entityType: 'match',
+    schema: nothing,
+    input: null,
+    tags: [],
+    write: async (tx) => {
+      const matchId = assertId(id, NOT_FOUND)
+      const [current] = await tx
+        .select({
+          status: matches.status,
+          homeScore: matches.homeScore,
+          awayScore: matches.awayScore,
+          homePenalties: matches.homePenalties,
+          awayPenalties: matches.awayPenalties,
+          resolution: matches.resolution,
+          competitionId: matches.competitionId,
+          seriesId: matches.seriesId,
+          hasEvents: sql<boolean>`exists (select 1 from ${matchEvents} where ${matchEvents.matchId} = ${MATCH_ROW_ID})`,
+        })
+        .from(matches)
+        .where(eq(matches.id, matchId))
+        .for('update')
+      if (!current) throw new Rejection(NOT_FOUND)
+      if (current.status !== 'finalizado')
+        throw new Rejection('Este partido no tiene un resultado que anular.')
+      if (current.hasEvents) {
+        throw new Rejection(
+          'Este partido tiene goles o tarjetas registrados y su resultado no se anula: cuentan en las estadísticas. Corrígelos desde «Cargar resultado».',
+        )
+      }
+      await tx
+        .update(matches)
+        .set({
+          status: 'programado',
+          period: 'previa',
+          periodStartedAt: null,
+          homeScore: 0,
+          awayScore: 0,
+          homePenalties: null,
+          awayPenalties: null,
+          resolution: 'normal',
+          scoreLocked: false,
+          finishedAt: null,
+          shareVersion: sql`${matches.shareVersion} + 1`,
+        })
+        .where(eq(matches.id, matchId))
+      const { hasEvents: _, competitionId, seriesId, ...before } = current
+      return {
+        id: matchId,
+        summary: `Anuló el resultado ${current.homeScore}–${current.awayScore}`,
+        meta: { before },
+        tags: matchTags({ id: matchId, competitionId, seriesId }),
       }
     },
   })
@@ -464,7 +549,7 @@ export async function copiarNominaAnterior(id: string): Result {
             eq(matches.seriesId, match.seriesId),
             ne(matches.clubSide, 'ninguno'),
             lt(matches.kickoffAt, current?.kickoffAt ?? new Date()),
-            sql`exists (select 1 from ${matchLineups} where ${matchLineups.matchId} = ${matches.id})`,
+            sql`exists (select 1 from ${matchLineups} where ${matchLineups.matchId} = ${MATCH_ROW_ID})`,
           ),
         )
         .orderBy(desc(matches.kickoffAt))

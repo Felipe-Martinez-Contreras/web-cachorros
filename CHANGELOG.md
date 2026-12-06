@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### Anular un resultado sin goles registrados
+
+- La ficha de un partido finalizado sin eventos ofrece «Anular resultado» (con confirmación): borra el marcador,
+  los penales y la forma de definición, lo deja «Programado» y queda en la actividad. La foto de la tarjeta y el
+  álbum se conservan. Con goles o tarjetas registrados el botón no aparece.
+- «Eliminar partido» ya no falla si el partido tiene álbum o foto de tarjeta: el álbum queda sin partido y sin
+  publicar (no se borra). Con una crónica enlazada, avisa con un mensaje claro.
+- Corrige los chequeos de «tiene eventos» y «tiene nómina» al editar o eliminar un partido: daban siempre falso
+  (`matches.id` sin su tabla dentro de un `exists`).
+
 ### P6 «Resultado final» solo para historias, y fase como lista
 
 - La P6 se publica solo en historias (9:16): la ficha del partido y «Resultado rápido» ofrecen solo esa
