@@ -145,6 +145,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
             redirectTo="/admin/partidos"
             buttonLabel="Eliminar partido"
             successMessage="Partido eliminado."
+            className="mt-0"
           />
         </Fold>
       </div>
