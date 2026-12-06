@@ -543,6 +543,18 @@ async function main() {
       formats: aficheFormats,
       data: foto(penaltiesMatch, people[0] ?? null, await sponsorsOf(4)),
     },
+    // Fotos horizontales de partido (pasto y jugadores de cuerpo entero): lo que más se ve detrás del marcador
+    // si el fundido no alcanza a negro.
+    {
+      name: 'foto-cuartos-segunda-penales-partido-2',
+      formats: aficheFormats,
+      data: foto(penaltiesMatch, people[1] ?? null, await sponsorsOf(4)),
+    },
+    {
+      name: 'foto-cuartos-segunda-penales-partido-3',
+      formats: aficheFormats,
+      data: foto(penaltiesMatch, people[2] ?? null, await sponsorsOf(4)),
+    },
     {
       name: 'foto-cuartos-segunda-penales-sin-foto',
       formats: aficheFormats,

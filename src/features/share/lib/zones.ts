@@ -62,27 +62,28 @@ export const AFICHE_BACKGROUND_REGIONS: Record<ZoneFormat, { paperEnd: number; b
 
 /**
  * P6 «Resultado final» (foto completa): lienzo negro, todo el texto claro. La foto ocupa su zona y los
- * fundidos se queman en ella (`images.ts`); el título lleva un degradado oscuro arriba.
+ * fundidos se queman en ella (`images.ts`); el título lleva un degradado oscuro arriba. La foto termina
+ * (ya en negro total) antes de los escudos: el marcador va siempre sobre negro liso.
  */
 export const FOTO_ZONES = {
   vertical: {
-    foto: [0, 6, 100, 80],
+    foto: [0, 6, 100, 57],
     titulo: [6, 5, 88, 12],
     serie: [6, 18, 40, 3.5],
     fase: [48, 18, 46, 3.5],
-    escudos: [6, 70, 88, 9],
-    datos: [6, 80, 88, 4.5],
+    escudos: [6, 64, 88, 15],
+    datos: [6, 80.5, 88, 4.5],
     auspiciadores: [6, 88, 88, 8],
   },
   historia: {
-    foto: [0, 17, 100, 66],
+    foto: [0, 8, 100, 51],
     titulo: [6, 13.5, 88, 8],
     serie: [6, 22, 40, 2.8],
     fase: [48, 22, 46, 2.8],
     // Hasta el 87 % del área segura, como el afiche.
-    escudos: [6, 66, 88, 10],
-    datos: [6, 77, 88, 4.2],
-    auspiciadores: [6, 82.5, 88, 4.5],
+    escudos: [6, 60, 88, 13],
+    datos: [6, 75, 88, 4.2],
+    auspiciadores: [6, 81.5, 88, 5],
   },
 } as const satisfies Record<ZoneFormat, Record<string, Zone>>
 
@@ -96,16 +97,17 @@ export const FOTO_NO_PHOTO_CRESTS: Record<ZoneFormat, Zone> = {
 
 /**
  * Cómo se funde la foto con el negro (en fracciones de su alto): entra desde arriba hasta `fadeIn` y sale
- * desde `fadeOutFrom` hasta el pie. `titleShade`: hasta dónde llega el degradado oscuro del título (en % del
+ * desde `fadeOutFrom` hasta el pie, donde llega a negro total; la salida es una curva (`fadeOutPower`) que
+ * oscurece rápido al principio, así lo que queda cerca de los escudos ya casi no se ve. `titleShade`: hasta dónde llega el degradado oscuro del título (en % del
  * lienzo). `faceY`: a qué altura del lienzo va el punto focal. En la historia, fundido de 15 % y degradado de
  * 25 % (pregunta 12 del plan): así la cara no queda oscurecida.
  */
 export const FOTO_BLEND: Record<
   ZoneFormat,
-  { fadeIn: number; fadeOutFrom: number; titleShade: number; faceY: number }
+  { fadeIn: number; fadeOutFrom: number; fadeOutPower: number; titleShade: number; faceY: number }
 > = {
-  vertical: { fadeIn: 0.3, fadeOutFrom: 0.55, titleShade: 30, faceY: 0.32 },
-  historia: { fadeIn: 0.15, fadeOutFrom: 0.55, titleShade: 25, faceY: 0.28 },
+  vertical: { fadeIn: 0.3, fadeOutFrom: 0.5, fadeOutPower: 2, titleShade: 30, faceY: 0.32 },
+  historia: { fadeIn: 0.15, fadeOutFrom: 0.5, fadeOutPower: 2, titleShade: 25, faceY: 0.28 },
 }
 
 /** El punto focal dentro de la foto (fracción de su alto), desde la altura pedida en el lienzo. */

@@ -54,12 +54,13 @@ export function fotoPhotoCrop(
 
 /**
  * Cuánto de la foto se ve a la altura `y` (fracción de su alto): sube de 0 a 1 hasta `fadeIn`, se mantiene y
- * baja a 0 desde `fadeOutFrom` hasta el pie. Sobre el lienzo negro, multiplicar por esto es fundir a negro.
+ * baja a 0 desde `fadeOutFrom` hasta el pie (en curva: rápido al principio). Sobre el lienzo negro, multiplicar
+ * por esto es fundir a negro.
  */
 export function fotoFade(y: number, format: ZoneFormat): number {
-  const { fadeIn, fadeOutFrom } = FOTO_BLEND[format]
+  const { fadeIn, fadeOutFrom, fadeOutPower } = FOTO_BLEND[format]
   const top = fadeIn > 0 ? Math.min(1, Math.max(0, y / fadeIn)) : 1
-  const bottom = y <= fadeOutFrom ? 1 : Math.max(0, (1 - y) / (1 - fadeOutFrom))
+  const bottom = y <= fadeOutFrom ? 1 : Math.max(0, (1 - y) / (1 - fadeOutFrom)) ** fadeOutPower
   return Math.min(top, bottom)
 }
 

@@ -178,8 +178,8 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   jornada: 'j3',
   // a1: primera versión del afiche P4 (fondos v1).
   afiche: 'a2',
-  // f1: primera versión de la P6 «Resultado final» (foto completa).
-  foto: 'f1',
+  // f2: la foto de la P6 llega a negro antes de los escudos, que crecen.
+  foto: 'f2',
 }
 
 /**

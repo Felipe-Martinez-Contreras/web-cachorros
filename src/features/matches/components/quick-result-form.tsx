@@ -10,7 +10,7 @@ import { Alert } from '@/components/ui/feedback'
 import { Field } from '@/components/ui/field'
 import { prepareImage, UnreadableImageError } from '@/features/media/components/prepare-image'
 import type { MediaThumbDTO } from '@/features/media/dto'
-import { fotoFade, fotoPhotoCrop } from '@/features/share/lib/foto'
+import { fotoFade, fotoPhotoBox, fotoPhotoCrop } from '@/features/share/lib/foto'
 import type { ActionResult } from '@/lib/action-result'
 import type { QuickResultPhoto } from '../admin-queries'
 import { CARD_PHOTO_ZOOM, clampCardZoom, penaltiesApply } from '../lib/quick-result'
@@ -41,6 +41,9 @@ type Props = {
 
 type Errors = Partial<Record<string, string>>
 type UploadResponse = { ok: true; data: MediaThumbDTO } | { ok: false; message: string }
+
+/** La zona de la foto en la tarjeta 4:5: la vista previa del recorte tiene su misma proporción. */
+const PREVIEW_BOX = fotoPhotoBox('vertical')
 
 const toNumber = (value: string) => (value.trim() === '' ? null : Number(value))
 
@@ -173,7 +176,7 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
         'vertical',
       )
     : null
-  const fadeStops = [0, 0.15, 0.3, 0.55, 0.75, 1]
+  const fadeStops = Array.from({ length: 21 }, (_, index) => index / 20)
     .map((y) => `rgba(11, 11, 12, ${(1 - fotoFade(y, 'vertical')).toFixed(2)}) ${y * 100}%`)
     .join(', ')
 
@@ -284,7 +287,10 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
                 </button>
                 {crop && (
                   <figure className="grid gap-1" aria-hidden="true">
-                    <div className="relative aspect-square w-full overflow-hidden rounded-md bg-ink">
+                    <div
+                      className="relative w-full overflow-hidden rounded-md bg-ink"
+                      style={{ aspectRatio: `${PREVIEW_BOX.width} / ${PREVIEW_BOX.height}` }}
+                    >
                       {/* biome-ignore lint/performance/noImgElement: vista previa local del recorte. */}
                       <img
                         src={current.src}

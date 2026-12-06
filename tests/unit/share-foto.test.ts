@@ -76,6 +76,21 @@ describe('zonas de la P6', () => {
     })
   }
 
+  for (const format of ['vertical', 'historia'] as const) {
+    it(`${format}: la foto llega a negro total antes de los escudos (el marcador va sobre negro liso)`, () => {
+      const [, photoTop, , photoHeight] = FOTO_ZONES[format].foto
+      const [, crestsTop] = FOTO_ZONES[format].escudos
+      expect(photoTop + photoHeight).toBeLessThanOrEqual(crestsTop)
+      expect(fotoFade(1, format)).toBe(0)
+      // El último 10 % de la foto, ya casi negro.
+      expect(fotoFade(0.9, format)).toBeLessThanOrEqual(0.05)
+    })
+
+    it(`${format}: con foto, escudos y marcador grandes (cerca de la versión sin foto)`, () => {
+      expect(FOTO_ZONES[format].escudos[3]).toBeGreaterThanOrEqual(FOTO_NO_PHOTO_CRESTS[format][3] * 0.65)
+    })
+  }
+
   it('historia: los textos dentro del área segura', () => {
     for (const [name, [, y, , height]] of textZones('historia')) {
       expect(y, name).toBeGreaterThanOrEqual(STORY_SAFE_AREA.top)

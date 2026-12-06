@@ -29,12 +29,15 @@ export function Lines({
   color,
   lineHeight = 1,
   letterSpacing = 0,
+  shadow,
 }: {
   fit: Fit
   font: string
   color: string
   lineHeight?: number
   letterSpacing?: number
+  /** Sombra para un texto sobre una foto (`text-shadow` de CSS). */
+  shadow?: string
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -50,6 +53,7 @@ export function Lines({
             letterSpacing: `${letterSpacing}em`,
             color,
             whiteSpace: 'nowrap',
+            ...(shadow ? { textShadow: shadow } : {}),
           }}
         >
           {line}

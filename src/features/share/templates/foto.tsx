@@ -13,6 +13,9 @@ import { absolute, Crest, DATA_FONT, Lines, SponsorStrip, TextLines, TITLE_FONT 
 // escudos con el marcador al centro y «PENALES 4 – 3» debajo si hubo. Sin foto (o con una marcada «contiene
 // menores»), los escudos y el marcador van grandes al centro.
 
+/** Sombra de los textos que van sobre la foto. */
+const PHOTO_TEXT_SHADOW = '0 2px 14px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7)'
+
 export function FotoCard({
   data,
   format,
@@ -103,7 +106,14 @@ export function FotoCard({
             justifyContent: 'flex-end',
           }}
         >
-          <Lines fit={fits.round} font={DATA_FONT} color={BRAND.paper} letterSpacing={SERIES_TRACKING} />
+          <Lines
+            fit={fits.round}
+            font={DATA_FONT}
+            color={BRAND.paper}
+            letterSpacing={SERIES_TRACKING}
+            // Queda donde termina el degradado del título: sobre una foto clara se leería mal.
+            shadow={data.photo ? PHOTO_TEXT_SHADOW : undefined}
+          />
         </div>
       )}
 

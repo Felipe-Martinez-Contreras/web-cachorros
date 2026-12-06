@@ -13,7 +13,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   La foto queda con su encuadre y crédito en el álbum del partido (si no tiene, se crea uno en borrador).
 - Plantilla nueva `foto` (`/api/share/foto/<partido>/<formato>`), en 4:5 y 9:16 y en JPEG: foto en blanco y
   negro con fundidos (en 9:16, 15 % de entrada y 25 % de degradado del título), marcador entre los escudos y
-  «PENALES 4 – 3» debajo si hubo. Sin foto, o con una marcada «contiene menores», sale la variante sin foto.
+  «PENALES 4 – 3» debajo si hubo. La foto termina en negro total antes de los escudos (el marcador va siempre
+  sobre negro liso) y, con foto, escudos y marcador van grandes, cerca de la versión sin foto. Sin foto, o con una marcada «contiene menores», sale la variante sin foto.
   En la ficha del partido terminado: vista previa, descargas y el texto sugerido con «Foto: [crédito]».
 - Migración `0011` (solo aditiva): `matches.card_photo_media_id`, nullable, con `ON DELETE SET NULL`.
 
