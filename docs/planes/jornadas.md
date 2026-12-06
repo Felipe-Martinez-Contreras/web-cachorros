@@ -1,6 +1,8 @@
 # Plan: rediseño de Jornadas (programación, resultado y tarjetas)
 
-Estado: **borrador para aprobación**. No se implementa nada hasta que se apruebe. Fecha: diciembre de 2026.
+Estado: **borrador aprobado en general; se ejecuta completo después de la temporada 2026.** Las respuestas a las
+preguntas abiertas están en §10 y la vía rápida para la liguilla (dos PR chicos, sin migraciones grandes), en §11.
+Fecha: diciembre de 2026.
 
 Alcance: cómo se programan los partidos, cómo se carga el resultado y cómo se generan las tarjetas para redes.
 **Fuera de alcance:** la integración con Facebook/Instagram (`src/features/social-publishing/`, ADR 0009) y las
@@ -91,6 +93,8 @@ competition_stages
   competition_id      → competitions (restrict)
   name                text        «Primera rueda», «Segunda rueda», «Liguilla», «Final campeón general», «Copa»
   format              stage_format  'liga' | 'eliminacion'
+  legs                smallint    1 | 2 (solo eliminación): partido único o llave de ida y vuelta
+  tie_rule            stage_tie_rule  'penales_en_vuelta' (default) | 'gol_de_visita_y_penales' | 'mejor_campana'
   jornada_mode        stage_jornada_mode  'todas_las_series' | 'por_serie'
   counts_for_general  boolean     suma a la tabla general (suma de todas las series)
   planned_rounds      smallint    nullable: 11 en 2026 (solo informativo y para sugerir la fecha)
@@ -100,7 +104,10 @@ competition_stages
 
 - `format = 'liga'`: todos contra todos por fechas; sus partidos **suman a la tabla** de la serie (y a la
   general si `counts_for_general`). Un empate es empate.
-- `format = 'eliminacion'`: partido único; **no suma a ninguna tabla**; un empate exige penales.
+- `format = 'eliminacion'`: **no suma a ninguna tabla**. Con `legs = 1`, partido único y un empate exige
+  penales. Con `legs = 2` (copas regionales), la **llave** es de ida y vuelta: se decide por el **marcador
+  global** y, si el global queda igualado, por `tie_rule` (por defecto, penales al final de la vuelta). La ida
+  puede terminar empatada sin penales.
 - `jornada_mode` decide cómo se agrupa: `todas_las_series` (fase regular: un día, un rival, varias series) o
   `por_serie` (liguilla, finales y copas: cada partido es su propia jornada).
 
@@ -126,7 +133,8 @@ por el `sort_order` global de las series, que sigue rigiendo el menú del sitio)
 | | Segunda rueda (11 fechas) | liga | todas las series | sí | Tercera, Segunda, Senior 35, Honor (Juvenil*) |
 | | Final campeón general | eliminacion | (pregunta 3) | no | (pregunta 3) |
 | | Liguilla | eliminacion | por serie | no | las cinco |
-| Copa de Campeones 2026 | Copa | (según el año) | por serie | no | Senior 50 (u Honor, o Senior 35) |
+| Copa de Campeones 2026 | Copa | eliminacion, ida y vuelta (`legs = 2`) | por serie | no | Senior 50 (u Honor, o Senior 35) |
+| Copa Senior 50 (ya cargada) | Copa | según sus partidos (informe en seco) | por serie | no | Senior 50 — se conserva |
 
 \* En qué rueda juega la Juvenil y si suma a la general son preguntas abiertas (§9, preguntas 2 y 3).
 
@@ -140,6 +148,8 @@ matches
   + round         match_round  'fecha' | 'octavos_de_final' | 'cuartos_de_final' | 'semifinal' | 'final'
   ~ round_number  (existe) solo con round = 'fecha': Fecha 5
   + matchday_id   → matchdays (restrict)            nullable en el expand
+  + leg           match_leg   'unico' | 'ida' | 'vuelta'   default 'unico'
+  + tie_first_leg_id → matches (restrict) nullable: la vuelta apunta a su ida (forma la llave)
   - round_label   se conserva en el expand; se borra en el contract
 ```
 
@@ -149,6 +159,12 @@ matches
 - Restricción: `round = 'fecha'` ⇔ `round_number IS NOT NULL`. Una fase `liga` solo admite `fecha`; una
   `eliminacion`, las rondas de eliminación (se valida en la acción, porque el formato está en otra tabla).
 - El enum `match_round` es genérico de fútbol (no de ANFA 2026): si otro año hay octavos, ya está.
+- **Llaves de dos partidos:** en una fase con `legs = 2`, cada ronda tiene una ida (`leg = 'ida'`) y una vuelta
+  (`leg = 'vuelta'`, `tie_first_leg_id` = la ida; mismo rival y misma ronda, condición invertida). El marcador
+  global es una función pura `tieAggregate(ida, vuelta)` (con prueba unitaria) y la etiqueta suma la vuelta:
+  «Cuartos de final · Ida», «Cuartos de final · Vuelta». Los penales de la llave se guardan en la vuelta
+  (`home/away_penalties`) y solo se aceptan si el global queda igualado. Restricción: `leg = 'vuelta'` ⇔
+  `tie_first_leg_id IS NOT NULL`.
 
 ### 1.5 La jornada como entidad (`matchdays`) — nueva
 
@@ -184,7 +200,9 @@ matchdays
   (agregada `NOT VALID` y validada después de revisar los datos):
   `(home_penalties IS NULL) = (away_penalties IS NULL)` y, si hay penales, `home_score = away_score` y
   `home_penalties <> away_penalties`.
-- En una fase `eliminacion`, guardar un empate sin penales se rechaza con un mensaje claro.
+- En una fase `eliminacion` de partido único, guardar un empate sin penales se rechaza con un mensaje claro.
+  En una llave de ida y vuelta, la ida admite empate; la vuelta exige penales solo si el **global** queda
+  igualado (y la restricción de penales compara el global, no el partido: se valida en la acción).
 - `walkover` y `secretaria` siguen disponibles (bajo «Más opciones»).
 - `status`: se usan `programado`, `finalizado`, `postergado`, `suspendido`, `cancelado`. `en_vivo` y `period` /
   `period_started_at` dejan de escribirse (el valor del enum no se borra: PostgreSQL no lo permite sin
@@ -259,13 +277,13 @@ card_template_backgrounds
 | **Copa Senior 50** | Se conserva completa: competencia, partidos, resultados y tablas. Recibe su fase «Copa» con el formato que corresponda a sus partidos (el informe en seco lo muestra antes de aplicar). No se borra ni se renombra nada. |
 | `round_label` | Se interpreta: `Fecha 5` / `F5` / `5ª fecha` → `round = 'fecha'`, `round_number = 5`; «Cuartos», «Semi», «Final» → su ronda. Lo que no se pueda interpretar queda en el informe en seco para decidir a mano (y se copia a `notes` antes del contract). |
 | Jornadas | Se crean `matchdays` agrupando los partidos del club por fase + día de Santiago + rival (la misma regla de `groupJornadas`). Los partidos «entre rivales» (`club_side = 'ninguno'`) no llevan jornada. |
-| `match_events` | **Se conservan** sin cambios, en modo solo lectura (nadie escribe). El detalle público sigue mostrando la cronología de los partidos que la tengan (pregunta 19). La vista `v_player_season_stats` y `player_stat_adjustments` siguen como están. |
-| `match_lineups` | Igual: se conserva en solo lectura y el detalle la muestra si existe. |
+| `match_events` | **Se conservan** sin cambios, en modo solo lectura (nadie escribe). **Se ocultan en todas las páginas** (pregunta 19) y se borran en el contract, con exportación previa a CSV en el respaldo. La vista `v_player_season_stats` y `player_stat_adjustments` siguen como están. |
+| `match_lineups` | Igual: solo lectura, oculta en el sitio; se exporta a CSV y se borra en el contract. |
 | Marcadores | No cambian: el marcador guardado ya es el oficial (derivado o fijado a mano). |
 | `score_locked`, `period`, `period_started_at` | Dejan de usarse; `score_locked` se borra en el contract. `period` queda (lo lee el código de Facebook vía los DTO) y se fija en `terminado` al cargar un resultado. |
 | Partidos `en_vivo` al desplegar | El informe los lista; la acción de resultado los deja en `finalizado` al guardar. |
 | Tablas de posiciones | Reciben el `stage_id` de la fase de su competencia (la única, en los datos actuales). |
-| Consola, nómina, eventos (pantallas) | Se borra el código del panel (§3.7). Las tablas no se borran. Borrarlas sería una decisión aparte, con exportación previa, y no entra en este plan. |
+| Consola, nómina, eventos (pantallas) | Se borra el código del panel (§3.7). Las tablas se borran en el contract (PR 13), después de exportarlas a CSV dentro del respaldo (pregunta 19). |
 
 ---
 
@@ -428,7 +446,10 @@ final), con un botón para programar la ronda siguiente cuando la anterior se ga
 └─────────────────────────────────────────────┘
 ```
 
-- «Eliminado» se calcula: la serie perdió un partido de la fase `eliminacion` (por marcador o por penales).
+- En una copa de ida y vuelta, cada ronda muestra la ida y la vuelta juntas con el **global** («Global 3 – 2»),
+  y la vuelta se programa desde la ida (mismo rival, condición invertida).
+- «Eliminado» se calcula: la serie perdió un partido de la fase `eliminacion` (por marcador o por penales), o
+  perdió la llave por el global (o por la regla de desempate de la llave).
   Con eso el afiche P4 deja de ofrecerse para esa serie.
 - La final del campeón general se programa desde aquí también, en su propia sección (depende de la
   pregunta 3).
@@ -627,15 +648,14 @@ focal se hacen con sharp antes. No hace falta ninguna dependencia nueva.
 | escudos | 6, 70, 88, 12 | 6, 63, 88, 8 |
 | serie | 30, 83, 40, 3.5 | 30, 72, 40, 2.6 |
 | datos (fecha, hora, cancha) | 6, 87.5, 88, 4.5 | 6, 75, 88, 3.2 |
-| auspiciadores | 6, 92.5, 88, 4.5 | 6, 78.5, 88, **3.8 → termina en 82,3 %** |
+| auspiciadores | 6, 92.5, 88, 4.5 | 6, 78.5, 88, **3.5** (termina en 82,0 %) |
 
 Revisado contra los fondos `p4-afiche_*_v1.png`: 1122×1402 (proporción 0,800) y 941×1672 (0,563), ambos
 dentro del 0,1 % del formato. El negro liso empieza en ≈ 64,5 % (4:5) y ≈ 62,2 % (9:16); los rayos naranjos
 empiezan en ≈ 18,4 % y ≈ 26,3 %. El título y la fase caben en el papel sin tocar los rayos (la fase de la
 historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobre el negro.
 
-> ⚠ En la historia P4, los auspiciadores terminan en el 82,3 %: pasan 0,3 puntos el límite del 82 %. Propuesta:
-> alto 3,5 (termina en 82,0 %). Pregunta 11.
+> Decidido (pregunta 11): en la historia P4, los auspiciadores tienen **3,5 de alto** y terminan en el 82,0 %.
 
 **P6 Foto completa** (lienzo negro, todo el texto claro):
 
@@ -651,7 +671,10 @@ historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobr
 
 - **Fase en P6:** en la misma línea que la etiqueta de serie, alineada a la derecha, en Barlow Condensed
   claro («CUARTOS DE FINAL»). Así la línea se lee «[SEGUNDA] ········ CUARTOS DE FINAL», no compite con el
-  título y no necesita una fila más. En la fase regular dice «FECHA 5».
+  título y no necesita una fila más. En la fase regular dice «FECHA 5». En una llave de ida y vuelta dice
+  «CUARTOS · IDA» o «CUARTOS · VUELTA» (en P4 y en P6).
+- **Global en la vuelta (P6):** bajo el marcador, «GLOBAL 3 – 2»; si además hubo penales, una sola línea
+  «GLOBAL 3 – 3 · PENALES 4 – 3» (se achica con `fitText` antes de pasar a dos líneas).
 - **Marcador y penales:** dentro de la zona de escudos; el escudo local a la izquierda, el rival a la derecha,
   y al centro el marcador (70 % del alto de la zona) con «PENALES 4 – 3» debajo (30 %). Sin penales, el
   marcador se centra en toda la altura.
@@ -661,8 +684,8 @@ historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobr
 > ⚠ En la historia P6, el punto focal va a 0,28 del lienzo, que dentro de la foto es 0,18 de su alto: queda
 > **dentro** del fundido de entrada (el 30 % superior de la foto) y además bajo el degradado oscuro del 30 %
 > superior del lienzo. La cara saldría oscurecida (≈ 40 % con una rampa lineal). En 4:5 no pasa (0,325 está
-> justo después del fundido). Propuesta: en 9:16, fundido de entrada del 15 % y degradado del título hasta el
-> 25 %, o subir el punto focal a 0,36. Pregunta 12.
+> justo después del fundido). **Decidido (pregunta 12):** en 9:16, fundido de entrada del 15 % y degradado del
+> título hasta el 25 %.
 
 ### 5.4 Calidad de la foto
 
@@ -827,3 +850,43 @@ para la liguilla.
     ocultan para que todos los partidos se vean iguales?
 20. **Auspiciadores en las tarjetas:** son «todos los activos». Con muchos logos la franja se vuelve ilegible:
     ¿hay un máximo (por ejemplo 8) o un orden de prioridad (`tier`)?
+
+---
+
+## 10. Respuestas (diciembre de 2026)
+
+| # | Respuesta | Efecto en el plan |
+|---|---|---|
+| 1 | Tablas **manuales** por serie y rueda (hoy no hay acceso a los resultados entre rivales; quizás más adelante con la ANFA). La general se calcula como su suma. | §1.7 tal cual: modo `manual` por defecto, `generalStandings()` suma. |
+| 2 | La Juvenil jugó la **segunda rueda** de 2026 y sus puntos **suman** a la general. | §1.3: Juvenil solo en `stage_series` de la segunda rueda (y su liguilla), con `counts_for_general = true`. |
+| 3 | La final del campeón general es una **jornada completa** (Tercera, Segunda, Juvenil, Senior 35 y Honor contra el mismo club). **Pendiente:** cómo se define el ganador. | Fase propia con `jornada_mode = 'todas_las_series'`; la regla del ganador queda como `[DECIDIR]` hasta confirmarla. |
+| 4 | **Pendiente** hasta revisar el reglamento ANFA. Mientras tanto: diferencia de gol y después goles a favor, **configurable**. | Lista ordenada de criterios por competencia (`tiebreakers`, default `['diferencia_gol', 'goles_a_favor']`), con `[VERIFICAR: reglamento ANFA]`. |
+| 5 | Si un club ya clasificó por la primera rueda, su cupo de la segunda pasa **al siguiente de la tabla de la segunda rueda**. Los cruces siguen siendo manuales. | Solo informativo (lista de clasificados); no automatiza cruces. |
+| 6 | Liguilla: **solo el camino del club** en cada serie. | §3.3 tal cual. |
+| 7 | Las copas regionales son de **eliminación directa a ida y vuelta**: llaves de dos partidos (ronda + ida/vuelta) con marcador global y regla de desempate configurable (penales en la vuelta por defecto). La Copa Senior 50 ya cargada se conserva. | §1.1 (`legs`, `tie_rule`), §1.3, §1.4 (`leg`, `tie_first_leg_id`, `tieAggregate()`), §1.6, §3.3 (global por ronda), §5.3 («CUARTOS · IDA» / «CUARTOS · VUELTA» y global en la P6 de la vuelta). |
+| 8 | Fase regular: **una P6 por serie**, con foto opcional en cada una. | §3.4: el selector de foto es por serie (una foto opcional por partido). |
+| 9 | El afiche P4 se usa **hasta el final del campeonato** (liguilla, final general y copas) y **reemplaza a la tarjeta «Jornada»** actual en la descarga del panel. Facebook sigue con sus plantillas. | §5.6: el panel deja de ofrecer la descarga de «Jornada»; su plantilla queda solo para Facebook. |
+| 10 | Los juveniles **pueden salir en la P6, solo con la autorización confirmada**. | §5.7 punto 3 es el comportamiento acordado (`con_autorizacion`), limitado a la P6 y al álbum del partido. |
+| 11 | Auspiciadores en la historia P4: **3,5 de alto**. | §5.3 corregido. |
+| 12 | Historia P6: **fundido de entrada de 15 %** y **degradado de 25 %**. | §5.3 corregido. |
+| 13 | **Zonas en el código.** | §1.8 tal cual (sin editor de zonas). |
+| 14 | Walkover y secretaría **se mantienen**. | «Más opciones» los conserva. |
+| 15 | Las postergaciones son casi siempre de la jornada completa: **«Postergar jornada»** es la acción principal; por serie queda como opción. | §3.2: acción de jornada; la de un partido bajo «Más opciones». |
+| 16 | Crédito: **siempre el mismo fotógrafo**; se rellena con el último usado. Formato «Foto: Nombre». | §3.4 tal cual; el texto sugerido usa «Foto: Nombre». |
+| 17 | Sí: se puede cambiar cómo el DTO de Facebook arma la etiqueta de la ronda. | §8: en el contract, el DTO usa `roundLabel()`; no hace falta columna calculada. |
+| 18 | Los fondos van en `docs/diseno/plantillas/`. | Se agregan en la vía rápida (§11, PR A). |
+| 19 | Datos antiguos de eventos y nómina: el sitio no se ha oficializado, así que **se ocultan en todas las páginas** para que todos los partidos se vean iguales. Las tablas **se borran en el contract**, con una **exportación previa a CSV** en el respaldo. | §2 y §6: el PR 6 oculta la cronología y la nómina del detalle; el PR 13 exporta `match_events` y `match_lineups` a CSV dentro del respaldo cifrado y luego las borra (también `v_player_season_stats` y lo que dependa). |
+| 20 | Auspiciadores: **todos los activos, máximo 8**. | Franja con `slice(0, 8)` en el orden actual de los auspiciadores. |
+
+**Pendientes:** la 3 (cómo se define el ganador de la final general) y la 4 (desempates del reglamento ANFA).
+
+## 11. Vía rápida para la liguilla (diciembre de 2026)
+
+La liguilla empieza probablemente el martes 8 de diciembre. Antes del plan completo van **dos PR chicos**, sin
+migraciones grandes y sin borrar nada (ni la consola en vivo, ni la nómina, ni los eventos); por eso no
+requieren ADR. El plan completo (§6) se ejecuta después de la temporada y absorberá estas piezas.
+
+| PR | Contenido |
+|---|---|
+| A — Afiche P4 «Próximo partido» | Fondos fijos en `docs/diseno/plantillas/`, plantilla nueva en `src/features/share` con las zonas de §5.3, Anton + Barlow Condensed, 4:5 y 9:16. Datos del partido tal como existe: fase desde `round_label` (vacío → no se muestra), serie, rival con escudo en un color, fecha, hora, cancha y hasta 8 auspiciadores activos en blanco. En la ficha del partido: «Afiche próximo partido» con vista previa, descarga y texto sugerido. |
+| B — Resultado rápido + P6 | En la ficha del partido, «Resultado rápido» para el celular: marcador, penales (solo si hay empate), foto opcional con punto focal y zoom 1,0–1,6 (1,2 por defecto) y crédito (el último usado). Guarda con `score_locked`, penales, `resolution` y `finalizado`, sin exigir nómina, goles ni cierre. La foto queda en el álbum del partido. Plantilla P6 con y sin foto; la protección de menores actual no cambia. |
