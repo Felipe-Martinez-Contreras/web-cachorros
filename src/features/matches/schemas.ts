@@ -6,12 +6,14 @@ import {
   optionalText,
   optionalUuid,
   requiredDate,
+  requiredInt,
   requiredTime,
   requiredUuid,
 } from '@/lib/form-schemas'
 import { lineupRoleLabels, matchEventTypeLabels, matchResolutionLabels } from '@/lib/labels'
 import { z } from '@/lib/zod'
 import { PERIOD_TRANSITION_KEYS, type PeriodTransition } from './lib/live'
+import { CARD_PHOTO_ZOOM, quickResultIssues } from './lib/quick-result'
 
 const ROUND_MESSAGE = 'El número de fecha va entre 1 y 60.'
 const SCORE_MESSAGE = 'Escribe los goles (entre 0 y 99).'
@@ -191,6 +193,35 @@ export const matchResultSchema = z
     }
   })
 export type MatchResultInput = z.input<typeof matchResultSchema>
+
+const focal = z.coerce.number({ error: 'Toca la foto para elegir el punto focal.' }).min(0).max(1)
+
+/**
+ * «Resultado rápido»: marcador, penales (solo con empate), la foto opcional de la tarjeta con su encuadre
+ * (zoom de 1,0 a 1,6) y su crédito. Sin nómina, goles ni cierre.
+ */
+export const quickResultSchema = z
+  .object({
+    homeScore: requiredInt(0, 99, SCORE_MESSAGE),
+    awayScore: requiredInt(0, 99, SCORE_MESSAGE),
+    homePenalties: optionalInt(0, 99, SCORE_MESSAGE),
+    awayPenalties: optionalInt(0, 99, SCORE_MESSAGE),
+    photoMediaId: optionalUuid(),
+    focalX: focal.default(0.5),
+    focalY: focal.default(0.3),
+    focalZoom: z.coerce
+      .number({ error: 'Elige el acercamiento.' })
+      .min(CARD_PHOTO_ZOOM.min, 'El acercamiento va de 100 % a 160 %.')
+      .max(CARD_PHOTO_ZOOM.max, 'El acercamiento va de 100 % a 160 %.')
+      .default(CARD_PHOTO_ZOOM.default),
+    credit: optionalText(120),
+  })
+  .superRefine((value, ctx) => {
+    for (const issue of quickResultIssues(value)) {
+      ctx.addIssue({ code: 'custom', path: [issue.path], message: issue.message })
+    }
+  })
+export type QuickResultInput = z.input<typeof quickResultSchema>
 
 /** Paso de la consola en vivo: iniciar o terminar un tiempo (7.3). */
 export const periodTransitionSchema = z.object({

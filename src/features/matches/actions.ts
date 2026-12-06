@@ -1,12 +1,15 @@
 'use server'
 
-import { and, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
 import {
+  albumItems,
+  albums,
   competitions,
   matchEvents,
   matches,
   matchLineups,
+  mediaAssets,
   players,
   seasons,
   series,
@@ -16,9 +19,11 @@ import {
 import type { ActionResult } from '@/lib/action-result'
 import { tags } from '@/lib/cache-tags'
 import { assertId, mutate, Rejection } from '@/lib/entity-action'
+import { toIsoDate } from '@/lib/format'
 import { recordSlugChange, resolveSlug } from '@/lib/slug-redirects'
 import { z } from '@/lib/zod'
 import { eventPeriod, resolveTransition } from './lib/live'
+import { quickResolution } from './lib/quick-result'
 import { clubSideOf, matchSlugBase, periodForMinute, roundLabelFor, santiagoWallTime } from './lib/schedule'
 import { deriveScore } from './lib/score'
 import {
@@ -29,6 +34,7 @@ import {
   matchSchema,
   matchStatusSchema,
   periodTransitionSchema,
+  quickResultSchema,
   suspendMatchSchema,
   undoEventSchema,
 } from './schemas'
@@ -679,6 +685,143 @@ export async function finalizarPartido(id: string, input: unknown): Result {
       }
     },
   })
+}
+
+/**
+ * «Resultado rápido» (vía rápida del plan de jornadas, §11): fija el marcador (`score_locked`), los penales y
+ * la forma de definición y deja el partido finalizado, sin exigir nómina, goles ni cierre. La foto opcional
+ * de la tarjeta queda con su encuadre y su crédito, en el álbum del partido (si no tiene, se crea uno en
+ * borrador) y como foto de la tarjeta «Resultado final». Guardar dos veces lo mismo no duplica nada.
+ */
+export async function guardarResultadoRapido(id: string, input: unknown): Result {
+  return mutate({
+    action: 'match.result.quick',
+    permission: 'matches:write',
+    entityType: 'match',
+    schema: quickResultSchema,
+    input,
+    tags: [],
+    write: async (tx, data) => {
+      const match = await lockMatch(tx, id)
+      if (match.status === 'cancelado') {
+        throw new Rejection('Este partido está cancelado. Vuelve a programarlo antes de cargar el resultado.')
+      }
+      ownTeamOf(match)
+      const resolution = quickResolution(data)
+      const photo = data.photoMediaId ? await assertCardPhoto(tx, data.photoMediaId) : null
+      await tx
+        .update(matches)
+        .set({
+          status: 'finalizado',
+          period: 'terminado',
+          periodStartedAt: null,
+          resolution,
+          scoreLocked: true,
+          homeScore: data.homeScore,
+          awayScore: data.awayScore,
+          homePenalties: resolution === 'penales' ? data.homePenalties : null,
+          awayPenalties: resolution === 'penales' ? data.awayPenalties : null,
+          cardPhotoMediaId: photo,
+          finishedAt: sql`coalesce(${matches.finishedAt}, now())`,
+          shareVersion: sql`${matches.shareVersion} + 1`,
+        })
+        .where(eq(matches.id, match.id))
+
+      let albumId: string | null = null
+      if (photo) {
+        await tx
+          .update(mediaAssets)
+          .set({
+            focalX: data.focalX,
+            focalY: data.focalY,
+            focalZoom: data.focalZoom,
+            credit: data.credit,
+            updatedAt: new Date(),
+          })
+          .where(eq(mediaAssets.id, photo))
+        albumId = await matchAlbum(tx, match)
+        const [last] = await tx
+          .select({ order: sql<number>`coalesce(max(${albumItems.sortOrder}), -1)` })
+          .from(albumItems)
+          .where(eq(albumItems.albumId, albumId))
+        await tx
+          .insert(albumItems)
+          .values({ albumId, mediaId: photo, sortOrder: (last?.order ?? -1) + 1 })
+          .onConflictDoNothing()
+      }
+      return {
+        id: match.id,
+        summary: `Cargó el resultado rápido ${data.homeScore}–${data.awayScore}`,
+        meta: {
+          homeScore: data.homeScore,
+          awayScore: data.awayScore,
+          resolution,
+          ...(resolution === 'penales'
+            ? { homePenalties: data.homePenalties, awayPenalties: data.awayPenalties }
+            : {}),
+          photo: photo !== null,
+        },
+        tags: [...matchTags(match), ...(albumId ? [tags.gallery()] : [])],
+      }
+    },
+  })
+}
+
+/** La foto de la tarjeta debe existir y ser una imagen (una con menores se acepta: la tarjeta sale sin ella). */
+async function assertCardPhoto(tx: Tx, mediaId: string): Promise<string> {
+  const [media] = await tx
+    .select({ id: mediaAssets.id, kind: mediaAssets.kind })
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, mediaId))
+  if (media?.kind !== 'imagen') {
+    throw new Rejection('Esa foto ya no está en la biblioteca. Súbela de nuevo.', 'photoMediaId')
+  }
+  return media.id
+}
+
+/**
+ * El álbum del partido: el primero enlazado a él o, si no hay, uno nuevo en borrador (no se publica solo),
+ * con menores si la serie los tiene. Queda enlazado desde el partido.
+ */
+async function matchAlbum(tx: Tx, match: LockedMatch): Promise<string> {
+  const [existing] = await tx
+    .select({ id: albums.id })
+    .from(albums)
+    .where(eq(albums.matchId, match.id))
+    .orderBy(asc(albums.createdAt))
+    .limit(1)
+  if (existing) return existing.id
+  const [info] = await tx
+    .select({
+      seriesName: series.name,
+      containsMinors: series.containsMinors,
+      kickoffAt: matches.kickoffAt,
+      home: sql<string>`(select short_name from ${teams} where ${teams.id} = ${matches.homeTeamId})`,
+      away: sql<string>`(select short_name from ${teams} where ${teams.id} = ${matches.awayTeamId})`,
+    })
+    .from(matches)
+    .innerJoin(series, eq(series.id, matches.seriesId))
+    .where(eq(matches.id, match.id))
+  if (!info) throw new Rejection(NOT_FOUND)
+  const takenOn = toIsoDate(info.kickoffAt)
+  const title = `${info.seriesName}: ${info.home} vs ${info.away} (${takenOn})`
+  const [album] = await tx
+    .insert(albums)
+    .values({
+      title,
+      slug: await resolveSlug(tx, albums, title),
+      takenOn,
+      matchId: match.id,
+      isPublished: false,
+      containsMinors: info.containsMinors,
+    })
+    .returning({ id: albums.id })
+  if (!album) throw new Error('El álbum del partido no se creó.')
+  await tx
+    .update(matches)
+    .set({ albumId: sql`coalesce(${matches.albumId}, ${album.id})` })
+    .where(eq(matches.id, match.id))
+  return album.id
 }
 
 /** Edita un evento ya registrado (minuto, jugador, tipo o equipo) y recalcula el marcador. */
