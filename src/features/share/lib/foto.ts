@@ -32,34 +32,64 @@ export function fotoPhotoBox(format: ZoneFormat): ZoneBox {
 }
 
 /**
- * El recorte de la foto para su zona: la proporción exacta, el punto focal a la altura de la cara pedida en el
- * lienzo y el zoom de la tarjeta (1,0 a 1,6).
+ * Cuando la foto baja, lo de arriba se rellena con su propio borde superior estirado y desenfocado; esto es
+ * cuánto (fracción del alto de la zona) se funden la foto y ese relleno.
  */
+export const PHOTO_EDGE_BLEND = 0.05
+
+export type FotoPlacement = {
+  /** Lo que se toma de la foto original, en px. */
+  crop: CropRect
+  /**
+   * Cuánto baja la foto dentro de su zona (fracción del alto de la zona) para que la cara quede a la altura
+   * pedida: 0 si el encuadre alcanza. Lo de arriba se rellena con el borde de la foto, desenfocado.
+   */
+  offset: number
+}
+
+/**
+ * El encuadre de la foto en su zona: el recorte a su proporción con el zoom de la tarjeta (1,0 a 1,6) y el
+ * punto focal a la altura de la cara pedida en el lienzo. Si la cara está tan arriba en la foto que el recorte
+ * no alcanza, la foto baja dentro de su zona: la cara nunca queda bajo el título.
+ */
+export function fotoPlacement(
+  width: number,
+  height: number,
+  focal: FocalPoint,
+  format: ZoneFormat,
+): FotoPlacement {
+  const box = fotoPhotoBox(format)
+  const zoom = clampCardZoom(focal.focalZoom ?? CARD_PHOTO_ZOOM.default)
+  const anchor = fotoFocalAnchor(format)
+  const crop = focalCrop(width, height, box.width / box.height, { ...focal, focalZoom: zoom }, anchor)
+  const faceInCrop = (focal.focalY * height - crop.top) / crop.height
+  const offset = Math.min(anchor, Math.max(0, anchor - faceInCrop))
+  // Menos de medio punto es redondeo del recorte: no se baja.
+  if (offset < 0.005) return { crop, offset: 0 }
+  // Bajar la foto es usar solo la parte de arriba del recorte: el resto queda bajo el pie de la zona.
+  const visible = Math.max(1, Math.round(crop.height * (1 - offset)))
+  return { crop: { ...crop, height: visible }, offset }
+}
+
+/** El recorte de la foto para su zona (ver `fotoPlacement`). */
 export function fotoPhotoCrop(
   width: number,
   height: number,
   focal: FocalPoint,
   format: ZoneFormat,
 ): CropRect {
-  const box = fotoPhotoBox(format)
-  const zoom = clampCardZoom(focal.focalZoom ?? CARD_PHOTO_ZOOM.default)
-  return focalCrop(
-    width,
-    height,
-    box.width / box.height,
-    { ...focal, focalZoom: zoom },
-    fotoFocalAnchor(format),
-  )
+  return fotoPlacement(width, height, focal, format).crop
 }
 
 /**
- * Cuánto de la foto se ve a la altura `y` (fracción de su alto): sube de 0 a 1 hasta `fadeIn`, se mantiene y
- * baja a 0 desde `fadeOutFrom` hasta el pie (en curva: rápido al principio). Sobre el lienzo negro, multiplicar
- * por esto es fundir a negro.
+ * Cuánto de la foto se ve a la altura `y` (fracción del alto de su zona): sube de 0 a 1 hasta `fadeIn` (0:
+ * sin fundido de entrada), se mantiene y baja a 0 desde `fadeOutFrom` hasta el pie. Sobre el lienzo negro,
+ * multiplicar por esto es fundir a negro.
  */
 export function fotoFade(y: number, format: ZoneFormat): number {
   const { fadeIn, fadeOutFrom, fadeOutPower } = FOTO_BLEND[format]
-  const top = fadeIn > 0 ? Math.min(1, Math.max(0, y / fadeIn)) : 1
+  const clamp = (value: number) => Math.min(1, Math.max(0, value))
+  const top = fadeIn > 0 ? clamp(y / fadeIn) : 1
   const bottom = y <= fadeOutFrom ? 1 : Math.max(0, (1 - y) / (1 - fadeOutFrom)) ** fadeOutPower
   return Math.min(top, bottom)
 }

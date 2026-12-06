@@ -33,7 +33,8 @@ export const SHARE_TEMPLATES = {
   noticia: 'news',
   // P4 del plan de jornadas: afiche con fondo ilustrado, solo 4:5 y 9:16, en JPEG.
   afiche: 'match',
-  // P6 del plan de jornadas: resultado con foto completa (o sin foto), solo 4:5 y 9:16, en JPEG.
+  // P6 del plan de jornadas: resultado con foto completa (o sin foto), en JPEG. Se publica solo en historias:
+  // únicamente 9:16 (las zonas de 4:5 siguen en el código, pero no se ofrecen).
   foto: 'match',
 } as const
 
@@ -54,7 +55,7 @@ export const SHARE_TEMPLATE_LABELS: Record<ShareTemplate, string> = {
 /** Plantillas que solo existen en algunos formatos (las demás, en todos). */
 const TEMPLATE_FORMATS: Partial<Record<ShareTemplate, readonly ShareFormat[]>> = {
   afiche: ['vertical', 'historia'],
-  foto: ['vertical', 'historia'],
+  foto: ['historia'],
   // La noticia es solo la imagen Open Graph.
   noticia: ['og'],
 }
@@ -178,8 +179,8 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   jornada: 'j3',
   // a1: primera versión del afiche P4 (fondos v1).
   afiche: 'a2',
-  // f2: la foto de la P6 llega a negro antes de los escudos, que crecen.
-  foto: 'f2',
+  // f3: historia con la foto desde arriba, la cara al 38 % y el bloque inferior del 70 % al 87 %.
+  foto: 'f3',
 }
 
 /**

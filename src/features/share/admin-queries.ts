@@ -315,7 +315,7 @@ export async function matchAficheCard(matchId: string): Promise<PosterAdmin | nu
  * tiene foto); `null` si no corresponde.
  */
 export async function matchFotoCard(matchId: string): Promise<PosterAdmin | null> {
-  const current = await shareVersionOf({ template: 'foto', id: matchId, format: 'vertical' })
+  const current = await shareVersionOf({ template: 'foto', id: matchId, format: 'historia' })
   if (!current) return null
   const [[row], [settings], [photo], previewCached] = await Promise.all([
     selectMatches()
@@ -332,7 +332,7 @@ export async function matchFotoCard(matchId: string): Promise<PosterAdmin | null
       .innerJoin(mediaAssets, eq(mediaAssets.id, matches.cardPhotoMediaId))
       .where(eq(matches.id, matchId))
       .limit(1),
-    isShareImageCached({ template: 'foto', id: matchId, format: 'vertical' }, current.version),
+    isShareImageCached({ template: 'foto', id: matchId, format: 'historia' }, current.version),
   ])
   if (!row) return null
   const clubSide = row.clubSide === 'visita' ? 'visita' : 'local'

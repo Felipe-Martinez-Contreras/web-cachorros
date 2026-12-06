@@ -513,8 +513,21 @@ async function main() {
       data: afiche({ ...quarterFinal, roundLabel: null, away: longRival }, []),
     },
   )
-  // P6 «Resultado final»: Cuartos de final de la Segunda, 1–1 con penales 4–3, con y sin foto. La foto es la
-  // del jugador de prueba (o la tuya en `tmp/fotos-muestra/personas/1.jpg`), con zoom 1,2.
+  // P6 «Resultado final» (solo historias, 9:16): Cuartos de final de la Segunda, 1–1 con penales 4–3, con y
+  // sin foto. Las fotos son las de `tmp/fotos-muestra/personas/` (o los jugadores de prueba), con zoom 1,2.
+  const fotoFormats: ShareFormat[] = ['historia']
+  const faceAtTop = async (photo: PhotoInput | undefined): Promise<PhotoInput> => {
+    if (!photo) return null
+    const { width = 0, height = 0 } = await sharp(photo.bytes).metadata()
+    const cut = Math.round(height * 0.2)
+    const bytes = await sharp(photo.bytes)
+      .extract({ left: 0, top: cut, width, height: height - cut })
+      .toBuffer()
+    return {
+      bytes,
+      focal: { ...photo.focal, focalY: Math.max(0, (photo.focal.focalY * height - cut) / (height - cut)) },
+    }
+  }
   const resultPhotos = new WeakMap<FotoCardData, PhotoInput>()
   const foto = (data: CardMatch, photo: PhotoInput, sponsors: CardSponsor[]): FotoCardData => {
     const card: FotoCardData = {
@@ -540,29 +553,41 @@ async function main() {
   cases.push(
     {
       name: 'foto-cuartos-segunda-penales',
-      formats: aficheFormats,
+      formats: fotoFormats,
       data: foto(penaltiesMatch, people[0] ?? null, await sponsorsOf(4)),
     },
-    // Fotos horizontales de partido (pasto y jugadores de cuerpo entero): lo que más se ve detrás del marcador
-    // si el fundido no alcanza a negro.
+    // Fotos horizontales de partido (pasto y jugadores de cuerpo entero).
     {
       name: 'foto-cuartos-segunda-penales-partido-2',
-      formats: aficheFormats,
+      formats: fotoFormats,
       data: foto(penaltiesMatch, people[1] ?? null, await sponsorsOf(4)),
     },
     {
       name: 'foto-cuartos-segunda-penales-partido-3',
-      formats: aficheFormats,
+      formats: fotoFormats,
       data: foto(penaltiesMatch, people[2] ?? null, await sponsorsOf(4)),
+    },
+    // Con 2 auspiciadores, los logos crecen.
+    {
+      name: 'foto-cuartos-segunda-penales-2-auspiciadores',
+      formats: fotoFormats,
+      data: foto(penaltiesMatch, people[2] ?? null, await sponsorsOf(2)),
+    },
+    // La cara casi en el borde de arriba de la foto (la misma foto, sin su quinto de arriba): el encuadre no
+    // alcanza y la foto baja dentro de su zona.
+    {
+      name: 'foto-cuartos-segunda-penales-cara-arriba',
+      formats: fotoFormats,
+      data: foto(penaltiesMatch, await faceAtTop(people[2]), await sponsorsOf(4)),
     },
     {
       name: 'foto-cuartos-segunda-penales-sin-foto',
-      formats: aficheFormats,
+      formats: fotoFormats,
       data: foto(penaltiesMatch, null, await sponsorsOf(4)),
     },
     {
       name: 'foto-visita-sin-penales-8-auspiciadores',
-      formats: aficheFormats,
+      formats: fotoFormats,
       data: foto(
         away(
           { ...longestRival, crest: test.anchoBlanco },

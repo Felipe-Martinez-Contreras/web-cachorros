@@ -15,7 +15,7 @@ import {
   type ShareRequest,
   shareCachePath,
 } from './lib/cards'
-import { fotoFade, fotoPhotoBox, fotoPhotoCrop } from './lib/foto'
+import { fotoFade, fotoPhotoBox, fotoPlacement, PHOTO_EDGE_BLEND } from './lib/foto'
 import type { ZoneFormat } from './lib/zones'
 import { loadShareCard, readMediaFile } from './queries'
 
@@ -244,8 +244,9 @@ export async function treatMatchdayPhoto(
 /** El color del lienzo de las tarjetas (`BRAND.ink`) en RGB. */
 const INK_RGB = [11, 11, 12] as const
 
-/** Contraste del blanco y negro de la foto completa (más suave que el de las barras del matchday). */
-const RESULT_PHOTO_CONTRAST = 1.12
+/** Contraste y brillo (sobre 255) del blanco y negro de la foto completa: que no se vea apagada. */
+const RESULT_PHOTO_CONTRAST = 1.2
+const RESULT_PHOTO_LIFT = 14
 
 /** La foto de la P6: ver `treatResultPhoto`. `null` si el archivo no está. */
 async function resultPhoto(source: MatchdayPhotoSource, format: ZoneFormat): Promise<string | null> {
@@ -255,8 +256,9 @@ async function resultPhoto(source: MatchdayPhotoSource, format: ZoneFormat): Pro
 
 /**
  * La foto de la P6 como *data URI* JPEG del tamaño exacto de su zona: recortada con su punto focal a la altura
- * de la cara (y su zoom de 1,0 a 1,6), en blanco y negro con autocontraste y con los fundidos a negro ya
- * quemados (Satori no tiene filtros ni máscaras). También la usa `share-preview`.
+ * de la cara (y su zoom de 1,0 a 1,6; si no alcanza, la foto baja dentro de la zona), en blanco y negro con
+ * autocontraste, un poco más de brillo y contraste, y con los fundidos a negro ya quemados (Satori no tiene
+ * filtros ni máscaras). También la usa `share-preview`.
  */
 export async function treatResultPhoto(
   bytes: Buffer,
@@ -269,8 +271,9 @@ export async function treatResultPhoto(
     .toBuffer({ resolveWithObject: true })
   if (info.width === 0 || info.height === 0) return null
   const box = fotoPhotoBox(format)
+  const { crop, offset } = fotoPlacement(info.width, info.height, focal, format)
+  const top = Math.round(box.height * offset)
   // La rampa de los fundidos en una columna de 1 px de ancho, estirada a la zona: el fondo con la opacidad que
-  // le falta a la foto en cada altura.
   // le falta a la foto en cada altura. Del color del lienzo (no negro puro): así no se nota el borde.
   const ramp = Buffer.alloc(box.height * 4)
   for (let y = 0; y < box.height; y++) {
@@ -281,19 +284,60 @@ export async function treatResultPhoto(
     .resize({ width: box.width, height: box.height, fit: 'fill', kernel: 'nearest' })
     .png()
     .toBuffer()
-  const gray = await sharp(data)
-    .extract(fotoPhotoCrop(info.width, info.height, focal, format))
-    .resize({ width: box.width, height: box.height, fit: 'fill' })
+  const photo = await sharp(data)
+    .extract(crop)
+    .resize({ width: box.width, height: box.height - top, fit: 'fill' })
     .grayscale()
     .normalise({ lower: 1, upper: 99 })
-    .linear(RESULT_PHOTO_CONTRAST, -128 * (RESULT_PHOTO_CONTRAST - 1))
+    .linear(RESULT_PHOTO_CONTRAST, -128 * (RESULT_PHOTO_CONTRAST - 1) + RESULT_PHOTO_LIFT)
+    .png()
     .toBuffer()
-  const jpeg = await sharp(gray)
-    .composite([{ input: shade }])
+  const layers =
+    top > 0
+      ? await raisedPhotoLayers(photo, box.width, top, Math.round(box.height * PHOTO_EDGE_BLEND))
+      : [{ input: photo, top: 0, left: 0 }]
+  const jpeg = await sharp({
+    create: { width: box.width, height: box.height, channels: 3, background: BRAND.ink },
+  })
+    .composite([...layers, { input: shade, top: 0, left: 0 }])
     .flatten({ background: BRAND.ink })
+    .toColourspace('srgb')
     .jpeg({ quality: 90, mozjpeg: true })
     .toBuffer()
   return `data:image/jpeg;base64,${jpeg.toString('base64')}`
+}
+
+/**
+ * Si la foto bajó `top` px para que la cara quede bajo el título, lo de arriba se rellena con su propio borde
+ * superior estirado, desenfocado y más oscuro (no queda un bloque negro), y la foto entra fundida sobre él en
+ * `blend` px.
+ */
+async function raisedPhotoLayers(photo: Buffer, width: number, top: number, blend: number) {
+  const { default: sharp } = await import('sharp')
+  const { height = 0 } = await sharp(photo).metadata()
+  const fill = await sharp(photo)
+    .extract({ left: 0, top: 0, width, height: Math.min(24, height) })
+    .resize({ width, height: top + blend, fit: 'fill' })
+    .blur(18)
+    .linear(0.8, 0)
+    .png()
+    .toBuffer()
+  // La foto entra con su borde de arriba transparente: se funde con el relleno.
+  const ramp = Buffer.alloc(height * 4, 255)
+  for (let y = 0; y < Math.min(blend, height); y++) ramp[y * 4 + 3] = Math.round(((y + 0.5) / blend) * 255)
+  const alpha = await sharp(ramp, { raw: { width: 1, height, channels: 4 } })
+    .resize({ width, height, fit: 'fill', kernel: 'nearest' })
+    .png()
+    .toBuffer()
+  const faded = await sharp(photo)
+    .ensureAlpha()
+    .composite([{ input: alpha, blend: 'dest-in' }])
+    .png()
+    .toBuffer()
+  return [
+    { input: fill, top: 0, left: 0 },
+    { input: faded, top, left: 0 },
+  ]
 }
 
 async function fillTopLineLogo(line: MatchdayTopLine | null): Promise<void> {

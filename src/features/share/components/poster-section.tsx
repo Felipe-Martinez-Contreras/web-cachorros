@@ -31,6 +31,8 @@ export function PosterSection({
   const formats = templateFormats(afiche.template).filter(
     (format): format is 'vertical' | 'historia' => format === 'vertical' || format === 'historia',
   )
+  // La vista previa es el primer formato que se ofrece (la P6 solo existe en 9:16).
+  const preview = formats[0] ?? 'vertical'
   return (
     <section aria-labelledby={`tarjeta-${afiche.template}`} className="mb-10 grid gap-3">
       <h2 id={`tarjeta-${afiche.template}`} className="scroll-mt-20 text-lg font-bold">
@@ -39,11 +41,11 @@ export function PosterSection({
       <p className="text-neutral-600">{description}</p>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
         <CardPreview
-          src={urlOf('vertical')}
+          src={urlOf(preview)}
           cached={afiche.previewCached}
           alt={`Vista previa: ${label}, ${afiche.title}`}
-          format="vertical"
-          className="aspect-[4/5]"
+          format={preview}
+          className={preview === 'historia' ? 'aspect-[9/16]' : 'aspect-[4/5]'}
         />
         <div className="grid content-start gap-4">
           <ul className="grid gap-2">

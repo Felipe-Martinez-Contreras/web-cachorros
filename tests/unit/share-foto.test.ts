@@ -12,6 +12,7 @@ import {
   fotoFitsStatus,
   fotoPhotoBox,
   fotoPhotoCrop,
+  fotoPlacement,
   fotoTextFits,
   scoreLine,
 } from '@/features/share/lib/foto'
@@ -82,14 +83,42 @@ describe('zonas de la P6', () => {
       const [, crestsTop] = FOTO_ZONES[format].escudos
       expect(photoTop + photoHeight).toBeLessThanOrEqual(crestsTop)
       expect(fotoFade(1, format)).toBe(0)
-      // El último 10 % de la foto, ya casi negro.
-      expect(fotoFade(0.9, format)).toBeLessThanOrEqual(0.05)
-    })
-
-    it(`${format}: con foto, escudos y marcador grandes (cerca de la versión sin foto)`, () => {
-      expect(FOTO_ZONES[format].escudos[3]).toBeGreaterThanOrEqual(FOTO_NO_PHOTO_CRESTS[format][3] * 0.65)
     })
   }
+
+  it('4:5: con foto, escudos y marcador grandes (cerca de la versión sin foto)', () => {
+    expect(FOTO_ZONES.vertical.escudos[3]).toBeGreaterThanOrEqual(FOTO_NO_PHOTO_CRESTS.vertical[3] * 0.65)
+  })
+
+  it('historia: la foto desde arriba hasta el 70 %; el fundido a negro va del 58 % al 70 %', () => {
+    const [, top, , height] = FOTO_ZONES.historia.foto
+    expect([top, top + height]).toEqual([0, 70])
+    const canvasY = (y: number) => (top + y * height) / 100
+    const at = (percent: number) => fotoFade((percent / 100 - top / 100) / (height / 100), 'historia')
+    expect(canvasY(FOTO_BLEND.historia.fadeOutFrom)).toBeCloseTo(0.58)
+    // Arriba no hay fundido: la foto se ve entera desde el borde (solo el degradado suave del título).
+    expect(at(0)).toBe(1)
+    expect(at(40)).toBe(1)
+    expect(at(64)).toBeCloseTo(0.5)
+    expect(at(70)).toBe(0)
+    expect(FOTO_BLEND.historia.titleShadeAlpha).toBeLessThan(0.8)
+  })
+
+  it('historia: escudos, datos y auspiciadores del 70 % al 87 %, sin huecos entre ellos', () => {
+    const { escudos, datos, auspiciadores } = FOTO_ZONES.historia
+    expect(escudos[1]).toBe(70)
+    expect(auspiciadores[1] + auspiciadores[3]).toBeCloseTo(STORY_SAFE_AREA.bottom)
+    expect(datos[1] - (escudos[1] + escudos[3])).toBeLessThanOrEqual(1)
+    expect(auspiciadores[1] - (datos[1] + datos[3])).toBeLessThanOrEqual(1)
+  })
+
+  it('historia: la cara va al 38 %, bajo el título y la línea de serie y fase', () => {
+    const { titulo, serie } = FOTO_ZONES.historia
+    expect(FOTO_BLEND.historia.faceY).toBe(0.38)
+    expect(FOTO_BLEND.historia.faceY * 100).toBeGreaterThan(
+      Math.max(titulo[1] + titulo[3], serie[1] + serie[3]) + 5,
+    )
+  })
 
   it('historia: los textos dentro del área segura', () => {
     for (const [name, [, y, , height]] of textZones('historia')) {
@@ -98,14 +127,9 @@ describe('zonas de la P6', () => {
     }
   })
 
-  it('historia: fundido de 15 % y degradado de 25 % (pregunta 12 del plan)', () => {
-    expect(FOTO_BLEND.historia.fadeIn).toBe(0.15)
-    expect(FOTO_BLEND.historia.titleShade).toBe(25)
-  })
-
-  it('solo en 4:5 y 9:16, en JPEG, y solo con el partido terminado', () => {
-    expect(templateFormats('foto')).toEqual(['vertical', 'historia'])
-    expect(shareExt({ template: 'foto', format: 'vertical' })).toBe('jpg')
+  it('solo en historias (9:16), en JPEG, y solo con el partido terminado', () => {
+    expect(templateFormats('foto')).toEqual(['historia'])
+    expect(shareExt({ template: 'foto', format: 'historia' })).toBe('jpg')
     expect(fotoFitsStatus('finalizado')).toBe(true)
     expect(fotoFitsStatus('programado')).toBe(false)
   })
@@ -113,10 +137,12 @@ describe('zonas de la P6', () => {
 
 describe('fundidos de la foto', () => {
   for (const format of ['vertical', 'historia'] as const) {
-    it(`${format}: entra desde negro, se ve entera al medio y sale a negro`, () => {
+    it(`${format}: entra (si tiene fundido de entrada), se ve entera al medio y sale a negro`, () => {
       const { fadeIn, fadeOutFrom } = FOTO_BLEND[format]
-      expect(fotoFade(0, format)).toBe(0)
-      expect(fotoFade(fadeIn / 2, format)).toBeCloseTo(0.5)
+      if (fadeIn > 0) {
+        expect(fotoFade(0, format)).toBe(0)
+        expect(fotoFade(fadeIn / 2, format)).toBeCloseTo(0.5)
+      }
       expect(fotoFade(fadeIn, format)).toBe(1)
       expect(fotoFade(fadeOutFrom, format)).toBe(1)
       expect(fotoFade(1, format)).toBe(0)
@@ -137,8 +163,9 @@ describe('recorte de la foto', () => {
         { focalX: 1, focalY: 1, focalZoom: 1.6 },
         { focalX: 0.5, focalY: 0.3, focalZoom: 1.2 },
       ]) {
-        const crop = fotoPhotoCrop(4000, 3000, focal, format)
-        expect(crop.width / crop.height).toBeCloseTo(box.width / box.height, 2)
+        const { crop, offset } = fotoPlacement(4000, 3000, focal, format)
+        // Si la foto bajó, lo que se usa ocupa solo el resto de la zona.
+        expect(crop.width / crop.height).toBeCloseTo(box.width / (box.height * (1 - offset)), 1)
         expect(crop.left).toBeGreaterThanOrEqual(0)
         expect(crop.top).toBeGreaterThanOrEqual(0)
         expect(crop.left + crop.width).toBeLessThanOrEqual(4000)
@@ -153,6 +180,24 @@ describe('recorte de la foto', () => {
     expect(at(1.6).width).toBeLessThan(at(1).width)
     expect(at(3).width).toBe(at(1.6).width)
     expect(at(undefined).width).toBe(at(1.2).width)
+  })
+
+  it('si la cara está muy arriba en la foto, la baja dentro de su zona: nunca queda bajo el título', () => {
+    // Una foto horizontal con la cara al 10 % de su alto: el recorte no alcanza a bajarla.
+    const focal = { focalX: 0.5, focalY: 0.1, focalZoom: 1.2 }
+    const { crop, offset } = fotoPlacement(4000, 2667, focal, 'historia')
+    expect(offset).toBeGreaterThan(0)
+    expect(crop.top).toBe(0)
+    const [, top, , height] = FOTO_ZONES.historia.foto
+    const faceInZone = offset + ((0.1 * 2667 - crop.top) / crop.height) * (1 - offset)
+    expect(top + faceInZone * height).toBeCloseTo(FOTO_BLEND.historia.faceY * 100, 0)
+    // Lo que se usa de la foto ocupa el resto de la zona, con su misma proporción.
+    const box = fotoPhotoBox('historia')
+    expect(crop.width / crop.height).toBeCloseTo(box.width / (box.height * (1 - offset)), 1)
+  })
+
+  it('si el encuadre alcanza, no la baja', () => {
+    expect(fotoPlacement(2000, 6000, { focalX: 0.5, focalY: 0.5, focalZoom: 1 }, 'historia').offset).toBe(0)
   })
 
   it('deja el punto focal a la altura de la cara pedida en el lienzo', () => {

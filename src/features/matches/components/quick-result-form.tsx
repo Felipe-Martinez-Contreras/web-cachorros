@@ -10,7 +10,7 @@ import { Alert } from '@/components/ui/feedback'
 import { Field } from '@/components/ui/field'
 import { prepareImage, UnreadableImageError } from '@/features/media/components/prepare-image'
 import type { MediaThumbDTO } from '@/features/media/dto'
-import { fotoFade, fotoPhotoBox, fotoPhotoCrop } from '@/features/share/lib/foto'
+import { fotoFade, fotoPhotoBox, fotoPlacement } from '@/features/share/lib/foto'
 import type { ActionResult } from '@/lib/action-result'
 import type { QuickResultPhoto } from '../admin-queries'
 import { CARD_PHOTO_ZOOM, clampCardZoom, penaltiesApply } from '../lib/quick-result'
@@ -42,8 +42,8 @@ type Props = {
 type Errors = Partial<Record<string, string>>
 type UploadResponse = { ok: true; data: MediaThumbDTO } | { ok: false; message: string }
 
-/** La zona de la foto en la tarjeta 4:5: la vista previa del recorte tiene su misma proporción. */
-const PREVIEW_BOX = fotoPhotoBox('vertical')
+/** La zona de la foto en la historia: la vista previa del recorte tiene su misma proporción. */
+const PREVIEW_BOX = fotoPhotoBox('historia')
 
 const toNumber = (value: string) => (value.trim() === '' ? null : Number(value))
 
@@ -168,16 +168,19 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
     router.push(doneHref)
   }
 
-  const crop = current
-    ? fotoPhotoCrop(
+  // La P6 se publica solo en historias: la vista previa es la zona de la foto en 9:16.
+  const placement = current
+    ? fotoPlacement(
         current.width,
         current.height,
         { focalX: focal.x, focalY: focal.y, focalZoom: zoom },
-        'vertical',
+        'historia',
       )
     : null
-  const fadeStops = Array.from({ length: 21 }, (_, index) => index / 20)
-    .map((y) => `rgba(11, 11, 12, ${(1 - fotoFade(y, 'vertical')).toFixed(2)}) ${y * 100}%`)
+  const crop = placement?.crop ?? null
+  const offset = placement?.offset ?? 0
+  const fadeStops = Array.from({ length: 41 }, (_, index) => index / 40)
+    .map((y) => `rgba(11, 11, 12, ${(1 - fotoFade(y, 'historia')).toFixed(2)}) ${y * 100}%`)
     .join(', ')
 
   return (
@@ -291,17 +294,31 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
                       className="relative w-full overflow-hidden rounded-md bg-ink"
                       style={{ aspectRatio: `${PREVIEW_BOX.width} / ${PREVIEW_BOX.height}` }}
                     >
+                      {offset > 0 && (
+                        // Si la foto bajó, arriba va su borde desenfocado (como en la tarjeta).
+                        // biome-ignore lint/performance/noImgElement: vista previa local del recorte.
+                        <img
+                          src={current.src}
+                          alt=""
+                          className="absolute inset-x-0 top-0 w-full object-cover object-top"
+                          style={{
+                            height: `${offset * 100 + 5}%`,
+                            filter: 'grayscale(1) blur(12px) brightness(0.8)',
+                          }}
+                        />
+                      )}
                       {/* biome-ignore lint/performance/noImgElement: vista previa local del recorte. */}
                       <img
                         src={current.src}
                         alt=""
                         className="absolute max-w-none"
                         style={{
+                          // Si la foto bajó para que la cara quede bajo el título, parte más abajo.
                           width: `${(current.width / crop.width) * 100}%`,
-                          height: `${(current.height / crop.height) * 100}%`,
+                          height: `${((current.height * (1 - offset)) / crop.height) * 100}%`,
                           left: `${(-crop.left / crop.width) * 100}%`,
-                          top: `${(-crop.top / crop.height) * 100}%`,
-                          filter: 'grayscale(1) contrast(1.12)',
+                          top: `${(offset - (crop.top * (1 - offset)) / crop.height) * 100}%`,
+                          filter: 'grayscale(1) contrast(1.2) brightness(1.06)',
                         }}
                       />
                       <span
@@ -309,7 +326,9 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
                         style={{ backgroundImage: `linear-gradient(180deg, ${fadeStops})` }}
                       />
                     </div>
-                    <figcaption className="text-sm text-neutral-600">Así sale en la tarjeta (4:5)</figcaption>
+                    <figcaption className="text-sm text-neutral-600">
+                      Así sale la foto en la historia (9:16)
+                    </figcaption>
                   </figure>
                 )}
               </div>
