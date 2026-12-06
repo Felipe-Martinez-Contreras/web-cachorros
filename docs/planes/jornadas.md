@@ -525,8 +525,8 @@ Detalles:
 - Al subir un fondo, la plantilla sube su `revision` (URL nueva, caché nueva).
 - «Ver zonas» dibuja los rectángulos con su nombre sobre la vista previa (`?zonas=1`, solo para el panel, con
   sesión; nunca en la URL pública).
-- Los fondos iniciales salen de `docs/diseno/plantillas/p4-afiche_4x5_v1.png` y `p4-afiche_9x16_v1.png`:
-  **hoy no están en el repositorio** (pregunta 18); el seed los cargará cuando estén.
+- Los fondos iniciales son `p4-afiche_4x5_v1.png` y `p4-afiche_9x16_v1.png` (hoy en `docs/plantillas/`, sin
+  commitear; pregunta 18); el seed los cargará cuando estén en el repositorio.
 
 ### 3.6 Exportar
 
@@ -628,6 +628,11 @@ focal se hacen con sharp antes. No hace falta ninguna dependencia nueva.
 | serie | 30, 83, 40, 3.5 | 30, 72, 40, 2.6 |
 | datos (fecha, hora, cancha) | 6, 87.5, 88, 4.5 | 6, 75, 88, 3.2 |
 | auspiciadores | 6, 92.5, 88, 4.5 | 6, 78.5, 88, **3.8 → termina en 82,3 %** |
+
+Revisado contra los fondos `p4-afiche_*_v1.png`: 1122×1402 (proporción 0,800) y 941×1672 (0,563), ambos
+dentro del 0,1 % del formato. El negro liso empieza en ≈ 64,5 % (4:5) y ≈ 62,2 % (9:16); los rayos naranjos
+empiezan en ≈ 18,4 % y ≈ 26,3 %. El título y la fase caben en el papel sin tocar los rayos (la fase de la
+historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobre el negro.
 
 > ⚠ En la historia P4, los auspiciadores terminan en el 82,3 %: pasan 0,3 puntos el límite del 82 %. Propuesta:
 > alto 3,5 (termina en 82,0 %). Pregunta 11.
@@ -815,8 +820,9 @@ para la liguilla.
     «Foto: @usuario»?
 17. **Facebook:** confirma que puede seguir con sus plantillas actuales mientras tanto, y que cambiar cómo su
     DTO arma la etiqueta de la ronda (no su integración) está permitido.
-18. **Fondos P4:** `docs/diseno/plantillas/p4-afiche_4x5_v1.png` y `p4-afiche_9x16_v1.png` no están en el
-    repositorio. ¿Los agregas a la rama, o los subo yo desde otro lugar?
+18. **Fondos P4:** están en tu copia local en `docs/plantillas/` (no en `docs/diseno/plantillas/`) y sin
+    commitear; pesan 2,6 y 2,5 MB. ¿Los agrego al repositorio en `docs/diseno/plantillas/` (para que el seed
+    los cargue), o quedan fuera y se suben solo desde el panel?
 19. **Datos antiguos de eventos y nómina:** ¿se siguen mostrando en el detalle de los partidos antiguos, o se
     ocultan para que todos los partidos se vean iguales?
 20. **Auspiciadores en las tarjetas:** son «todos los activos». Con muchos logos la franja se vuelve ilegible:
