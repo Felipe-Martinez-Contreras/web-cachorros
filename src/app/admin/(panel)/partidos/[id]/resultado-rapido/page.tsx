@@ -65,11 +65,7 @@ export default async function QuickResultPage({ params }: { params: Promise<{ id
       )}
       {card && (
         <div className="mt-10">
-          <PosterSection
-            card={card}
-            heading="Tarjeta resultado final"
-            description="Para historias (9:16). Si cambias el resultado o la foto, se actualiza sola."
-          />
+          <PosterSection card={card} heading="Tarjeta resultado final" />
         </div>
       )}
     </>

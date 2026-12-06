@@ -1,13 +1,19 @@
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import sharp from 'sharp'
 import { adminSql } from './db'
 import { ADMIN, login } from './support'
 
 // Un partido de prueba con «Resultado rápido» (y foto) se anula desde su ficha y después se elimina; el álbum
 // queda sin partido y sin publicar. Fecha 56: `e2e-clean` borra el partido si la prueba se corta antes.
+
+/** Abre el plegado «Estado, anular y eliminar» de la ficha (si no está abierto). */
+async function openStateFold(page: Page) {
+  const fold = page.getByRole('main').locator('details', { hasText: 'Estado, anular y eliminar' })
+  if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click()
+}
 
 test('anula el resultado rápido y elimina el partido, sin borrar el álbum', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'celular', 'Basta con una corrida: es el mismo flujo en el escritorio.')
@@ -36,8 +42,9 @@ test('anula el resultado rápido y elimina el partido, sin borrar el álbum', as
     const id = match?.id ?? ''
     expect(id).toBeTruthy()
 
-    // Sin resultado no hay nada que anular.
+    // Sin resultado no hay nada que anular (todo va plegado en «Estado, anular y eliminar»).
     await page.goto(`/admin/partidos/${id}`)
+    await openStateFold(page)
     await expect(page.getByRole('heading', { name: 'Eliminar', level: 2 })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Anular resultado', level: 2 })).toHaveCount(0)
 
@@ -57,6 +64,7 @@ test('anula el resultado rápido y elimina el partido, sin borrar el álbum', as
     await expect(page).toHaveURL(new RegExp(`/admin/partidos/${id}`))
 
     // Finalizado: eliminar lo rechaza, como antes.
+    await openStateFold(page)
     await page.getByRole('button', { name: 'Eliminar partido' }).click()
     await page.getByRole('button', { name: 'Sí, eliminar' }).click()
     await expect(page.getByText(/ya tiene resultado cargado y no se elimina/)).toBeVisible()
@@ -66,6 +74,7 @@ test('anula el resultado rápido y elimina el partido, sin borrar el álbum', as
     await expect(dialog).toContainText('Se borra el 3–1')
     await dialog.getByRole('button', { name: 'Sí, anular' }).click()
     await expect(page.getByText('Resultado anulado. El partido quedó programado.')).toBeVisible()
+    await openStateFold(page)
     await expect(page.getByRole('heading', { name: 'Anular resultado', level: 2 })).toHaveCount(0)
 
     const [annulled] = await sql<{ status: string; home_score: number; album_id: string | null }[]>`

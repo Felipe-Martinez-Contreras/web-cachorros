@@ -22,7 +22,10 @@ async function openConsole(page: Page, round: number): Promise<string> {
     .getByRole('link')
     .first()
     .click()
-  await page.getByRole('link', { name: 'Iniciar en vivo' }).click()
+  // La ficha ya no ofrece la consola (solo «Resultado rápido»): se abre por su dirección.
+  await expect(page.getByRole('link', { name: 'Resultado rápido' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Iniciar en vivo' })).toHaveCount(0)
+  await page.goto(`${new URL(page.url()).pathname}/en-vivo`)
   await expect(page.getByRole('heading', { level: 1, name: /^En vivo:/ })).toBeVisible()
   const id = new URL(page.url()).pathname.split('/')[3] ?? ''
   // Nómina: la del partido anterior.
@@ -150,14 +153,15 @@ test('el admin juega el partido en vivo y el visitante lo ve sin recargar', asyn
   expect(ogImage).toMatch(/\/api\/share\/resultado\/[0-9a-f-]{36}\/og\?v=\d+e1$/)
   await visitorContext.close()
 
-  // Al finalizar, la consola lleva a las tarjetas para redes: se descargan en los tres formatos.
-  await page.getByRole('link', { name: 'Descargar y compartir tarjetas' }).click()
-  await expect(page.getByRole('heading', { name: 'Tarjetas para redes', level: 2 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '¡Gol!', level: 3 })).toBeVisible()
+  // Al finalizar, la consola lleva a la tarjeta del resultado final (solo historia) en la ficha.
+  await page.getByRole('link', { name: 'Descargar y compartir la tarjeta' }).click()
+  const card = page.getByRole('region', { name: 'Tarjeta resultado final' })
+  await expect(card).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tarjetas para redes', level: 2 })).toHaveCount(0)
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Descargar Resultado final 4:5' }).click()
+  await card.getByRole('link', { name: 'Descargar Resultado final con foto 9:16' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toMatch(/^resultado-.+-vertical\.png$/)
+  expect(download.suggestedFilename()).toMatch(/-historia\.jpg$/)
   await expectAccessible(page)
 })
 
