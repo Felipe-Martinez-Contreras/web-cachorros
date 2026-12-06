@@ -141,8 +141,9 @@ test('programar una jornada crea un partido por serie con su hora', async ({ pag
   }
   await page.getByRole('button', { name: 'Programar 2 partidos' }).click()
   await expect(page.getByText('Se programaron 2 partidos.')).toBeVisible()
-  // Al terminar ofrece la tarjeta de la jornada; de ahí se vuelve a Partidos.
-  await expect(page.getByRole('link', { name: 'Ver tarjeta de la jornada' })).toBeVisible()
+  // Al terminar vuelve a Partidos (la tarjeta de la jornada está apagada en el panel: cada partido tiene su
+  // afiche en su ficha).
+  await expect(page.getByRole('link', { name: 'Ver tarjeta de la jornada' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Ir a Partidos' }).click()
   await expect(page).toHaveURL(/\/admin\/partidos$/)
   // La lista viene paginada: se filtra por serie para encontrar cada partido creado.

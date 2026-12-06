@@ -196,8 +196,15 @@ test('inicio del panel: accesos rápidos y partidos de la semana', async ({ page
   await expect(quick.getByRole('link', { name: 'Nueva noticia' })).toBeVisible()
   await expect(quick.getByRole('link', { name: 'Programar jornada' })).toBeVisible()
   await expect(quick.getByRole('link', { name: 'Subir fotos' })).toBeVisible()
-  // El seed deja partidos por jugar el próximo fin de semana.
-  await expect(page.getByRole('link', { name: 'Cargar resultado' }).first()).toBeVisible()
+  // Cada partido de la semana lleva su enlace al resultado. El seed deja partidos por jugar el próximo fin de
+  // semana, pero el domingo la ventana termina el lunes: puede haber solo los de hoy de otras pruebas (ya
+  // jugados) o ninguno, y entonces Inicio lo dice.
+  await expect(
+    page
+      .getByRole('link', { name: /^(Cargar|Corregir) resultado$/ })
+      .first()
+      .or(page.getByRole('heading', { name: 'Sin partidos esta semana', level: 2 })),
+  ).toBeVisible()
   await expect(page.getByText('Versión instalada:')).toBeVisible()
   // Estado del sistema en lenguaje simple: sin ops (local y CI) todavía no hay respaldos.
   const system = page.getByRole('region', { name: 'Estado del sistema' })
