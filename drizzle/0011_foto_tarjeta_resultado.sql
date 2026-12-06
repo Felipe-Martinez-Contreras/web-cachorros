@@ -1,0 +1,3 @@
+ALTER TABLE "matches" ADD COLUMN "card_photo_media_id" uuid;--> statement-breakpoint
+ALTER TABLE "matches" ADD CONSTRAINT "matches_card_photo_media_id_media_assets_id_fk" FOREIGN KEY ("card_photo_media_id") REFERENCES "public"."media_assets"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "matches_card_photo_media_id_idx" ON "matches" USING btree ("card_photo_media_id");
