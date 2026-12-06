@@ -13,6 +13,7 @@ import { Alert } from '@/components/ui/feedback'
 import { Field, SelectField } from '@/components/ui/field'
 import { jornadaKey } from '@/features/share/lib/jornada'
 import type { ActionResult } from '@/lib/action-result'
+import { roundLabelChoices } from '../lib/round-label'
 import {
   type MatchdayFormValues,
   type MatchFormValues,
@@ -71,10 +72,12 @@ export function MatchForm({
         },
         {
           name: 'roundLabel',
-          label: 'Rótulo de la fecha',
-          type: 'text',
+          label: 'Fase',
+          type: 'select',
           required: false,
-          help: 'Solo si no es una fecha numerada: «Semifinal», «Final». Si lo dejas vacío se muestra «Fecha N».',
+          emptyLabel: 'Fecha N (con el número de fecha)',
+          options: roundLabelChoices(typeof defaults.roundLabel === 'string' ? defaults.roundLabel : null),
+          help: 'En la fase regular deja «Fecha N»: se muestra con el número de fecha. En la liguilla, elige la ronda.',
         },
         {
           name: 'notes',
