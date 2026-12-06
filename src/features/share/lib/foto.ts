@@ -2,9 +2,9 @@ import { CARD_PHOTO_ZOOM, clampCardZoom, penaltiesLine } from '@/features/matche
 import { formatDayMonth, formatLongDate } from '@/lib/format'
 import { type CropRect, type FocalPoint, focalCrop } from '@/lib/images/focal-crop'
 import type { CardMatch } from '../dto'
-import { type AficheFonts, aficheRound, DATA_TRACKING, SERIES_TRACKING } from './afiche'
+import { type AficheFonts, aficheRound, DATA_TRACKING, fitDataText, SERIES_TRACKING } from './afiche'
 import { clampText, SHARE_FORMATS } from './cards'
-import { type FitOptions, fitText } from './font-metrics'
+import { fitText } from './font-metrics'
 import {
   FOTO_BLEND,
   FOTO_NO_PHOTO_CRESTS,
@@ -68,17 +68,14 @@ export function scoreLine(match: Pick<CardMatch, 'homeScore' | 'awayScore'>): st
   return `${match.homeScore} – ${match.awayScore}`
 }
 
-/** «martes 8 de diciembre» (sin el año). */
-function longDay(kickoffAt: string): string {
-  return formatLongDate(kickoffAt).replace(/ de \d{4}$/, '')
-}
-
-/** La línea de datos de la P6 (fecha y cancha), de la más completa a la más corta. */
-export function fotoDataLines(kickoffAt: string, venueName: string | null): string[] {
-  const venue = venueName ? clampText(venueName, 60) : ''
-  const join = (...parts: string[]) => parts.filter(Boolean).join(' · ').toUpperCase()
-  const short = formatDayMonth(kickoffAt)
-  return [join(longDay(kickoffAt), venue), join(short, venue), join(short, venue ? clampText(venue, 30) : '')]
+/** Las partes de la línea de datos de la P6: fecha (larga y corta) y cancha, sin hora. */
+export function fotoDataParts(kickoffAt: string, venueName: string | null) {
+  return {
+    longDay: formatLongDate(kickoffAt).replace(/ de \d{4}$/, ''),
+    shortDay: formatDayMonth(kickoffAt),
+    time: null,
+    venueName,
+  }
 }
 
 /** Las zonas de la P6 en px; sin foto, los escudos y el marcador van grandes al centro. */
@@ -110,17 +107,8 @@ export function fotoTextFits(match: CardMatch, format: ZoneFormat, fonts: Afiche
   const penalties = penaltiesLine(match)
   const column = scoreColumn(boxes.escudos, penalties !== null)
   const round = aficheRound(match.roundLabel)
-  const info = boxes.datos
-  const dataOptions: FitOptions = {
-    width: info.width,
-    height: info.height,
-    minSize: info.height * 0.6,
-    letterSpacing: DATA_TRACKING,
-  }
-  const candidates = fotoDataLines(match.kickoffAt, match.venueName)
-  const data =
-    candidates.map((text) => fitText(text, fonts.data, dataOptions)).find((fit) => fit.fits) ??
-    fitText(candidates.at(-1) ?? '', fonts.data, { ...dataOptions, minSize: info.height * 0.4 })
+  // La cancha nunca se corta: achica la letra y, si no basta, pasa a dos líneas.
+  const data = fitDataText(fotoDataParts(match.kickoffAt, match.venueName), fonts.data, boxes.datos, 0.6)
   return {
     title: fitText(FOTO_TITLE, fonts.title, {
       width: boxes.titulo.width,

@@ -75,13 +75,14 @@ export const FOTO_ZONES = {
     auspiciadores: [6, 88, 88, 8],
   },
   historia: {
-    foto: [0, 17, 100, 61],
+    foto: [0, 17, 100, 66],
     titulo: [6, 13.5, 88, 8],
     serie: [6, 22, 40, 2.8],
     fase: [48, 22, 46, 2.8],
-    escudos: [6, 64, 88, 8],
-    datos: [6, 72.5, 88, 3.5],
-    auspiciadores: [6, 77, 88, 4.6],
+    // Hasta el 87 % del área segura, como el afiche.
+    escudos: [6, 66, 88, 10],
+    datos: [6, 77, 88, 4.2],
+    auspiciadores: [6, 82.5, 88, 4.5],
   },
 } as const satisfies Record<ZoneFormat, Record<string, Zone>>
 

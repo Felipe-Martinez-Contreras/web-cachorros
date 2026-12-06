@@ -175,6 +175,11 @@ describe('textos de la P6', () => {
         expect(fits.score.fits).toBe(true)
         expect(fits.penalties?.fits).toBe(true)
         expect(fits.data.fits).toBe(true)
+        // La cancha va entera, nunca con «…».
+        expect(fits.data.lines.join(' ')).toContain(
+          'COMPLEJO DEPORTIVO MUNICIPAL PROFESOR JUAN PÉREZ DE SAGRADA FAMILIA',
+        )
+        expect(fits.data.lines.join(' ')).not.toContain('…')
         expect(fits.penalties?.lines).toEqual(['PENALES 4 – 3'])
       })
     }

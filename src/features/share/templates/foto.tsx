@@ -1,7 +1,7 @@
 import 'server-only'
 import { penaltiesLine } from '@/features/matches/lib/quick-result'
 import type { FotoCardData } from '../dto'
-import { type AficheFonts, DATA_TRACKING, SERIES_TRACKING } from '../lib/afiche'
+import { type AficheFonts, DATA_LINE_HEIGHT, DATA_TRACKING, SERIES_TRACKING } from '../lib/afiche'
 import { BRAND } from '../lib/brand'
 import { SHARE_FORMATS } from '../lib/cards'
 import { fotoBoxes, fotoPhotoBox, fotoTextFits, scoreColumn } from '../lib/foto'
@@ -143,6 +143,7 @@ export function FotoCard({
         font={DATA_FONT}
         color={BRAND.paper}
         letterSpacing={DATA_TRACKING}
+        lineHeight={fits.data.lines.length > 1 ? DATA_LINE_HEIGHT : 1}
       />
       <SponsorStrip box={boxes.auspiciadores} sponsors={data.sponsors} metrics={fonts.data} />
     </div>
