@@ -618,7 +618,7 @@ limitado; resvg pinta bien degradados lineales y posiciones absolutas. La regla 
 | Paso | Dónde | Detalle |
 |---|---|---|
 | Fondo P4 | sharp, **una vez al subirlo** | Se escala a 1080×1350 y 1080×1920 con zoom 1,02 centrado y se guarda como JPEG de calidad 90 en la caché de la plantilla (por `revision`). Satori lo recibe ya del tamaño exacto. |
-| Foto P6 | sharp, por tarjeta | Recorte con `focalCrop()` a la proporción de la zona de foto (4:5 → 1080×1080; 9:16 → 1080×1171), con el punto focal a la altura pedida del **lienzo** convertida a la zona (4:5: (0,32 − 0,06) / 0,80 = 0,325; 9:16: (0,28 − 0,17) / 0,61 ≈ 0,18), zoom 1,0–1,6; gris; `normalise({lower: 1, upper: 99})` (autocontraste); y **los fundidos se queman en la foto** (multiplicar por una rampa: de 0 a 1 en el 30 % superior, de 1 a 0 desde el 55 % del alto). Como el lienzo es negro, fundir a negro en la foto es idéntico a fundir con transparencia, y evita depender de máscaras en Satori. |
+| Foto P6 | sharp, por tarjeta | Recorte con `focalCrop()` a la proporción de la zona de foto (4:5 → 1080×770; 9:16 → 1080×979, zonas revisadas en el #39), con el punto focal a la altura pedida del **lienzo** convertida a la zona (4:5: (0,32 − 0,06) / 0,57 ≈ 0,46; 9:16: (0,28 − 0,08) / 0,51 ≈ 0,39), zoom 1,0–1,6; gris; `normalise({lower: 1, upper: 99})` (autocontraste); y **los fundidos se queman en la foto** (multiplicar por una rampa: de 0 a 1 en el 30 % superior en 4:5 y el 15 % en 9:16; de 1 a 0 desde la mitad del alto, en curva, hasta negro total al pie, antes de los escudos). Como el lienzo es negro, fundir a negro en la foto es idéntico a fundir con transparencia, y evita depender de máscaras en Satori. |
 | Escudo rival | sharp (se reutiliza `crest-card.ts`) | Siempre en un color (estilo `blanco`), sin importar `card_crest_style`. El del club, a color. |
 | Auspiciadores | sharp (se reutiliza `whiteLogo()`) | Cada logo activo y vigente a blanco; cacheado por `media_id` + `updated_at`. |
 | Composición | Satori | Fondo o lienzo negro, la foto, el degradado oscuro del 30 % superior (`linear-gradient` en un `div`), los textos en sus zonas, los escudos, el marcador, la etiqueta naranja `#F26B1D` y la franja de auspiciadores repartida parejo (`justify-content: space-evenly`, misma altura óptica, con `crestScale()` como en el sitio). |
@@ -645,29 +645,39 @@ focal se hacen con sharp antes. No hace falta ninguna dependencia nueva.
 |---|---|---|
 | titulo | 8, 2.5, 84, 8.5 | 6, 14, 88, 8 |
 | fase | 8, 11.5, 84, 5 | 6, 22.3, 88, 3.5 |
-| escudos | 6, 70, 88, 12 | 6, 63, 88, 8 |
-| serie | 30, 83, 40, 3.5 | 30, 72, 40, 2.6 |
-| datos (fecha, hora, cancha) | 6, 87.5, 88, 4.5 | 6, 75, 88, 3.2 |
-| auspiciadores | 6, 92.5, 88, 4.5 | 6, 78.5, 88, **3.5** (termina en 82,0 %) |
+| escudos | 6, 70, 88, 12 | 6, 63, 88, 10.5 |
+| serie | 30, 83, 40, 3.5 | 30, 74.5, 40, 3 |
+| datos (fecha, hora, cancha) | 6, 87.5, 88, 4.5 | 6, 78.3, 88, 4.2 |
+| auspiciadores | 6, 92.5, 88, 4.5 | 6, 83, 88, **4** (termina en 87 %) |
 
 Revisado contra los fondos `p4-afiche_*_v1.png`: 1122×1402 (proporción 0,800) y 941×1672 (0,563), ambos
 dentro del 0,1 % del formato. El negro liso empieza en ≈ 64,5 % (4:5) y ≈ 62,2 % (9:16); los rayos naranjos
 empiezan en ≈ 18,4 % y ≈ 26,3 %. El título y la fase caben en el papel sin tocar los rayos (la fase de la
 historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobre el negro.
 
-> Decidido (pregunta 11): en la historia P4, los auspiciadores tienen **3,5 de alto** y terminan en el 82,0 %.
+> Decidido (pregunta 11): en la historia P4, los auspiciadores tenían **3,5 de alto** y terminaban en el 82 %.
+> **Revisado en el #38:** el área segura inferior pasa al 87 % (13 % arriba y 13 % abajo); escudos, datos y
+> auspiciadores crecen (la franja queda de 4 de alto y termina en el 87 %).
+>
+> **Línea de datos (P4 y P6):** la cancha nunca se corta con «…». Se prueba en una línea con la fecha larga y
+> luego con la corta; si no cabe, se achica la letra; y si tampoco, pasa a dos líneas (fecha y hora / cancha).
 
 **P6 Foto completa** (lienzo negro, todo el texto claro):
 
 | Zona | 4:5 | 9:16 |
 |---|---|---|
-| foto | 0, 6, 100, 80 | 0, 17, 100, 61 |
+| foto | 0, 6, 100, 57 | 0, 8, 100, 51 |
 | titulo | 6, 5, 88, 12 | 6, 13.5, 88, 8 |
 | serie | 6, 18, 40, 3.5 | 6, 22, 40, 2.8 |
 | **fase (propuesta)** | **48, 18, 46, 3.5** | **48, 22, 46, 2.8** |
-| escudos (+ marcador y penales) | 6, 70, 88, 9 | 6, 64, 88, 8 |
-| datos | 6, 80, 88, 4.5 | 6, 72.5, 88, 3.5 |
-| auspiciadores | 6, 88, 88, 8 | 6, 77, 88, 4.6 |
+| escudos (+ marcador y penales) | 6, 64, 88, 15 | 6, 60, 88, 13 |
+| datos | 6, 80.5, 88, 4.5 | 6, 75, 88, 4.2 |
+| auspiciadores | 6, 88, 88, 8 | 6, 81.5, 88, 5 |
+
+> **Revisado en el #39:** la foto termina (ya en negro total) antes de la zona de escudos, con un fundido
+> inferior en curva desde la mitad de la foto: el marcador va siempre sobre negro liso. Con foto, escudos y
+> marcador crecen hasta parecerse a la versión sin foto. En 9:16, la fase lleva una sombra oscura cuando hay
+> foto (queda donde termina el degradado del 25 %).
 
 - **Fase en P6:** en la misma línea que la etiqueta de serie, alineada a la derecha, en Barlow Condensed
   claro («CUARTOS DE FINAL»). Así la línea se lee «[SEGUNDA] ········ CUARTOS DE FINAL», no compite con el
@@ -678,10 +688,11 @@ historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobr
 - **Marcador y penales:** dentro de la zona de escudos; el escudo local a la izquierda, el rival a la derecha,
   y al centro el marcador (70 % del alto de la zona) con «PENALES 4 – 3» debajo (30 %). Sin penales, el
   marcador se centra en toda la altura.
-- En la historia 9:16 nada importante queda sobre el 13 % ni bajo el 82 %: lo comprueba una prueba unitaria
+- En la historia 9:16 nada importante queda sobre el 13 % ni bajo el 87 %: lo comprueba una prueba unitaria
   sobre las zonas (todas salvo `foto`).
 
-> ⚠ En la historia P6, el punto focal va a 0,28 del lienzo, que dentro de la foto es 0,18 de su alto: queda
+> ⚠ (Con las zonas originales; las actuales están arriba.) En la historia P6, el punto focal va a 0,28 del
+> lienzo, que dentro de la foto es 0,18 de su alto: queda
 > **dentro** del fundido de entrada (el 30 % superior de la foto) y además bajo el degradado oscuro del 30 %
 > superior del lienzo. La cara saldría oscurecida (≈ 40 % con una rampa lineal). En 4:5 no pasa (0,325 está
 > justo después del fundido). **Decidido (pregunta 12):** en 9:16, fundido de entrada del 15 % y degradado del
@@ -691,8 +702,8 @@ historia termina en 25,8 %: queda medio punto de aire), y todo lo claro cae sobr
 
 La foto llega reducida a 2560×1707 (3:2). Recorte más chico que se pide (zoom 1,6):
 
-- 4:5, zona 1080×1080: recorte de 1067×1067 → se escala ×1,01 (sin pérdida visible).
-- 9:16, zona 1080×1171: recorte de ≈ 984×1067 → se escala ×1,10 a zoom 1,6; sin escalado hasta zoom ≈ 1,45.
+- 4:5, zona 1080×770: recorte de ≈ 1497×1067 → se reduce (×0,72), sin pérdida.
+- 9:16, zona 1080×979: recorte de ≈ 1177×1067 → se reduce (×0,92), sin pérdida aun a zoom 1,6.
 
 Alcanza con la subida actual de 2560 px: no conviene guardar el original de 18 MP (6–10 MB por foto en el
 disco de la VM y en el celular por datos móviles). Si se quiere margen, la alternativa es subir estas fotos a
@@ -867,7 +878,7 @@ para la liguilla.
 | 8 | Fase regular: **una P6 por serie**, con foto opcional en cada una. | §3.4: el selector de foto es por serie (una foto opcional por partido). |
 | 9 | El afiche P4 se usa **hasta el final del campeonato** (liguilla, final general y copas) y **reemplaza a la tarjeta «Jornada»** actual en la descarga del panel. Facebook sigue con sus plantillas. | §5.6: el panel deja de ofrecer la descarga de «Jornada»; su plantilla queda solo para Facebook. |
 | 10 | Los juveniles **pueden salir en la P6, solo con la autorización confirmada**. | §5.7 punto 3 es el comportamiento acordado (`con_autorizacion`), limitado a la P6 y al álbum del partido. |
-| 11 | Auspiciadores en la historia P4: **3,5 de alto**. | §5.3 corregido. |
+| 11 | Auspiciadores en la historia P4: **3,5 de alto**. | §5.3 corregido. Revisado después: área segura hasta el 87 % y franja de 4 (#38). |
 | 12 | Historia P6: **fundido de entrada de 15 %** y **degradado de 25 %**. | §5.3 corregido. |
 | 13 | **Zonas en el código.** | §1.8 tal cual (sin editor de zonas). |
 | 14 | Walkover y secretaría **se mantienen**. | «Más opciones» los conserva. |
