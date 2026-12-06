@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### Resultado rápido y tarjeta «Resultado final» (P6)
+
+- «Resultado rápido» en la ficha del partido (`/admin/partidos/<id>/resultado-rapido`), pensado para el celular:
+  marcador, penales solo si quedó empatado, foto opcional con punto focal (tocar la foto) y zoom de 1,0 a 1,6
+  (1,2 por defecto) y crédito con el último usado. Al guardar, el partido queda finalizado con el marcador fijo
+  (`score_locked`), sin exigir nómina, goles ni cierre; la consola en vivo, la nómina y los eventos no cambian.
+  La foto queda con su encuadre y crédito en el álbum del partido (si no tiene, se crea uno en borrador).
+- Plantilla nueva `foto` (`/api/share/foto/<partido>/<formato>`), en 4:5 y 9:16 y en JPEG: foto en blanco y
+  negro con fundidos (en 9:16, 15 % de entrada y 25 % de degradado del título), marcador entre los escudos y
+  «PENALES 4 – 3» debajo si hubo. Sin foto, o con una marcada «contiene menores», sale la variante sin foto.
+  En la ficha del partido terminado: vista previa, descargas y el texto sugerido con «Foto: [crédito]».
+- Migración `0011` (solo aditiva): `matches.card_photo_media_id`, nullable, con `ON DELETE SET NULL`.
+
 ### Afiche «Próximo partido» (P4) para la liguilla
 
 - Plantilla nueva `afiche` (`/api/share/afiche/<partido>/<formato>`): fondo ilustrado fijo
