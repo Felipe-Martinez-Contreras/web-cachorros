@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/feedback'
 import { Pagination } from '@/components/ui/pagination'
+import { isPanelFeatureOn } from '@/config/panel'
 import { listMatchesAdmin, type MatchListView } from '@/features/matches/admin-queries'
 import { sportOptions } from '@/features/series/queries'
 import { upcomingJornadas } from '@/features/share/admin-queries'
@@ -46,7 +47,11 @@ const STATUS_VARIANT = {
 export default async function MatchesListPage({ searchParams }: Props) {
   const user = await requirePanelUser('matches:write')
   const { vista, serie, temporada, pagina } = await searchParams
-  const [options, jornadas] = await Promise.all([sportOptions(), upcomingJornadas(new Date())])
+  // La tarjeta de la jornada es anterior al afiche P4: apagada en el panel (src/config/panel.ts).
+  const [options, jornadas] = await Promise.all([
+    sportOptions(),
+    isPanelFeatureOn('legacyShareCards') ? upcomingJornadas(new Date()) : [],
+  ])
   const view = VIEWS.some((item) => item.value === vista) ? (vista as MatchListView) : 'proximos'
   const seasonId = isUuid(temporada) ? temporada : options.currentSeasonId
   const seriesId = isUuid(serie) ? serie : null
@@ -62,7 +67,7 @@ export default async function MatchesListPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Partidos"
-        description="Programa los partidos y, después de jugarlos, carga el resultado con sus goles y tarjetas."
+        description="Programa los partidos y, después de jugarlos, carga el resultado."
         action={
           <div className="flex flex-wrap gap-2">
             <NewLink href="/admin/partidos/jornada">Programar jornada</NewLink>
@@ -96,7 +101,7 @@ export default async function MatchesListPage({ searchParams }: Props) {
                     >
                       Descargar tarjeta
                     </Link>
-                    {can(user, 'social:write') && (
+                    {can(user, 'social:write') && isPanelFeatureOn('facebook') && (
                       <Link
                         href={`/admin/partidos/jornadas/${jornada.key}#facebook`}
                         className={buttonVariants({ variant: 'outline', size: 'lg' })}

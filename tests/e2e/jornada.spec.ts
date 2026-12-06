@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { isPanelFeatureOn } from '../../src/config/panel'
 import { ADMIN, drawCardPreview, expectAccessible, login } from './support'
 
 // Tarjeta «Jornada»: programar varias series contra el mismo rival y bajar una sola tarjeta con las series
 // elegidas. Los partidos usan fechas desde la 40: `e2e-clean` los borra antes de cada corrida.
 
-test('programar una jornada lleva a su tarjeta, con las series elegidas', async ({ page }, testInfo) => {
+test('programar una jornada (y su tarjeta, si está encendida)', async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === 'celular'
   const round = isMobile ? 46 : 47
   // Un día distinto por proyecto: si no, las dos corridas serían la misma jornada.
@@ -30,6 +31,16 @@ test('programar una jornada lleva a su tarjeta, con las series elegidas', async 
     page.getByRole('status').filter({ hasText: 'Se programaron 3 partidos' }).first(),
   ).toBeVisible()
 
+  // La tarjeta de la jornada es anterior al afiche P4: apagada en el panel (src/config/panel.ts). Cada partido
+  // tiene su afiche en su ficha.
+  if (!isPanelFeatureOn('legacyShareCards')) {
+    await expect(page.getByRole('link', { name: 'Ver tarjeta de la jornada' })).toHaveCount(0)
+    await expect(page.getByText('Cada partido tiene su afiche en su ficha')).toBeVisible()
+    await page.goto('/admin/partidos')
+    await expect(page.getByRole('heading', { name: 'Jornadas próximas', level: 2 })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Publicar en Facebook/ })).toHaveCount(0)
+    return
+  }
   await page.getByRole('link', { name: 'Ver tarjeta de la jornada' }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/partidos/jornadas/${day}_[0-9a-f-]{36}$`))
   await expect(page.getByRole('heading', { name: 'Tarjeta de la jornada', level: 1 })).toBeVisible()
