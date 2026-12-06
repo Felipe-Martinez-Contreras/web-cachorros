@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { PageHeader, ResourceList } from '@/components/admin/resource-list'
+import { isPanelFeatureOn } from '@/config/panel'
 import { publishedPublications } from '@/features/social-publishing/admin-queries'
 import { FacebookTabs } from '@/features/social-publishing/components/facebook-notices'
 import { PublicationRow } from '@/features/social-publishing/components/publication-row'
@@ -10,6 +12,8 @@ export const metadata: Metadata = { title: 'Facebook: publicadas' }
 
 export default async function FacebookPublishedPage() {
   const user = await requirePanelUser('social:write')
+  // Apagado: el club publica desde Meta Business Suite (src/config/panel.ts).
+  if (!isPanelFeatureOn('facebook')) notFound()
   const publications = await publishedPublications()
 
   return (

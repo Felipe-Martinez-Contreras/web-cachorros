@@ -1,6 +1,7 @@
 'use server'
 
 import { and, asc, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
+import { after } from 'next/server'
 import type { Tx } from '@/db/client'
 import {
   albumItems,
@@ -16,6 +17,7 @@ import {
   squadRegistrations,
   teams,
 } from '@/db/schema'
+import { warmMatchCard } from '@/features/share/warm'
 import type { ActionResult } from '@/lib/action-result'
 import { tags } from '@/lib/cache-tags'
 import { assertId, mutate, Rejection } from '@/lib/entity-action'
@@ -40,6 +42,18 @@ import {
 } from './schemas'
 
 type Result = Promise<ActionResult<{ id: string }>>
+
+/**
+ * Después de guardar, dibuja en segundo plano la tarjeta que muestra la ficha del partido (afiche o
+ * resultado final): así la vista previa ya está lista al abrirla.
+ */
+function warmingCard(result: ActionResult<{ id: string }>): ActionResult<{ id: string }> {
+  if (result.ok) {
+    const { id } = result.data
+    after(() => warmMatchCard(id))
+  }
+  return result
+}
 
 const nothing = z.unknown()
 const NOT_FOUND = 'No encontramos ese partido. Puede que lo hayan eliminado.'
@@ -129,7 +143,7 @@ export async function crearPartido(input: unknown): Result {
         tags: matchTags({ id: row.id, ...values }),
       }
     },
-  })
+  }).then(warmingCard)
 }
 
 export async function actualizarPartido(id: string, input: unknown): Result {
@@ -178,7 +192,7 @@ export async function actualizarPartido(id: string, input: unknown): Result {
         tags: [...matchTags({ id: matchId, ...values }), ...matchTags({ id: matchId, ...current })],
       }
     },
-  })
+  }).then(warmingCard)
 }
 
 /** Crea en un paso los partidos de varias series contra el mismo rival (especificación 7.4). */
@@ -275,7 +289,7 @@ export async function cambiarEstadoPartido(id: string, input: unknown): Result {
         tags: matchTags({ id: matchId, ...current }),
       }
     },
-  })
+  }).then(warmingCard)
 }
 
 export async function eliminarPartido(id: string): Result {
@@ -390,7 +404,7 @@ export async function anularResultado(id: string): Result {
         tags: matchTags({ id: matchId, competitionId, seriesId }),
       }
     },
-  })
+  }).then(warmingCard)
 }
 
 type LockedMatch = {
@@ -769,7 +783,7 @@ export async function finalizarPartido(id: string, input: unknown): Result {
         tags: matchTags(match),
       }
     },
-  })
+  }).then(warmingCard)
 }
 
 /**
@@ -849,7 +863,7 @@ export async function guardarResultadoRapido(id: string, input: unknown): Result
         tags: [...matchTags(match), ...(albumId ? [tags.gallery()] : [])],
       }
     },
-  })
+  }).then(warmingCard)
 }
 
 /** La foto de la tarjeta debe existir y ser una imagen (una con menores se acepta: la tarjeta sale sin ella). */

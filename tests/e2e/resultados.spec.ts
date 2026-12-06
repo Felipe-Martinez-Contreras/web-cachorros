@@ -39,7 +39,11 @@ test('programar un partido, cargar su resultado completo y verlo en el sitio en 
 
   // 2. Cargar el resultado completo: nómina, goleadores, tarjeta y cierre. Meta: ≤ 3 minutos.
   const startedAt = Date.now()
-  await row.getByRole('link', { name: 'Cargar resultado' }).click()
+  // «Cargar resultado» lleva a «Resultado rápido»; la carga completa sigue en su dirección.
+  const load = row.getByRole('link', { name: 'Cargar resultado' })
+  const quickHref = (await load.getAttribute('href')) ?? ''
+  expect(quickHref).toMatch(/^\/admin\/partidos\/[0-9a-f-]{36}\/resultado-rapido$/)
+  await page.goto(quickHref.replace(/-rapido$/, ''))
   await expect(page.getByRole('heading', { name: 'Cargar resultado', level: 1 })).toBeVisible()
   const scoreboard = page.getByRole('status', { name: 'Marcador actual' })
   await expect(scoreboard).toHaveText(/Cachorros 0 – 0 Los Litres/)
@@ -108,7 +112,9 @@ test('programar un partido, cargar su resultado completo y verlo en el sitio en 
   await page.goto('/admin/partidos?vista=jugados')
   const played = page.getByRole('listitem').filter({ hasText: `Fecha ${round}` })
   await expect(played.getByText('Club Deportivo Los Cachorros 2 – 1 Deportivo Los Litres')).toBeVisible()
-  await played.getByRole('link', { name: 'Corregir resultado' }).click()
+  const fix = played.getByRole('link', { name: 'Corregir resultado' })
+  await expect(fix).toHaveAttribute('href', quickHref)
+  await page.goto(quickHref.replace(/-rapido$/, ''))
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: /^Eliminar: 60' Gol/ }).click()
   await expect(page.getByText('Evento eliminado.')).toBeVisible()
@@ -141,8 +147,9 @@ test('programar una jornada crea un partido por serie con su hora', async ({ pag
   }
   await page.getByRole('button', { name: 'Programar 2 partidos' }).click()
   await expect(page.getByText('Se programaron 2 partidos.')).toBeVisible()
-  // Al terminar ofrece la tarjeta de la jornada; de ahí se vuelve a Partidos.
-  await expect(page.getByRole('link', { name: 'Ver tarjeta de la jornada' })).toBeVisible()
+  // Al terminar vuelve a Partidos (la tarjeta de la jornada está apagada en el panel: cada partido tiene su
+  // afiche en su ficha).
+  await expect(page.getByRole('link', { name: 'Ver tarjeta de la jornada' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Ir a Partidos' }).click()
   await expect(page).toHaveURL(/\/admin\/partidos$/)
   // La lista viene paginada: se filtra por serie para encontrar cada partido creado.

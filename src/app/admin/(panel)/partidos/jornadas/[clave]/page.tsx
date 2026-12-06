@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/admin/resource-list'
 import { Alert } from '@/components/ui/feedback'
+import { isPanelFeatureOn } from '@/config/panel'
 import { elegirOpcionesJornada } from '@/features/share/actions'
 import { jornadaAdmin, type ShareCardLink } from '@/features/share/admin-queries'
 import { CardPreview } from '@/features/share/components/card-preview'
@@ -33,6 +34,8 @@ const FORMATS: ShareFormat[] = ['vertical', 'cuadrado', 'historia', 'og']
 
 export default async function JornadaPage({ params, searchParams }: Props) {
   const user = await requirePanelUser('matches:write')
+  // Tarjeta anterior al afiche P4: apagada (src/config/panel.ts).
+  if (!isPanelFeatureOn('legacyShareCards')) notFound()
   const { clave } = await params
   const jornada = await jornadaAdmin(clave)
   if (!jornada) notFound()
@@ -40,7 +43,7 @@ export default async function JornadaPage({ params, searchParams }: Props) {
   // Lo elegido en «Series y fotos» viaja en la dirección; si no viene, todas las series y las fotos de siempre.
   const chosenSeries = parseSeries(typeof series === 'string' ? series : null)
   const chosenPhotos = parsePhotos(typeof fotos === 'string' ? fotos : null)
-  const canPublish = can(user, 'social:write')
+  const canPublish = can(user, 'social:write') && isPanelFeatureOn('facebook')
   const [draft, facebook] = await Promise.all([
     jornadaDraft(jornada.key, chosenSeries, chosenPhotos),
     canPublish ? jornadaFacebookState(jornada.key) : null,

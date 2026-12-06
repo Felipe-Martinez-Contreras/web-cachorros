@@ -258,7 +258,11 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   de la tarjeta «jornada» y el `subject_key` de su publicación. La ruta pública la dibuja con todas sus series;
   con series o fotos elegidas sale de `GET /api/admin/tarjetas/jornada/[clave]/[formato]?series=&fotos=` (con
   sesión), y la publicación guarda lo elegido en `series_ids` / `photo_ids`.
-- **Publicación en Facebook (ADR 0009):** `src/features/social-publishing/`, sección propia del panel
+- **Publicación en Facebook (ADR 0009), hoy apagada:** el club publica desde Meta Business Suite;
+  `PANEL_FEATURES.facebook = false` (`src/config/panel.ts`) da 404 real en sus pantallas (desde `proxy.ts`,
+  con `isDisabledPanelPath()`), la saca de Inicio y la
+  tarea `tick` no la corre. Para reactivarla: `docs/integraciones/facebook.md` → «Reactivar la publicación».
+  `src/features/social-publishing/`, sección propia del panel
   (`/admin/facebook`: Programadas, Publicadas y Ajustes). Toda publicación es una fila de `social_publications`
   (único `(channel, kind, subject_key)`): se encola o se programa con `claimSubject()` (una fila descartada se
   reutiliza) y se publica con `processPublication()`, que la toma con `FOR UPDATE SKIP LOCKED`; nunca se llama a
@@ -327,6 +331,14 @@ se traducen con `constraints`. Los ids que llegan enlazados desde el cliente se 
 
 ### Panel (7)
 
+- **Ficha del partido** (`/admin/partidos/[id]`): un solo botón principal («Resultado rápido», o «Corregir
+  resultado» si ya terminó), solo la tarjeta del momento (`PosterSection`: el afiche P4 antes del partido, la P6
+  después) y, plegados, «Editar datos del partido» y «Estado, anular y eliminar». La consola en vivo y la carga
+  con nómina y eventos siguen en sus direcciones, pero la ficha no las ofrece; todo enlace al resultado del
+  panel (Inicio, lista y ficha) sale de `matchResultHref()` (la carga completa solo entre dos rivales). Su vista previa se pide siempre
+  al abrirla (sobre un estado de carga, sin JavaScript): las acciones del partido la dibujan antes con
+  `after(() => warmMatchCard(id))` (`src/features/share/warm.ts`, la misma cola de 1). Las tarjetas anteriores
+  (próximo, resultado, gol, jornada…) están apagadas en el panel con `PANEL_FEATURES.legacyShareCards`.
 - Cada pantalla verifica su permiso con `requirePanelUser('permiso')`. Un módulo nuevo se agrega a
   `src/components/admin/nav.ts` cuando su página existe: como pestaña de un grupo (`ADMIN_NAV`, cada una con
   su permiso) o, si va solo por dirección, en la lista de fuera del menú de `tests/unit/admin-nav.test.ts`.

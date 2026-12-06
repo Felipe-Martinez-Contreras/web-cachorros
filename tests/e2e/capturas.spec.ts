@@ -1,7 +1,12 @@
 // Capturas para el reporte de fase (360 px y 1280 px). playwright.config.ts las excluye de las pruebas normales:
 //   PowerShell:  $env:CAPTURAS = 'fase-2b'; pnpm test:e2e capturas; Remove-Item Env:CAPTURAS
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import sharp from 'sharp'
 import { isHiddenPath, isSectionHidden } from '../../src/config/secciones'
+import { adminSql } from './db'
 import { ADMIN, drawCardPreview, login, waitForTurnstile } from './support'
 
 const fase = process.env.CAPTURAS ?? ''
@@ -548,5 +553,85 @@ test.describe('capturas del reporte de fase', () => {
       await advanced.click()
       await page.screenshot({ path: `${dir}/noticia-formulario-avanzadas-${width}.png`, fullPage: true })
     }
+  })
+
+  test('ficha-partido: la ficha simple antes y después del partido (375 y 1280 px)', async ({
+    page,
+  }, testInfo) => {
+    test.skip(fase !== 'ficha-partido', 'Estas capturas son de la ficha del partido simple.')
+    test.setTimeout(180_000)
+    const isMobile = testInfo.project.name === 'celular'
+    // El reporte pide 375 px (no 360) en el celular.
+    if (isMobile) await page.setViewportSize({ width: 375, height: 812 })
+    const width = page.viewportSize()?.width ?? testInfo.project.name
+    const round = isMobile ? 58 : 59
+    const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10)
+    const photo = path.join(await mkdtemp(path.join(tmpdir(), 'e2e-')), 'e2e-ficha.jpg')
+    // Una «foto» de prueba con algo de forma (no un color plano): cielo, cancha y una figura.
+    await sharp({ create: { width: 1600, height: 1067, channels: 3, background: '#7a8ea3' } })
+      .composite([
+        {
+          input: Buffer.from(
+            '<svg width="1600" height="1067"><rect y="640" width="1600" height="427" fill="#3e6b3a"/>' +
+              '<circle cx="820" cy="300" r="90" fill="#e8c9a8"/><rect x="700" y="390" width="240" height="420" rx="40" fill="#111"/></svg>',
+          ),
+        },
+      ])
+      .jpeg()
+      .toFile(photo)
+
+    await login(page, ADMIN.email)
+    await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
+    await page.goto('/admin/partidos/nuevo')
+    await page.getByRole('combobox', { name: 'Serie' }).selectOption({ label: 'Segunda' })
+    await page.getByRole('combobox', { name: 'Visita' }).selectOption({ label: 'Deportivo Los Litres' })
+    await page.getByLabel('Día', { exact: true }).fill(day)
+    await page.getByLabel('Hora', { exact: true }).fill('15:30')
+    await page.getByRole('spinbutton', { name: /^Número de fecha/ }).fill(String(round))
+    await page.getByRole('combobox', { name: /^Fase/ }).selectOption('Cuartos de final')
+    await page.getByRole('button', { name: 'Programar partido' }).click()
+    await expect(page.getByText('Partido programado.')).toBeVisible()
+    const sql = adminSql()
+    const [match] = await sql<{ id: string }[]>`
+      select id from matches where round_number = ${round} order by created_at desc limit 1`
+    await sql.end()
+    await page.goto(`/admin/partidos/${match?.id ?? ''}`)
+
+    // Antes del partido: el afiche, con su vista previa ya dibujada.
+    const afiche = page.getByRole('img', { name: /^Vista previa: Afiche/ })
+    await expect(afiche).toHaveJSProperty('naturalWidth', 1080, { timeout: 60_000 })
+    await page.screenshot({ path: `${dir}/ficha-antes-${width}.png`, fullPage: true })
+    await page
+      .getByRole('main')
+      .locator('details', { hasText: 'Estado, anular y eliminar' })
+      .locator('summary')
+      .click()
+    await page.screenshot({ path: `${dir}/ficha-antes-estado-abierto-${width}.png`, fullPage: true })
+
+    // Después: resultado rápido con penales y foto.
+    await page.getByRole('link', { name: 'Resultado rápido' }).click()
+    await page
+      .getByRole('textbox', { name: /^Goles de / })
+      .first()
+      .fill('1')
+    await page
+      .getByRole('textbox', { name: /^Goles de / })
+      .last()
+      .fill('1')
+    await page
+      .getByRole('textbox', { name: /^Penales de / })
+      .first()
+      .fill('4')
+    await page
+      .getByRole('textbox', { name: /^Penales de / })
+      .last()
+      .fill('3')
+    await page.locator('input[type="file"]').setInputFiles(photo)
+    await expect(page.getByRole('button', { name: /^Elegir el punto focal/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Guardar resultado' }).click()
+    await expect(page.getByRole('region', { name: 'Tarjeta resultado final' })).toBeVisible()
+    const result = page.getByRole('img', { name: /^Vista previa: Resultado final/ })
+    await expect(result).toHaveJSProperty('naturalWidth', 1080, { timeout: 60_000 })
+    await page.screenshot({ path: `${dir}/ficha-despues-${width}.png`, fullPage: true })
   })
 })

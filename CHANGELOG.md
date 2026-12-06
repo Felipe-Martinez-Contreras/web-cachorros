@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### Ficha del partido más simple; Facebook apagado en el panel
+
+- La ficha del partido tiene un solo botón principal: «Resultado rápido» («Corregir resultado» si ya terminó).
+  Ya no ofrece «Iniciar en vivo» ni la carga con nómina y eventos (siguen en sus direcciones).
+- En Inicio y en la lista de partidos, «Cargar resultado» / «Corregir resultado» también llevan a «Resultado
+  rápido» (salvo en partidos entre dos rivales, que van a la carga completa).
+- Muestra solo la tarjeta del momento: el afiche (publicación e historia) antes del partido y el resultado
+  final (historia) después, con su vista previa al abrir la ficha (se dibuja en segundo plano al guardar),
+  «Descargar», «Compartir» y el texto sugerido. «Editar datos del partido» y «Estado, anular y eliminar» van
+  plegados.
+- Las tarjetas para redes anteriores (próximo partido, resultado, gol, jornada…) ya no se ofrecen en el panel
+  (ficha, Inicio, lista de partidos ni al programar una jornada). Siguen existiendo para el Open Graph.
+- Publicar o programar en Facebook queda apagado: no se ve en el panel y la tarea `tick` no publica nada
+  (`src/config/panel.ts`). El código y las tablas se conservan; cómo reactivarlo, en
+  `docs/integraciones/facebook.md`.
+
 ### Anular un resultado sin goles registrados
 
 - La ficha de un partido finalizado sin eventos ofrece «Anular resultado» (con confirmación): borra el marcador,

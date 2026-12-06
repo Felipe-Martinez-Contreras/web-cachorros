@@ -581,12 +581,12 @@ export function LiveConsole({ matchId, snapshot, senders, online: onlineActions 
         <>
           {finished && queue.queue.length === 0 && (
             <Alert variant="success" title="Partido finalizado">
-              <p>Las tarjetas para redes ya tienen el resultado final.</p>
+              <p>La tarjeta del resultado final ya está lista en la ficha del partido.</p>
               <Link
-                href={`/admin/partidos/${matchId}#tarjetas`}
+                href={`/admin/partidos/${matchId}#tarjeta-foto`}
                 className={buttonVariants({ variant: 'dark', size: 'lg', className: 'mt-2' })}
               >
-                Descargar y compartir tarjetas
+                Descargar y compartir la tarjeta
               </Link>
             </Alert>
           )}

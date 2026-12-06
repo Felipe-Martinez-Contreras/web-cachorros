@@ -6,7 +6,9 @@ import { ADMIN, expectAccessible, login } from './support'
 // dos formatos (JPEG) y texto sugerido. Los partidos usan fechas desde la 40: `e2e-clean` los borra antes de
 // cada corrida.
 
-test('la ficha de un partido programado ofrece el afiche en 4:5 y 9:16', async ({ page }, testInfo) => {
+test('la ficha de un partido programado es simple y ofrece el afiche en 4:5 y 9:16', async ({
+  page,
+}, testInfo) => {
   const isMobile = testInfo.project.name === 'celular'
   const round = isMobile ? 52 : 53
   const day = new Date(Date.now() + (isMobile ? 130 : 131) * 86_400_000).toISOString().slice(0, 10)
@@ -32,6 +34,35 @@ test('la ficha de un partido programado ofrece el afiche en 4:5 y 9:16', async (
   await page.goto(`/admin/partidos/${match?.id}`)
   const section = page.getByRole('region', { name: 'Afiche próximo partido' })
   await expect(section).toBeVisible()
+
+  // Ficha simple: un solo botón principal, solo el afiche (nada de las tarjetas viejas ni Facebook) y, plegados,
+  // los datos y el estado.
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: 'Resultado rápido' })).toBeVisible()
+  for (const name of ['Iniciar en vivo', 'Cargar resultado', 'Corregir resultado', /^Ver imagen/]) {
+    await expect(main.getByRole('link', { name })).toHaveCount(0)
+  }
+  for (const name of ['Tarjetas para redes', 'Facebook', 'Tarjeta resultado final']) {
+    await expect(main.getByRole('heading', { name, level: 2 })).toHaveCount(0)
+  }
+  await expect(main.getByText('historias y estados de WhatsApp')).toHaveCount(0)
+  // La vista previa se ve al abrir la ficha, sin «Ver imagen».
+  const preview = section.getByRole('img', { name: /^Vista previa: Afiche próximo partido/ })
+  await expect(preview).toHaveJSProperty('naturalWidth', 1080, { timeout: 30_000 })
+  // Plegados y cerrados: al abrirlos aparecen el formulario y el estado.
+  const edit = main.locator('details', { hasText: 'Editar datos del partido' })
+  await expect(edit).not.toHaveAttribute('open')
+  await expect(edit.getByRole('button', { name: 'Guardar', exact: true })).toBeHidden()
+  await edit.locator('summary').click()
+  await expect(edit.getByRole('combobox', { name: /^Fase/ })).toHaveValue('Cuartos de final')
+  const state = main.locator('details', { hasText: 'Estado, anular y eliminar' })
+  await state.locator('summary').click()
+  await expect(
+    state.getByRole('heading', { name: 'Postergar, suspender o cancelar', level: 2 }),
+  ).toBeVisible()
+  await expect(state.getByRole('button', { name: 'Eliminar partido' })).toBeVisible()
+  // Sin resultado no hay nada que anular.
+  await expect(state.getByRole('heading', { name: 'Anular resultado', level: 2 })).toHaveCount(0)
   // El texto sugerido (la vista previa repite el título en su texto alternativo).
   const caption = section.getByText(/^PRÓXIMO PARTIDO · Cuartos de final/)
   await expect(caption).toBeVisible()

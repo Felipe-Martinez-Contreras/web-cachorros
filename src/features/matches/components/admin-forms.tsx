@@ -11,6 +11,7 @@ import { useToast } from '@/components/admin/toast'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Alert } from '@/components/ui/feedback'
 import { Field, SelectField } from '@/components/ui/field'
+import { isPanelFeatureOn } from '@/config/panel'
 import { jornadaKey } from '@/features/share/lib/jornada'
 import type { ActionResult } from '@/lib/action-result'
 import { roundLabelChoices } from '../lib/round-label'
@@ -176,15 +177,19 @@ export function MatchdayForm({ action, defaults, seriesNames, options }: Matchda
           variant="success"
           title={done.count === 1 ? 'Se programó 1 partido' : `Se programaron ${done.count} partidos`}
         >
-          Ya puedes descargar o publicar la tarjeta de la jornada, con todas sus series en una sola imagen.
+          {isPanelFeatureOn('legacyShareCards')
+            ? 'Ya puedes descargar o publicar la tarjeta de la jornada, con todas sus series en una sola imagen.'
+            : 'Cada partido tiene su afiche en su ficha, listo para descargar.'}
         </Alert>
         <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/admin/partidos/jornadas/${done.key}`}
-            className={buttonVariants({ variant: 'dark', size: 'lg' })}
-          >
-            Ver tarjeta de la jornada
-          </Link>
+          {isPanelFeatureOn('legacyShareCards') && (
+            <Link
+              href={`/admin/partidos/jornadas/${done.key}`}
+              className={buttonVariants({ variant: 'dark', size: 'lg' })}
+            >
+              Ver tarjeta de la jornada
+            </Link>
+          )}
           <Link href="/admin/partidos" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             Ir a Partidos
           </Link>

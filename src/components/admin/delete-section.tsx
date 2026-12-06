@@ -1,4 +1,5 @@
 import type { ActionResult } from '@/lib/action-result'
+import { cn } from '@/lib/cn'
 import { ActionButton } from './action-button'
 
 type DeleteSectionProps = {
@@ -10,6 +11,8 @@ type DeleteSectionProps = {
   redirectTo: string
   buttonLabel: string
   successMessage: string
+  /** Para ajustar el espacio de arriba (por ejemplo, dentro de un plegado). */
+  className?: string
 }
 
 /** Zona de eliminación al pie de una pantalla de edición: siempre con confirmación (especificación 7.1). */
@@ -20,11 +23,12 @@ export function DeleteSection({
   redirectTo,
   buttonLabel,
   successMessage,
+  className,
 }: DeleteSectionProps) {
   return (
     <section
       aria-labelledby="eliminar-titulo"
-      className="mt-10 grid max-w-2xl gap-2 border-t border-neutral-200 pt-6"
+      className={cn('mt-10 grid max-w-2xl gap-2 border-t border-neutral-200 pt-6', className)}
     >
       <h2 id="eliminar-titulo" className="text-lg font-bold">
         Eliminar

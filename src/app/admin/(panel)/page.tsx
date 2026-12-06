@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Alert } from '@/components/ui/feedback'
+import { isPanelFeatureOn } from '@/config/panel'
 import { listClubMatchesBetween, type MatchAdminListItem } from '@/features/matches/admin-queries'
 import { groupHomeMatches, homeMatchWindow } from '@/features/matches/lib/home-window'
+import { matchResultHref } from '@/features/matches/lib/result-href'
 import { listPendingNews } from '@/features/news/admin-queries'
 import { recentShareCards } from '@/features/share/admin-queries'
 import { ShareCards } from '@/features/share/components/share-cards'
@@ -76,7 +78,7 @@ function MatchList({
                     </Link>
                   )}
                   <Link
-                    href={`/admin/partidos/${match.id}/resultado`}
+                    href={matchResultHref(match)}
                     className={buttonVariants({ variant: highlight ? 'dark' : 'outline', size: 'lg' })}
                   >
                     {played ? 'Corregir resultado' : 'Cargar resultado'}
@@ -117,8 +119,8 @@ export default async function AdminHomePage() {
     can(user, 'matches:write') ? listClubMatchesBetween(window.from, window.to) : [],
     can(user, 'news:write') ? listPendingNews() : [],
     getSystemRuns(),
-    can(user, 'matches:write') ? recentShareCards(now) : [],
-    can(user, 'social:write') ? facebookNotices(now) : null,
+    can(user, 'matches:write') && isPanelFeatureOn('legacyShareCards') ? recentShareCards(now) : [],
+    can(user, 'social:write') && isPanelFeatureOn('facebook') ? facebookNotices(now) : null,
   ])
   const groups = groupHomeMatches(matches, now)
   const health = systemHealth(runs, now)

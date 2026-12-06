@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/admin/resource-list'
+import { isPanelFeatureOn } from '@/config/panel'
 import {
   facebookStatus,
   recentlyDiscardedScheduled,
@@ -19,6 +21,8 @@ export const metadata: Metadata = { title: 'Facebook: programadas' }
 
 export default async function FacebookScheduledPage() {
   const user = await requirePanelUser('social:write')
+  // Apagado: el club publica desde Meta Business Suite (src/config/panel.ts).
+  if (!isPanelFeatureOn('facebook')) notFound()
   const [status, scheduled, discarded] = await Promise.all([
     facebookStatus(),
     scheduledPublications(),

@@ -10,6 +10,7 @@ const state = vi.hoisted(() => {
     headers: new Headers(),
     updateTag: vi.fn(),
     revalidateTag: vi.fn(),
+    afterTasks: [] as (() => unknown)[],
   }
   ;(globalThis as { __nextTestState?: typeof value }).__nextTestState = value
   return value
@@ -22,6 +23,13 @@ vi.mock('next/cache', () => ({
   cacheTag: () => {},
   cacheLife: () => {},
   refresh: () => {},
+}))
+// `after()` fuera de una petición de Next falla: aquí solo se anota (no se dibujan tarjetas en las pruebas).
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => unknown) => {
+    state.afterTasks.push(task)
+  },
 }))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {

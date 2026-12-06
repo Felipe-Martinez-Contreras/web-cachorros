@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { isPanelFeatureOn } from '../../src/config/panel'
 import { adminSql } from './db'
 import { ADMIN, drawCardPreview, expectAccessible, login } from './support'
+
+// Facebook está apagado en el panel (src/config/panel.ts): el club publica desde Meta Business Suite.
+test.skip(!isPanelFeatureOn('facebook'), 'Facebook está apagado en el panel.')
 
 // Publicación en Facebook contra la Graph API simulada (`graph-mock.mjs`): nunca se llama a Facebook real.
 

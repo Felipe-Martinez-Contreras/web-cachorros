@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { isPanelFeatureOn } from '../../src/config/panel'
 import { ADMIN, expectAccessible, login } from './support'
+
+// Facebook está apagado en el panel (src/config/panel.ts): el club publica desde Meta Business Suite.
+test.skip(!isPanelFeatureOn('facebook'), 'Facebook está apagado en el panel.')
 
 // Programar en Facebook la tarjeta de una jornada y cancelarla. No se publica nada: la tarea `tick` no corre
 // en las e2e y la programada se cancela antes de su hora. Los partidos usan fechas desde la 40 (`e2e-clean`).

@@ -1,5 +1,9 @@
 # Publicación en la página de Facebook
 
+> **Hoy está apagada.** El club publica desde Meta Business Suite: el panel no ofrece publicar ni programar en
+> Facebook y la tarea `tick` no publica nada (tampoco la publicación automática semanal). El código, las tablas
+> y esta guía se conservan. Ver [Reactivar la publicación](#reactivar-la-publicacion).
+
 El sitio publica en la página de Facebook del club. Todo se maneja desde el menú del panel → **Facebook**
 (pestañas **Programadas**, **Publicadas** y **Ajustes**):
 
@@ -248,6 +252,24 @@ Repite los pasos 2 a 6 y reinicia la app. Hay que hacerlo si:
 | Código 368 | Facebook bloqueó temporalmente la publicación por sus reglas: se reintenta solo; si se repite, revisa la página |
 | «Falta conectar la página…» | Falta `FACEBOOK_PAGE_ID` o `FACEBOOK_PAGE_TOKEN` en `.env`, o no se reinició la app |
 | «Este sitio no es el de producción…» | Es staging: ver el paso 6 |
+
+## Reactivar la publicación
+
+1. En `src/config/panel.ts`, cambia `facebook: false` a `facebook: true` (un commit, un PR).
+2. Con eso vuelven solas (`proxy.ts` deja de responder 404 con `isDisabledPanelPath()`) las pantallas `/admin/facebook` (Programadas, Publicadas y Ajustes) y
+   `/admin/partidos/[id]/facebook`, la redirección de `/admin/configuracion/facebook`, los avisos de Inicio
+   (programadas y descartadas) y la publicación en la tarea `tick`.
+3. Lo que **no** vuelve solo, porque se sacó al simplificar la ficha del partido: la sección «Facebook» de la
+   ficha (con el botón «Publicar o programar en Facebook»). Para ofrecerla otra vez, agrégala en
+   `src/app/admin/(panel)/partidos/[id]/page.tsx` (la versión anterior está en el historial de git, en el PR
+   «ficha del partido simple»). La página de la jornada y su enlace «Publicar en Facebook» en la lista de
+   partidos dependen además de `legacyShareCards`.
+4. En las pruebas: `tests/e2e/facebook.spec.ts` y `facebook-programar.spec.ts` se saltan solas mientras la
+   bandera está en `false` y vuelven a correr al encenderla; vuelve a poner `/admin/facebook` en la lista de
+   módulos de `tests/e2e/panel-navegacion.spec.ts` (hoy espera 404) y, en
+   `tests/integration/news-actions.test.ts`, la tarea `tick` vuelve a responder `social` con su resumen.
+5. Antes de encender «Publicar en Facebook» en Ajustes, revisa que el token siga vigente
+   ([Renovar o cambiar el token](#renovar-o-cambiar-el-token)).
 
 ## Para quien mantiene el código
 
