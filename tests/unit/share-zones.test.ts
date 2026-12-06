@@ -53,15 +53,20 @@ describe('zonas del afiche P4', () => {
     })
   }
 
-  it('historia: nada sobre el 13 % ni bajo el 82 % (área segura)', () => {
+  it('historia: nada sobre el 13 % ni bajo el 87 % (área segura: 13 % arriba y 13 % abajo)', () => {
+    expect(STORY_SAFE_AREA).toEqual({ top: 13, bottom: 87 })
     for (const [name, [, y, , height]] of entries('historia')) {
       expect(y, name).toBeGreaterThanOrEqual(STORY_SAFE_AREA.top)
       expect(y + height, name).toBeLessThanOrEqual(STORY_SAFE_AREA.bottom + 1e-9)
     }
   })
 
-  it('los auspiciadores de la historia tienen 3,5 de alto', () => {
-    expect(AFICHE_ZONES.historia.auspiciadores[3]).toBe(3.5)
+  it('historia: los escudos, los datos y los auspiciadores crecen con el área segura nueva', () => {
+    expect(AFICHE_ZONES.historia.escudos[3]).toBeGreaterThanOrEqual(10)
+    expect(AFICHE_ZONES.historia.datos[3]).toBeGreaterThanOrEqual(4)
+    expect(AFICHE_ZONES.historia.auspiciadores[3]).toBeGreaterThanOrEqual(4)
+    const [, y, , height] = AFICHE_ZONES.historia.auspiciadores
+    expect(y + height).toBe(STORY_SAFE_AREA.bottom)
   })
 
   it('pasa las zonas a px', () => {
