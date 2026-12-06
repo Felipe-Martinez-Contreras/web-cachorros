@@ -33,6 +33,7 @@ export function FotoCard({
   const penalties = penaltiesLine(data.match)
   const column = scoreColumn(boxes.escudos, penalties !== null)
   const crest = boxes.escudos.height
+  const blend = FOTO_BLEND[format]
   return (
     <div
       style={{
@@ -75,8 +76,9 @@ export function FotoCard({
           left: 0,
           top: 0,
           width,
-          height: (FOTO_BLEND[format].titleShade / 100) * height,
-          backgroundImage: 'linear-gradient(180deg, rgba(11, 11, 12, 0.92) 0%, rgba(11, 11, 12, 0) 100%)',
+          height: (blend.titleShade / 100) * height,
+          // Suave: oscurece detrás del título y la serie, no toda la parte de arriba.
+          backgroundImage: `linear-gradient(180deg, rgba(11, 11, 12, ${blend.titleShadeAlpha}) 0%, rgba(11, 11, 12, ${(blend.titleShadeAlpha * 0.75).toFixed(2)}) 60%, rgba(11, 11, 12, 0) 100%)`,
         }}
       />
 
@@ -155,7 +157,7 @@ export function FotoCard({
         letterSpacing={DATA_TRACKING}
         lineHeight={fits.data.lines.length > 1 ? DATA_LINE_HEIGHT : 1}
       />
-      <SponsorStrip box={boxes.auspiciadores} sponsors={data.sponsors} metrics={fonts.data} />
+      <SponsorStrip box={boxes.auspiciadores} sponsors={data.sponsors} metrics={fonts.data} grow />
     </div>
   )
 }

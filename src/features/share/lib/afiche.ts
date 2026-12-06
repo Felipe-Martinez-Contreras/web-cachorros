@@ -188,18 +188,28 @@ export function crestsCenter(box: ZoneBox) {
 }
 
 /** Medida de cada logo de la franja: el alto de la zona (80 %), sin pasar el ancho que le toca. */
-export function sponsorSlots(box: ZoneBox, sponsors: readonly CardSponsor[]) {
+/** Con `grow`, cuánto del alto de la franja usan los logos: más cuanto menos auspiciadores hay. */
+function growHeight(count: number): number {
+  if (count <= 2) return 1
+  if (count <= 4) return 0.95
+  if (count <= 6) return 0.88
+  return 0.8
+}
+
+export function sponsorSlots(box: ZoneBox, sponsors: readonly CardSponsor[], grow = false) {
   const count = sponsors.length
   const gap = count > 1 ? box.width * 0.035 : 0
   const slot = count > 0 ? (box.width - gap * (count - 1)) / count : 0
-  const maxHeight = box.height * 0.8
+  const maxHeight = box.height * (grow ? growHeight(count) : 0.8)
   return {
     gap,
     slot,
     sizes: sponsors.map((sponsor) => {
       if (!sponsor.image) return null
       const ratio = sponsor.image.width / sponsor.image.height
-      const logoHeight = Math.min(maxHeight, slot / ratio)
+      // Con pocos auspiciadores, un logo muy ancho no ocupa toda su casilla: queda proporcionado.
+      const maxWidth = grow ? Math.min(slot, box.width * 0.4) : slot
+      const logoHeight = Math.min(maxHeight, maxWidth / ratio)
       return { width: Math.round(logoHeight * ratio), height: Math.round(logoHeight) }
     }),
   }

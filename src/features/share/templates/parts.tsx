@@ -139,13 +139,16 @@ export function SponsorStrip({
   box,
   sponsors,
   metrics,
+  grow = false,
 }: {
   box: ZoneBox
   sponsors: readonly CardSponsor[]
   metrics: FontMetrics
+  /** Con pocos auspiciadores, los logos crecen para llenar mejor la franja (P6). */
+  grow?: boolean
 }) {
   if (sponsors.length === 0) return null
-  const { gap, slot, sizes } = sponsorSlots(box, sponsors)
+  const { gap, slot, sizes } = sponsorSlots(box, sponsors, grow)
   return (
     <div
       style={{

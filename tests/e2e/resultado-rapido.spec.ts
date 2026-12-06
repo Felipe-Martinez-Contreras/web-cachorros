@@ -7,7 +7,7 @@ import { adminSql } from './db'
 import { ADMIN, expectAccessible, login } from './support'
 
 // «Resultado rápido» en el celular: marcador empatado con penales, foto con punto focal y zoom, y la descarga
-// de la P6 «Resultado final» en 4:5. Fecha 54: `e2e-clean` borra el partido, su álbum y la foto.
+// de la P6 «Resultado final» en 9:16 (solo historias). Fecha 54: `e2e-clean` borra el partido, su álbum y la foto.
 
 test('carga el resultado rápido con penales y foto, y descarga la tarjeta', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'celular', 'La pantalla está pensada para el celular.')
@@ -26,7 +26,7 @@ test('carga el resultado rápido con penales y foto, y descarga la tarjeta', asy
   await page.getByLabel('Día', { exact: true }).fill(day)
   await page.getByLabel('Hora', { exact: true }).fill('15:30')
   await page.getByRole('spinbutton', { name: /^Número de fecha/ }).fill(String(round))
-  await page.getByRole('textbox', { name: /^Rótulo de la fecha/ }).fill('Cuartos de final')
+  await page.getByRole('combobox', { name: /^Fase/ }).selectOption('Cuartos de final')
   await page.getByRole('button', { name: 'Programar partido' }).click()
   await expect(page.getByText('Partido programado.')).toBeVisible()
 
@@ -88,13 +88,16 @@ test('carga el resultado rápido con penales y foto, y descarga la tarjeta', asy
   expect(saved?.focal_zoom).toBeCloseTo(1.4)
   expect(saved?.album_id).toBeTruthy()
 
+  // La P6 se publica solo en historias: no se ofrece el 4:5.
+  await expect(section.getByRole('link', { name: 'Descargar Resultado final con foto 4:5' })).toHaveCount(0)
   const href = await section
-    .getByRole('link', { name: 'Descargar Resultado final con foto 4:5' })
+    .getByRole('link', { name: 'Descargar Resultado final con foto 9:16' })
     .getAttribute('href')
-  expect(href).toMatch(/^\/api\/share\/foto\/[0-9a-f-]{36}\/vertical\?v=[0-9a-z]+&descargar=1$/)
+  expect(href).toMatch(/^\/api\/share\/foto\/[0-9a-f-]{36}\/historia\?v=[0-9a-z]+&descargar=1$/)
   const response = await page.request.get(href ?? '')
   expect(response.status()).toBe(200)
   expect(response.headers()['content-type']).toBe('image/jpeg')
   const meta = await sharp(await response.body()).metadata()
-  expect({ width: meta.width, height: meta.height }).toEqual({ width: 1080, height: 1350 })
+  expect({ width: meta.width, height: meta.height }).toEqual({ width: 1080, height: 1920 })
+  expect((await page.request.get((href ?? '').replace('/historia?', '/vertical?'))).status()).toBe(404)
 })

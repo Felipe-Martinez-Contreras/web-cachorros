@@ -19,7 +19,7 @@ test('la ficha de un partido programado ofrece el afiche en 4:5 y 9:16', async (
   await page.getByLabel('Día', { exact: true }).fill(day)
   await page.getByLabel('Hora', { exact: true }).fill('15:30')
   await page.getByRole('spinbutton', { name: /^Número de fecha/ }).fill(String(round))
-  await page.getByRole('textbox', { name: /^Rótulo de la fecha/ }).fill('Cuartos de final')
+  await page.getByRole('combobox', { name: /^Fase/ }).selectOption('Cuartos de final')
   await page.getByRole('button', { name: 'Programar partido' }).click()
   await expect(page.getByText('Partido programado.')).toBeVisible()
 

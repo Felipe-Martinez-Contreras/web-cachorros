@@ -63,7 +63,9 @@ export const AFICHE_BACKGROUND_REGIONS: Record<ZoneFormat, { paperEnd: number; b
 /**
  * P6 «Resultado final» (foto completa): lienzo negro, todo el texto claro. La foto ocupa su zona y los
  * fundidos se queman en ella (`images.ts`); el título lleva un degradado oscuro arriba. La foto termina
- * (ya en negro total) antes de los escudos: el marcador va siempre sobre negro liso.
+ * (ya en negro total) antes de los escudos: el marcador va siempre sobre negro liso. Se publica solo en
+ * historias (9:16): ahí la foto es la protagonista, desde arriba hasta el 70 %, y debajo van escudos,
+ * marcador, datos y auspiciadores hasta el 87 %. El 4:5 se conserva en el código, pero no se ofrece.
  */
 export const FOTO_ZONES = {
   vertical: {
@@ -76,14 +78,14 @@ export const FOTO_ZONES = {
     auspiciadores: [6, 88, 88, 8],
   },
   historia: {
-    foto: [0, 8, 100, 51],
+    foto: [0, 0, 100, 70],
     titulo: [6, 13.5, 88, 8],
     serie: [6, 22, 40, 2.8],
     fase: [48, 22, 46, 2.8],
-    // Hasta el 87 % del área segura, como el afiche.
-    escudos: [6, 60, 88, 13],
-    datos: [6, 75, 88, 4.2],
-    auspiciadores: [6, 81.5, 88, 5],
+    // Del 70 % al 87 % del área segura, sin huecos: escudos y marcador, datos y auspiciadores.
+    escudos: [6, 70, 88, 8],
+    datos: [6, 78.6, 88, 3.2],
+    auspiciadores: [6, 82.4, 88, 4.6],
   },
 } as const satisfies Record<ZoneFormat, Record<string, Zone>>
 
@@ -96,18 +98,41 @@ export const FOTO_NO_PHOTO_CRESTS: Record<ZoneFormat, Zone> = {
 }
 
 /**
- * Cómo se funde la foto con el negro (en fracciones de su alto): entra desde arriba hasta `fadeIn` y sale
- * desde `fadeOutFrom` hasta el pie, donde llega a negro total; la salida es una curva (`fadeOutPower`) que
- * oscurece rápido al principio, así lo que queda cerca de los escudos ya casi no se ve. `titleShade`: hasta dónde llega el degradado oscuro del título (en % del
- * lienzo). `faceY`: a qué altura del lienzo va el punto focal. En la historia, fundido de 15 % y degradado de
- * 25 % (pregunta 12 del plan): así la cara no queda oscurecida.
+ * Cómo se funde la foto con el negro (en fracciones de su alto): entra desde arriba hasta `fadeIn` (0: sin
+ * fundido de entrada) y sale desde `fadeOutFrom` hasta el pie, donde llega a negro total; `fadeOutPower` > 1
+ * oscurece más rápido al principio. `titleShade`: hasta dónde llega el degradado oscuro del título (en % del
+ * lienzo) y `titleShadeAlpha`, cuán oscuro parte. `faceY`: a qué altura del lienzo va el punto focal (la cara);
+ * si el encuadre no alcanza, la foto baja dentro de su zona (`fotoPlacement`).
+ * Historia: la foto desde arriba, fundido a negro del 58 % al 70 % del lienzo, solo un degradado suave
+ * detrás del título y la serie, y la cara al 38 %, bajo la línea de serie y fase.
  */
 export const FOTO_BLEND: Record<
   ZoneFormat,
-  { fadeIn: number; fadeOutFrom: number; fadeOutPower: number; titleShade: number; faceY: number }
+  {
+    fadeIn: number
+    fadeOutFrom: number
+    fadeOutPower: number
+    titleShade: number
+    titleShadeAlpha: number
+    faceY: number
+  }
 > = {
-  vertical: { fadeIn: 0.3, fadeOutFrom: 0.5, fadeOutPower: 2, titleShade: 30, faceY: 0.32 },
-  historia: { fadeIn: 0.15, fadeOutFrom: 0.5, fadeOutPower: 2, titleShade: 25, faceY: 0.28 },
+  vertical: {
+    fadeIn: 0.3,
+    fadeOutFrom: 0.5,
+    fadeOutPower: 2,
+    titleShade: 30,
+    titleShadeAlpha: 0.92,
+    faceY: 0.32,
+  },
+  historia: {
+    fadeIn: 0,
+    fadeOutFrom: 58 / 70,
+    fadeOutPower: 1,
+    titleShade: 30,
+    titleShadeAlpha: 0.62,
+    faceY: 0.38,
+  },
 }
 
 /** El punto focal dentro de la foto (fracción de su alto), desde la altura pedida en el lienzo. */

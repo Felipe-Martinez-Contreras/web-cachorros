@@ -82,7 +82,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
         <PosterSection
           card={foto}
           heading="Tarjeta resultado final"
-          description="Marcador, penales, serie, fase, cancha, foto y auspiciadores salen del partido. Sin foto (o con una marcada con menores), sale la versión sin foto."
+          description="Para historias (9:16). Marcador, penales, serie, fase, cancha, foto y auspiciadores salen del partido. Sin foto (o con una marcada con menores), sale la versión sin foto."
         />
       )}
       {afiche && (

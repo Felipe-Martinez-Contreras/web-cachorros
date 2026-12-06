@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### P6 «Resultado final» solo para historias, y fase como lista
+
+- La P6 se publica solo en historias (9:16): la ficha del partido y «Resultado rápido» ofrecen solo esa
+  descarga (el 4:5 responde 404). Distribución nueva: la foto desde arriba hasta el 70 %, con el fundido a
+  negro del 58 % al 70 % y solo un degradado suave detrás del título y la serie; la cara al 38 % (si el
+  encuadre no alcanza, la foto baja y su borde se funde a negro); un poco más de brillo y
+  contraste; debajo, escudos y marcador, fecha y cancha, y auspiciadores hasta el 87 %, sin huecos. Con
+  pocos auspiciadores, los logos crecen.
+- Al crear o editar un partido, la fase se elige de una lista (Fecha N, Octavos de final, Cuartos de final,
+  Semifinal, Final, Final campeón general); se sigue guardando en `round_label`. Un rótulo escrito antes a mano
+  se conserva como opción.
+- «Resultado rápido» trae el crédito «BF click Fotos» la primera vez; después, el último usado.
+
 ### Resultado rápido y tarjeta «Resultado final» (P6)
 
 - «Resultado rápido» en la ficha del partido (`/admin/partidos/<id>/resultado-rapido`), pensado para el celular:

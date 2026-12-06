@@ -1,6 +1,12 @@
 // Reglas del «Resultado rápido» (vía rápida del plan de jornadas, §11): solo el marcador y, si terminó
 // empatado, los penales. Las usan el esquema (servidor) y el formulario (qué mostrar) por igual.
 
+/**
+ * Crédito de la primera foto de una tarjeta, cuando todavía no hay uno usado (lo pidió el club: el fotógrafo
+ * de los partidos). Después se rellena con el último usado.
+ */
+export const DEFAULT_PHOTO_CREDIT = 'BF click Fotos'
+
 /** Zoom de la foto de la tarjeta «Resultado final»: de 1,0 a 1,6; por defecto 1,2. */
 export const CARD_PHOTO_ZOOM = { min: 1, max: 1.6, step: 0.05, default: 1.2 } as const
 

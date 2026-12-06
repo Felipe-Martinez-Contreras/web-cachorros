@@ -85,6 +85,11 @@ describe('resultado rápido', () => {
     expect((await readMatch(id)).status).toBe('programado')
   })
 
+  it('la primera vez, el crédito viene con «BF click Fotos»', async () => {
+    await actAs('admin')
+    expect((await getQuickResult(await newMatch(8)))?.lastCredit).toBe('BF click Fotos')
+  })
+
   it('deja el partido finalizado con el marcador fijo, sin nómina ni goles', async () => {
     const id = await newMatch(2)
     const result = await actions.guardarResultadoRapido(id, input({ homeScore: '2', awayScore: '0' }))

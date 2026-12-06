@@ -241,6 +241,25 @@ describe('textos del afiche', () => {
     })
   }
 
+  it('en la P6, con pocos auspiciadores los logos crecen (sin pasarse de la zona)', () => {
+    const box = zoneBox([6, 82.4, 88, 4.6], 1080, 1920)
+    const logo = (id: string): CardSponsor => ({
+      id,
+      name: id,
+      file: null,
+      image: { src: '', width: 600, height: 200 },
+    })
+    const height = (count: number, grow: boolean) =>
+      sponsorSlots(
+        box,
+        Array.from({ length: count }, (_, index) => logo(String(index))),
+        grow,
+      ).sizes[0]?.height ?? 0
+    expect(height(2, true)).toBeGreaterThan(height(2, false))
+    expect(height(2, true)).toBeLessThanOrEqual(box.height)
+    expect(height(8, true)).toBe(height(8, false))
+  })
+
   it('la franja reparte hasta 8 auspiciadores sin pasarse de la zona', () => {
     const box = zoneBox(AFICHE_ZONES.historia.auspiciadores, 1080, 1920)
     const sponsors: CardSponsor[] = Array.from({ length: MAX_AFICHE_SPONSORS }, (_, index) => ({

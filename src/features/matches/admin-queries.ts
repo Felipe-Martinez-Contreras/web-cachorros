@@ -17,6 +17,7 @@ import {
 } from '@/db/schema'
 import { mediaUrl } from '@/lib/images/dto'
 import { compareEvents } from './lib/match-clock'
+import { DEFAULT_PHOTO_CREDIT } from './lib/quick-result'
 
 // Lecturas del panel: sin caché, siempre el estado actual. Aquí se ven los nombres completos.
 
@@ -416,5 +417,9 @@ export async function getQuickResult(id: string) {
           containsMinors: photo.containsMinors,
         }
       : null
-  return { match, photo: current, lastCredit: current?.credit ?? last?.credit ?? '' }
+  return {
+    match,
+    photo: current,
+    lastCredit: current?.credit ?? last?.credit ?? DEFAULT_PHOTO_CREDIT,
+  }
 }
