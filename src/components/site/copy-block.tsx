@@ -8,7 +8,16 @@ import { buttonVariants } from '@/components/ui/button'
  * Texto listo para pegar (por ejemplo, los datos de transferencia) con un botón «Copiar». Sin JavaScript
  * el bloque se ve igual y se puede seleccionar a mano; el botón aparece solo después de montar.
  */
-export function CopyBlock({ text, buttonLabel }: { text: string; buttonLabel: string }) {
+export function CopyBlock({
+  text,
+  buttonLabel,
+  copiedMessage = 'Datos copiados: pégalos en la app de tu banco.',
+}: {
+  text: string
+  buttonLabel: string
+  /** Aviso después de copiar (lo lee el lector de pantalla). */
+  copiedMessage?: string
+}) {
   const uid = useId()
   const [enhanced, setEnhanced] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -45,7 +54,7 @@ export function CopyBlock({ text, buttonLabel }: { text: string; buttonLabel: st
           </button>
         )}
         <span role="status" className="text-meta">
-          {copied ? 'Datos copiados: pégalos en la app de tu banco.' : ''}
+          {copied ? copiedMessage : ''}
         </span>
       </div>
     </div>

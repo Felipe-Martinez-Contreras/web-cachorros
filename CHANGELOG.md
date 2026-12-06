@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Sin publicar]
 
+### Afiche «Próximo partido» (P4) para la liguilla
+
+- Plantilla nueva `afiche` (`/api/share/afiche/<partido>/<formato>`): fondo ilustrado fijo
+  (`docs/diseno/plantillas/`, escalado con `node scripts/run.mjs afiche-fondos` a `src/assets/cards/`), título
+  en Anton (OFL) y datos en Barlow Condensed, en 4:5 y 9:16 y en JPEG. Zonas del plan de jornadas (§5.3) en
+  `src/features/share/lib/zones.ts`; cada texto se mide con los anchos reales de la fuente y siempre cabe.
+- Fase desde el rótulo del partido (vacío, no se muestra), serie, rival con su escudo en blanco, día, hora,
+  cancha y hasta 8 auspiciadores activos en blanco.
+- En la ficha del partido (programado): «Afiche próximo partido», con vista previa, descarga y «Compartir» de los
+  dos formatos y el texto sugerido para copiar. Sin migraciones.
+
 ### Respaldos sin «Killed» por escrituras pendientes
 
 - El kernel de la VM tiene un tope absoluto de páginas sucias (`deploy/sysctl-cachorros.conf`: 16 MB para

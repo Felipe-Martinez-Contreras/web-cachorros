@@ -10,7 +10,8 @@ import { matchFormOptions } from '@/features/matches/admin-options'
 import { getMatchAdmin } from '@/features/matches/admin-queries'
 import { MatchForm, MatchStatusForm } from '@/features/matches/components/admin-forms'
 import { toSantiagoWallTime } from '@/features/matches/lib/schedule'
-import { matchShareCards } from '@/features/share/admin-queries'
+import { matchAficheCard, matchShareCards } from '@/features/share/admin-queries'
+import { AficheSection } from '@/features/share/components/afiche-section'
 import { ShareCards } from '@/features/share/components/share-cards'
 import { matchFacebookState } from '@/features/social-publishing/admin-queries'
 import { PublicationRow } from '@/features/social-publishing/components/publication-row'
@@ -24,11 +25,12 @@ export const metadata: Metadata = { title: 'Editar partido' }
 export default async function EditMatchPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePanelUser('matches:write')
   const { id } = await params
-  const [match, options, cards, facebook] = await Promise.all([
+  const [match, options, cards, facebook, afiche] = await Promise.all([
     isUuid(id) ? getMatchAdmin(id) : null,
     matchFormOptions(),
     isUuid(id) ? matchShareCards(id) : [],
     isUuid(id) ? matchFacebookState(id) : null,
+    isUuid(id) ? matchAficheCard(id) : null,
   ])
   if (!match) notFound()
   const { date, time } = toSantiagoWallTime(match.kickoffAt)
@@ -68,6 +70,8 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
           )
         }
       />
+
+      {afiche && <AficheSection afiche={afiche} />}
 
       {cards.length > 0 && (
         <section aria-labelledby="tarjetas" className="mb-10 grid gap-3">

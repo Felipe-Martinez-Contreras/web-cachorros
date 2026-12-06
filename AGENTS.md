@@ -69,7 +69,8 @@ detrás de Cloudflare.
 | `pnpm admin:create` | Crea un administrador (no hay registro público); `--restablecer` cambia su contraseña |
 | `pnpm content:pending` | Regenera `docs/pendientes-contenido.md` |
 | `pnpm build:scripts` | Empaqueta `scripts/` con esbuild a `.mjs` autocontenidos |
-| `node scripts/run.mjs share-preview` | Dibuja «Próximo partido» y «Programación» con datos de ejemplo en `tmp/tarjetas/` (revisar un diseño sin la BD) |
+| `node scripts/run.mjs share-preview` | Dibuja «Próximo partido», «Programación» y el afiche P4 con datos de ejemplo en `tmp/tarjetas/` (revisar un diseño sin la BD) |
+| `node scripts/run.mjs afiche-fondos` | Escala los fondos del afiche P4 de `docs/diseno/plantillas/` a `src/assets/cards/` (se commitean; sube la revisión `afiche` en `DESIGN_REVISION`) |
 | `node scripts/run.mjs reprocess-logos [--limpiar]` | Reprocesa los escudos y logos subidos con un proceso anterior (recorte y medidas); `--limpiar` borra sus carpetas anteriores. En la VM: `docs/despliegue.md` |
 | `pnpm pwa:icons [archivo]` | Regenera los íconos de la PWA en `public/icons/` desde el escudo (por defecto `public/placeholder/escudo.svg`) |
 
