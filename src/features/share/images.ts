@@ -103,6 +103,18 @@ export async function prepareCardImages(data: ShareCardData, format: ShareFormat
   }
   if (data.kind === 'weekend') await fillTopLineLogo(data.topLine)
   if (data.kind === 'news' && data.photoFile) data.photo = await newsPhoto(data.photoFile)
+  if (data.kind === 'afiche') {
+    data.background = await aficheBackground(format)
+    for (const sponsor of data.sponsors) {
+      const bytes = sponsor.file ? await readMediaFile(sponsor.file) : null
+      sponsor.image = bytes
+        ? await whiteLogoImage(bytes, SPONSOR_LOGO_HEIGHT, { knockout: true }).catch((error: unknown) => {
+            logger.warn({ err: error }, 'no se pudo pasar a blanco el logo de un auspiciador')
+            return null
+          })
+        : null
+    }
+  }
   const crests = cardCrests(data)
   // El mismo escudo (el del club, un rival repetido) se trata una sola vez.
   const treated = new Map<string, CardCrest['bare']>()
@@ -127,7 +139,7 @@ export async function prepareCardImages(data: ShareCardData, format: ShareFormat
 /** Todos los escudos de una tarjeta. */
 function cardCrests(data: ShareCardData): CardCrest[] {
   const teams: (CardCrest | null)[] = []
-  if (data.kind === 'match' || data.kind === 'jornada')
+  if (data.kind === 'match' || data.kind === 'jornada' || data.kind === 'afiche')
     teams.push(data.match.home.crest, data.match.away.crest)
   if (data.kind === 'weekend') {
     teams.push(data.clubCrest)
@@ -228,40 +240,84 @@ async function fillTopLineLogo(line: MatchdayTopLine | null): Promise<void> {
 
 /** Alto del logo de la línea superior: el doble de lo que ocupa en la historia (la más alta). */
 const LOGO_HEIGHT = 160
+/** Alto de los logos de la franja de auspiciadores: el doble de lo que ocupan en la zona más alta. */
+const SPONSOR_LOGO_HEIGHT = 120
+
+/** Fondos fijos del afiche, ya escalados a su formato (`node scripts/run.mjs afiche-fondos`). */
+const CARD_ASSETS_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), 'src', 'assets', 'cards')
+const backgrounds = new Map<ShareFormat, Promise<string | null>>()
+
+/** El fondo del afiche en el formato pedido, como *data URI* JPEG (se lee una vez por proceso). */
+function aficheBackground(format: ShareFormat): Promise<string | null> {
+  let background = backgrounds.get(format)
+  if (!background) {
+    background = readFile(path.join(/* turbopackIgnore: true */ CARD_ASSETS_DIR, `p4-afiche-${format}.jpg`))
+      .then((bytes) => `data:image/jpeg;base64,${bytes.toString('base64')}`)
+      .catch((error: unknown) => {
+        logger.error({ err: error, format }, 'no se encontró el fondo del afiche')
+        backgrounds.delete(format)
+        return null
+      })
+    backgrounds.set(format, background)
+  }
+  return background
+}
+
+/** Logo de la línea superior en blanco, como *data URI* PNG (ver `whiteLogoImage`). */
+export async function whiteLogo(bytes: Buffer): Promise<string | null> {
+  return (await whiteLogoImage(bytes, LOGO_HEIGHT))?.src ?? null
+}
 
 /**
- * Logo de la línea superior en blanco, como *data URI* PNG: su silueta (lo opaco). Si no tiene transparencia
- * (un logo sobre fondo blanco), lo oscuro pasa a blanco y lo claro desaparece.
+ * Un logo en blanco, como *data URI* PNG de `height` px de alto (o menos, si es más chico), con sus medidas:
+ * su silueta (lo opaco). Si no tiene transparencia (un logo sobre fondo blanco), lo oscuro pasa a blanco y
+ * lo claro desaparece. Con `knockout`, un logo transparente de color también vacía lo claro de adentro (las
+ * letras blancas sobre un círculo rojo quedan caladas), salvo que ya sea casi todo claro (un logo blanco).
  */
-export async function whiteLogo(bytes: Buffer): Promise<string | null> {
+export async function whiteLogoImage(
+  bytes: Buffer,
+  height: number,
+  { knockout = false }: { knockout?: boolean } = {},
+): Promise<{ src: string; width: number; height: number } | null> {
   const { default: sharp } = await import('sharp')
   const { data, info } = await sharp(bytes, { limitInputPixels: 50_000_000 })
     .rotate()
     .trim()
-    .resize({ height: LOGO_HEIGHT, withoutEnlargement: true })
+    .resize({ height, withoutEnlargement: true })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
-  const { width, height } = info
-  if (width === 0 || height === 0) return null
+  const { width, height: logoHeight } = info
+  if (width === 0 || logoHeight === 0) return null
   const alphaAt = (x: number, y: number) => data[(y * width + x) * 4 + 3] ?? 0
   const opaque = [
     alphaAt(0, 0),
     alphaAt(width - 1, 0),
-    alphaAt(0, height - 1),
-    alphaAt(width - 1, height - 1),
+    alphaAt(0, logoHeight - 1),
+    alphaAt(width - 1, logoHeight - 1),
   ].every((alpha) => alpha >= 240)
+  const lightness = (i: number) =>
+    (0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0)) / 255
+  let solid = 0
+  let light = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if ((data[i + 3] ?? 0) < 128) continue
+    solid++
+    if (lightness(i) > 0.8) light++
+  }
+  const cutLight = opaque || (knockout && solid > 0 && light / solid < 0.6)
   for (let i = 0; i < data.length; i += 4) {
     const alpha = data[i + 3] ?? 0
-    const light = (0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0)) / 255
-    // Sin transparencia: lo que no es casi blanco pasa a blanco pleno (con el borde suavizado).
-    data[i + 3] = opaque ? Math.round(alpha * Math.min(1, Math.max(0, (0.92 - light) / 0.25))) : alpha
+    // Lo que no es casi blanco pasa a blanco pleno (con el borde suavizado); lo casi blanco desaparece.
+    data[i + 3] = cutLight
+      ? Math.round(alpha * Math.min(1, Math.max(0, (0.92 - lightness(i)) / 0.25)))
+      : alpha
     data[i] = 255
     data[i + 1] = 255
     data[i + 2] = 255
   }
-  const png = await sharp(data, { raw: { width, height, channels: 4 } })
+  const png = await sharp(data, { raw: { width, height: logoHeight, channels: 4 } })
     .png({ compressionLevel: 9 })
     .toBuffer()
-  return `data:image/png;base64,${png.toString('base64')}`
+  return { src: `data:image/png;base64,${png.toString('base64')}`, width, height: logoHeight }
 }

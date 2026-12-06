@@ -2,10 +2,12 @@ import 'server-only'
 import { and, asc, desc, eq, gte, inArray, lt } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
-import { matchEvents, matches, series, teams } from '@/db/schema'
+import { matchEvents, matches, series, siteSettings, teams } from '@/db/schema'
 import { startOfSantiagoDay } from '@/features/matches/lib/countdown'
-import { isClubMatch } from '@/features/matches/queries'
+import { isClubMatch, selectMatches } from '@/features/matches/queries'
 import { formatLongDate, fromIsoDate, toIsoDate } from '@/lib/format'
+import { isShareImageCached } from './images'
+import { aficheCaption } from './lib/afiche'
 import {
   addDays,
   matchCardVersion,
@@ -253,5 +255,54 @@ export async function jornadaAdmin(key: string): Promise<JornadaAdmin | null> {
       kickoffAt: row.kickoffAt.toISOString(),
     })),
     defaultSeries: rows.slice(0, MAX_JORNADA_SERIES).map((row) => row.seriesId),
+  }
+}
+
+export type AficheAdmin = {
+  id: string
+  version: string
+  slug: string
+  /** «Segunda: Cachorros vs Rival». */
+  title: string
+  /** Texto sugerido para acompañar el afiche. */
+  caption: string
+  /** ¿Ya está dibujada la vista previa (4:5)? Si no, se ofrece «Ver imagen» (abrir la página no dibuja). */
+  previewCached: boolean
+}
+
+/** El afiche P4 «Próximo partido» de un partido programado del club; `null` si no corresponde. */
+export async function matchAficheCard(matchId: string): Promise<AficheAdmin | null> {
+  const current = await shareVersionOf({ template: 'afiche', id: matchId, format: 'vertical' })
+  if (!current) return null
+  const [[row], [settings], previewCached] = await Promise.all([
+    selectMatches()
+      .where(and(eq(matches.id, matchId), isClubMatch))
+      .limit(1),
+    db
+      .select({ shortName: siteSettings.shortName })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, 1))
+      .limit(1),
+    isShareImageCached({ template: 'afiche', id: matchId, format: 'vertical' }, current.version),
+  ])
+  if (!row) return null
+  const clubSide = row.clubSide === 'visita' ? 'visita' : 'local'
+  const club = clubSide === 'local' ? row.home : row.away
+  const rival = clubSide === 'local' ? row.away : row.home
+  return {
+    id: row.id,
+    version: current.version,
+    slug: current.slug,
+    title: `${row.seriesName}: ${row.home.shortName} vs ${row.away.shortName}`,
+    caption: aficheCaption({
+      clubName: settings?.shortName ?? club.shortName,
+      rivalName: rival.shortName,
+      seriesName: row.seriesName,
+      roundLabel: row.roundLabel,
+      kickoffAt: row.kickoffAt.toISOString(),
+      venueName: row.venueName,
+      clubSide,
+    }),
+    previewCached,
   }
 }

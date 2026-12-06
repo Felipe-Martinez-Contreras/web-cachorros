@@ -31,6 +31,8 @@ export const SHARE_TEMPLATES = {
   resultados: 'weekend',
   jornada: 'jornada',
   noticia: 'news',
+  // P4 del plan de jornadas: afiche con fondo ilustrado, solo 4:5 y 9:16, en JPEG.
+  afiche: 'match',
 } as const
 
 export type ShareTemplate = keyof typeof SHARE_TEMPLATES
@@ -43,6 +45,35 @@ export const SHARE_TEMPLATE_LABELS: Record<ShareTemplate, string> = {
   resultados: 'Resultados del fin de semana',
   jornada: 'Jornada',
   noticia: 'Noticia',
+  afiche: 'Afiche próximo partido',
+}
+
+/** Plantillas que solo existen en algunos formatos (las demás, en todos). */
+const TEMPLATE_FORMATS: Partial<Record<ShareTemplate, readonly ShareFormat[]>> = {
+  afiche: ['vertical', 'historia'],
+  // La noticia es solo la imagen Open Graph.
+  noticia: ['og'],
+}
+
+/** Formatos en que se ofrece una plantilla. */
+export function templateFormats(template: ShareTemplate): readonly ShareFormat[] {
+  return TEMPLATE_FORMATS[template] ?? (Object.keys(SHARE_FORMATS) as ShareFormat[])
+}
+
+/**
+ * Plantillas que se entregan en JPEG en todos sus formatos: las de fondo ilustrado o foto completa pesan
+ * varias veces más en PNG (WhatsApp las comprime igual).
+ */
+const JPEG_TEMPLATES: ReadonlySet<ShareTemplate> = new Set(['afiche'])
+
+/** Extensión del archivo de una tarjeta: `jpg` para Open Graph y las plantillas en JPEG; si no, `png`. */
+export function shareExt({ template, format }: Pick<ShareRequest, 'template' | 'format'>): 'png' | 'jpg' {
+  return JPEG_TEMPLATES.has(template) ? 'jpg' : SHARE_FORMATS[format].ext
+}
+
+/** El afiche «Próximo partido» se ofrece solo para un partido programado (con día y hora vigentes). */
+export function aficheFitsStatus(status: string): boolean {
+  return status === 'programado'
 }
 
 export type MatchTemplate = 'resultado' | 'proximo' | 'gol'
@@ -98,8 +129,7 @@ export function parseShareRequest(template: string, id: string, format: string):
         ? parseJornadaKey(id) !== null
         : UUID.test(id)
   if (!valid) return null
-  // La noticia es solo la imagen Open Graph.
-  if (kind === 'news' && format !== 'og') return null
+  if (!templateFormats(template as ShareTemplate).includes(format as ShareFormat)) return null
   return { template: template as ShareTemplate, id: id.toLowerCase(), format: format as ShareFormat }
 }
 
@@ -116,12 +146,15 @@ export function shareUrl(template: ShareTemplate, id: string, format: ShareForma
 
 /** Archivo de la caché en disco, relativo a `SHARE_CACHE_DIR`. */
 export function shareCachePath({ template, id, format }: ShareRequest, version: string | number): string {
-  return `${template}/${id}-v${version}-${format}.${SHARE_FORMATS[format].ext}`
+  return `${template}/${id}-v${version}-${format}.${shareExt({ template, format })}`
 }
 
 /** Nombre del archivo al descargar: «resultado-2026-10-24-cuadrado.png». */
-export function shareFilename({ template, format }: ShareRequest, slug: string): string {
-  return `${template}-${slug}-${format}.${SHARE_FORMATS[format].ext}`.slice(0, 120)
+export function shareFilename(
+  { template, format }: Pick<ShareRequest, 'template' | 'format'>,
+  slug: string,
+): string {
+  return `${template}-${slug}-${format}.${shareExt({ template, format })}`.slice(0, 120)
 }
 
 /**
@@ -139,6 +172,8 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   // m3 / j3: barras más altas, recorte en la parte visible de la barra y banda de series más chica.
   proximo: 'm3',
   jornada: 'j3',
+  // a1: primera versión del afiche P4 (fondos v1).
+  afiche: 'a2',
 }
 
 /**

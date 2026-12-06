@@ -111,4 +111,27 @@ export type NewsCardData = {
   photoFile: string | null
 }
 
-export type ShareCardData = MatchCardData | WeekendCardData | JornadaCardData | NewsCardData
+/** Logo de un auspiciador en blanco para la franja de una tarjeta (lo llena `images.ts`, en la cola). */
+export type CardSponsor = {
+  id: string
+  name: string
+  /** Archivo del logo (relativo a `UPLOADS_DIR`); `null` si no tiene. */
+  file: string | null
+  image: { src: string; width: number; height: number } | null
+}
+
+/**
+ * P4 «Próximo partido» (afiche): el partido con el escudo del rival en un color, los auspiciadores activos
+ * (hasta `MAX_AFICHE_SPONSORS`) y el fondo fijo del formato (lo llena `images.ts`, en la cola).
+ */
+export type AficheCardData = {
+  kind: 'afiche'
+  template: 'afiche'
+  clubName: string
+  match: CardMatch
+  sponsors: CardSponsor[]
+  /** Fondo ya escalado al formato, como *data URI* JPEG. */
+  background: string | null
+}
+
+export type ShareCardData = MatchCardData | WeekendCardData | JornadaCardData | NewsCardData | AficheCardData

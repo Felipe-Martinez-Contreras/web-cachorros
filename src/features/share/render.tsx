@@ -15,6 +15,7 @@ import type {
   ShareCardData,
   WeekendCardData,
 } from './dto'
+import { FONT_DIR } from './fonts'
 import { BRAND } from './lib/brand'
 import {
   CHAR_EM,
@@ -29,6 +30,7 @@ import {
   weekendTitle,
 } from './lib/cards'
 import { type ScheduleLayout, scheduleTileLayout, TILE_LINE } from './lib/schedule-layout'
+import { AficheCard, aficheFonts } from './templates/afiche'
 
 // Plantillas de las tarjetas (especificación 2.8) con Satori (`next/og`): solo flexbox, fuentes TTF
 // estáticas y escudos como *data URI* PNG (trampa 8). Fondo negro, marcador en display condensada,
@@ -42,7 +44,6 @@ const LIVE = BRAND.live
 const DISPLAY = 'Archivo Condensed'
 const TEXT = 'Archivo'
 
-const FONT_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), 'src', 'assets', 'fonts', 'og')
 type CardFont = { name: string; data: Buffer; weight: 400 | 500 | 600 | 700 | 800; style: 'normal' }
 let fontsPromise: Promise<CardFont[]> | null = null
 
@@ -54,6 +55,7 @@ const FONT_FILES: { file: string; name: string; weight: CardFont['weight'] }[] =
   { file: 'BarlowCondensed-Medium.ttf', name: 'Barlow Condensed', weight: 500 },
   { file: 'BarlowCondensed-SemiBold.ttf', name: 'Barlow Condensed', weight: 600 },
   { file: 'BarlowCondensed-Bold.ttf', name: 'Barlow Condensed', weight: 700 },
+  { file: 'Anton-Regular.ttf', name: 'Anton', weight: 400 },
 ]
 
 function loadFonts() {
@@ -76,14 +78,29 @@ function loadFonts() {
 export async function renderShareCard(data: ShareCardData, format: ShareFormat): Promise<Buffer> {
   const { width, height } = SHARE_FORMATS[format]
   const layout: Layout = { width, height, s: width / 1080, wide: format === 'og', tall: height > 1500 }
-  const response = new ImageResponse(<Card data={data} layout={layout} />, {
-    width,
-    height,
-    fonts: await loadFonts(),
-  })
+  const element =
+    data.kind === 'afiche' && (format === 'vertical' || format === 'historia') ? (
+      <AficheCard data={data} format={format} fonts={await aficheFonts()} />
+    ) : (
+      <Card data={data} layout={layout} />
+    )
+  const response = new ImageResponse(element, { width, height, fonts: await loadFonts() })
   const png = Buffer.from(await response.arrayBuffer())
+  if (data.kind === 'afiche') return toCardJpeg(png)
   if (format !== 'og') return png
   return toOgJpeg(png)
+}
+
+/**
+ * Las plantillas con fondo ilustrado o foto en JPEG de calidad 88, sin submuestreo de color (4:4:4): así el
+ * naranjo y los textos finos no se manchan.
+ */
+async function toCardJpeg(png: Buffer): Promise<Buffer> {
+  const { default: sharp } = await import('sharp')
+  return sharp(png)
+    .flatten({ background: INK })
+    .jpeg({ quality: 88, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .toBuffer()
 }
 
 const OG_MAX_BYTES = 300 * 1024

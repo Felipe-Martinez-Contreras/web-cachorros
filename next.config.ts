@@ -8,8 +8,11 @@ const nextConfig: NextConfig = {
   // Sin optimizador de imágenes en runtime (especificación 2.7): las variantes se generan al subir.
   images: { unoptimized: true },
   serverExternalPackages: ['pino', 'postgres', 'sharp'],
-  // Las tarjetas para redes leen sus fuentes TTF en runtime (trampa 8): deben llegar al output standalone.
-  outputFileTracingIncludes: { '/api/share/**': ['./src/assets/fonts/og/*.ttf'] },
+  // Las tarjetas para redes leen sus fuentes TTF y los fondos del afiche en runtime (trampa 8): deben llegar al
+  // output standalone.
+  outputFileTracingIncludes: {
+    '/api/share/**': ['./src/assets/fonts/og/*.ttf', './src/assets/cards/*.jpg'],
+  },
   // CSP del sitio público (9.3), obligatoria, fija y compatible con la caché. El panel lleva la suya, con nonce, desde
   // proxy.ts: por eso se excluye aquí. /media (los PDF llevan su propia CSP `sandbox`) y /api (JSON, imágenes y
   // archivos, no páginas) tampoco la llevan.
