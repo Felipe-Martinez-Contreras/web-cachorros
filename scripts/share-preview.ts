@@ -8,6 +8,7 @@ import type {
   CardMatch,
   CardSponsor,
   CardTeam,
+  FotoCardData,
   JornadaCardData,
   MatchCardData,
   MatchdayData,
@@ -15,7 +16,7 @@ import type {
   ShareCardData,
   WeekendCardData,
 } from '@/features/share/dto'
-import { treatMatchdayPhoto, whiteLogo, whiteLogoImage } from '@/features/share/images'
+import { treatMatchdayPhoto, treatResultPhoto, whiteLogo, whiteLogoImage } from '@/features/share/images'
 import { type ShareFormat, shareExt } from '@/features/share/lib/cards'
 import { matchdayFrameBox, matchdayPanelGeometry, renderShareCard } from '@/features/share/render'
 import { crestScale } from '@/lib/images/crest'
@@ -512,6 +513,54 @@ async function main() {
       data: afiche({ ...quarterFinal, roundLabel: null, away: longRival }, []),
     },
   )
+  // P6 «Resultado final»: Cuartos de final de la Segunda, 1–1 con penales 4–3, con y sin foto. La foto es la
+  // del jugador de prueba (o la tuya en `tmp/fotos-muestra/personas/1.jpg`), con zoom 1,2.
+  const resultPhotos = new WeakMap<FotoCardData, PhotoInput>()
+  const foto = (data: CardMatch, photo: PhotoInput, sponsors: CardSponsor[]): FotoCardData => {
+    const card: FotoCardData = {
+      kind: 'foto',
+      template: 'foto',
+      clubName,
+      match: { ...data, status: 'finalizado' },
+      sponsors,
+      photoSource: null,
+      photo: null,
+    }
+    if (photo) resultPhotos.set(card, { ...photo, focal: { ...photo.focal, focalZoom: 1.2 } })
+    return card
+  }
+  const penaltiesMatch = {
+    ...quarterFinal,
+    homeScore: 1,
+    awayScore: 1,
+    homePenalties: 4,
+    awayPenalties: 3,
+    resolution: 'penales' as const,
+  }
+  cases.push(
+    {
+      name: 'foto-cuartos-segunda-penales',
+      formats: aficheFormats,
+      data: foto(penaltiesMatch, people[0] ?? null, await sponsorsOf(4)),
+    },
+    {
+      name: 'foto-cuartos-segunda-penales-sin-foto',
+      formats: aficheFormats,
+      data: foto(penaltiesMatch, null, await sponsorsOf(4)),
+    },
+    {
+      name: 'foto-visita-sin-penales-8-auspiciadores',
+      formats: aficheFormats,
+      data: foto(
+        away(
+          { ...longestRival, crest: test.anchoBlanco },
+          { seriesName: 'Honor', roundLabel: 'Fecha 7', homeScore: 0, awayScore: 3 },
+        ),
+        people[1] ?? null,
+        await sponsorsOf(8),
+      ),
+    },
+  )
   const backgrounds = {
     vertical: `data:image/jpeg;base64,${(await readFile(path.join(root, 'src', 'assets', 'cards', 'p4-afiche-vertical.jpg'))).toString('base64')}`,
     historia: `data:image/jpeg;base64,${(await readFile(path.join(root, 'src', 'assets', 'cards', 'p4-afiche-historia.jpg'))).toString('base64')}`,
@@ -531,6 +580,9 @@ async function main() {
       }
       if (item.data.kind === 'afiche' && (format === 'vertical' || format === 'historia'))
         item.data.background = backgrounds[format]
+      const resultPhoto = item.data.kind === 'foto' ? resultPhotos.get(item.data) : undefined
+      if (item.data.kind === 'foto' && resultPhoto && (format === 'vertical' || format === 'historia'))
+        item.data.photo = await treatResultPhoto(resultPhoto.bytes, resultPhoto.focal, format)
       const bytes = await renderShareCard(item.data, format)
       const file = `${item.name}-${format}.${shareExt({ template: item.data.template, format })}`
       await writeFile(path.join(OUT, file), bytes)

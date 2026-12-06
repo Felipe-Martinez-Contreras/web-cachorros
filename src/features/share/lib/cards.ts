@@ -33,6 +33,8 @@ export const SHARE_TEMPLATES = {
   noticia: 'news',
   // P4 del plan de jornadas: afiche con fondo ilustrado, solo 4:5 y 9:16, en JPEG.
   afiche: 'match',
+  // P6 del plan de jornadas: resultado con foto completa (o sin foto), solo 4:5 y 9:16, en JPEG.
+  foto: 'match',
 } as const
 
 export type ShareTemplate = keyof typeof SHARE_TEMPLATES
@@ -46,11 +48,13 @@ export const SHARE_TEMPLATE_LABELS: Record<ShareTemplate, string> = {
   jornada: 'Jornada',
   noticia: 'Noticia',
   afiche: 'Afiche próximo partido',
+  foto: 'Resultado final con foto',
 }
 
 /** Plantillas que solo existen en algunos formatos (las demás, en todos). */
 const TEMPLATE_FORMATS: Partial<Record<ShareTemplate, readonly ShareFormat[]>> = {
   afiche: ['vertical', 'historia'],
+  foto: ['vertical', 'historia'],
   // La noticia es solo la imagen Open Graph.
   noticia: ['og'],
 }
@@ -64,7 +68,7 @@ export function templateFormats(template: ShareTemplate): readonly ShareFormat[]
  * Plantillas que se entregan en JPEG en todos sus formatos: las de fondo ilustrado o foto completa pesan
  * varias veces más en PNG (WhatsApp las comprime igual).
  */
-const JPEG_TEMPLATES: ReadonlySet<ShareTemplate> = new Set(['afiche'])
+const JPEG_TEMPLATES: ReadonlySet<ShareTemplate> = new Set(['afiche', 'foto'])
 
 /** Extensión del archivo de una tarjeta: `jpg` para Open Graph y las plantillas en JPEG; si no, `png`. */
 export function shareExt({ template, format }: Pick<ShareRequest, 'template' | 'format'>): 'png' | 'jpg' {
@@ -174,6 +178,8 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   jornada: 'j3',
   // a1: primera versión del afiche P4 (fondos v1).
   afiche: 'a2',
+  // f1: primera versión de la P6 «Resultado final» (foto completa).
+  foto: 'f1',
 }
 
 /**

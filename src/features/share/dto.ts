@@ -134,4 +134,26 @@ export type AficheCardData = {
   background: string | null
 }
 
-export type ShareCardData = MatchCardData | WeekendCardData | JornadaCardData | NewsCardData | AficheCardData
+/**
+ * P6 «Resultado final» (foto completa): el partido con su marcador y penales, la foto de la tarjeta con su
+ * encuadre (ninguna marcada «contiene menores»: sin foto, la variante sin foto) y los auspiciadores.
+ */
+export type FotoCardData = {
+  kind: 'foto'
+  template: 'foto'
+  clubName: string
+  match: CardMatch
+  sponsors: CardSponsor[]
+  /** La foto de la tarjeta (relativa a `UPLOADS_DIR`) con su encuadre; `null`: variante sin foto. */
+  photoSource: MatchdayPhotoSource | null
+  /** La misma ya recortada, en blanco y negro y con sus fundidos, como *data URI* JPEG (la llena `images.ts`). */
+  photo: string | null
+}
+
+export type ShareCardData =
+  | MatchCardData
+  | WeekendCardData
+  | JornadaCardData
+  | NewsCardData
+  | AficheCardData
+  | FotoCardData

@@ -2,7 +2,7 @@ import 'server-only'
 import { and, asc, desc, eq, gte, inArray, lt } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
-import { matchEvents, matches, series, siteSettings, teams } from '@/db/schema'
+import { matchEvents, matches, mediaAssets, series, siteSettings, teams } from '@/db/schema'
 import { startOfSantiagoDay } from '@/features/matches/lib/countdown'
 import { isClubMatch, selectMatches } from '@/features/matches/queries'
 import { formatLongDate, fromIsoDate, toIsoDate } from '@/lib/format'
@@ -18,6 +18,7 @@ import {
   weekendOf,
   weekendTitle,
 } from './lib/cards'
+import { fotoCaption } from './lib/foto'
 import { groupJornadas, MAX_JORNADA_SERIES, parseJornadaKey } from './lib/jornada'
 import { lightCrestRevision } from './light-crest'
 import { matchdayRevision } from './matchday'
@@ -258,7 +259,8 @@ export async function jornadaAdmin(key: string): Promise<JornadaAdmin | null> {
   }
 }
 
-export type AficheAdmin = {
+export type PosterAdmin = {
+  template: 'afiche' | 'foto'
   id: string
   version: string
   slug: string
@@ -271,7 +273,7 @@ export type AficheAdmin = {
 }
 
 /** El afiche P4 «Próximo partido» de un partido programado del club; `null` si no corresponde. */
-export async function matchAficheCard(matchId: string): Promise<AficheAdmin | null> {
+export async function matchAficheCard(matchId: string): Promise<PosterAdmin | null> {
   const current = await shareVersionOf({ template: 'afiche', id: matchId, format: 'vertical' })
   if (!current) return null
   const [[row], [settings], previewCached] = await Promise.all([
@@ -290,6 +292,7 @@ export async function matchAficheCard(matchId: string): Promise<AficheAdmin | nu
   const club = clubSide === 'local' ? row.home : row.away
   const rival = clubSide === 'local' ? row.away : row.home
   return {
+    template: 'afiche',
     id: row.id,
     version: current.version,
     slug: current.slug,
@@ -302,6 +305,58 @@ export async function matchAficheCard(matchId: string): Promise<AficheAdmin | nu
       kickoffAt: row.kickoffAt.toISOString(),
       venueName: row.venueName,
       clubSide,
+    }),
+    previewCached,
+  }
+}
+
+/**
+ * La P6 «Resultado final» de un partido terminado del club, con el texto sugerido («Foto: [crédito]» si
+ * tiene foto); `null` si no corresponde.
+ */
+export async function matchFotoCard(matchId: string): Promise<PosterAdmin | null> {
+  const current = await shareVersionOf({ template: 'foto', id: matchId, format: 'vertical' })
+  if (!current) return null
+  const [[row], [settings], [photo], previewCached] = await Promise.all([
+    selectMatches()
+      .where(and(eq(matches.id, matchId), isClubMatch))
+      .limit(1),
+    db
+      .select({ shortName: siteSettings.shortName })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, 1))
+      .limit(1),
+    db
+      .select({ credit: mediaAssets.credit, containsMinors: mediaAssets.containsMinors })
+      .from(matches)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, matches.cardPhotoMediaId))
+      .where(eq(matches.id, matchId))
+      .limit(1),
+    isShareImageCached({ template: 'foto', id: matchId, format: 'vertical' }, current.version),
+  ])
+  if (!row) return null
+  const clubSide = row.clubSide === 'visita' ? 'visita' : 'local'
+  const club = clubSide === 'local' ? row.home : row.away
+  const rival = clubSide === 'local' ? row.away : row.home
+  return {
+    template: 'foto',
+    id: row.id,
+    version: current.version,
+    slug: current.slug,
+    title: `${row.seriesName}: ${row.home.shortName} ${row.homeScore}–${row.awayScore} ${row.away.shortName}`,
+    caption: fotoCaption({
+      clubName: settings?.shortName ?? club.shortName,
+      rivalName: rival.shortName,
+      seriesName: row.seriesName,
+      roundLabel: row.roundLabel,
+      venueName: row.venueName,
+      clubSide,
+      homeScore: row.homeScore,
+      awayScore: row.awayScore,
+      homePenalties: row.homePenalties,
+      awayPenalties: row.awayPenalties,
+      // Una foto con menores no sale en la tarjeta: tampoco su crédito.
+      credit: photo && !photo.containsMinors ? photo.credit : null,
     }),
     previewCached,
   }

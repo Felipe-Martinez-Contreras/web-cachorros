@@ -31,6 +31,7 @@ import {
   weekendOf,
   withDesignRevision,
 } from './lib/cards'
+import { fotoFitsStatus } from './lib/foto'
 import { jornadaStart, parseJornadaKey, selectJornadaMatches, weekendCardFor } from './lib/jornada'
 import { lightCrestRevision, loadLightCrest } from './light-crest'
 import { loadMatchday, loadTopLine, matchdayRevision, topLineRevision } from './matchday'
@@ -90,6 +91,17 @@ export async function shareVersionOf(request: ShareRequest): Promise<ShareVersio
       if (!row || !aficheFitsStatus(row.status)) return null
       const version = withDesignRevision('afiche', `${row.version}${await cardSponsorsRevision()}`)
       return { version, slug: row.slug }
+    }
+    case 'foto': {
+      const [row] = await db
+        .select({ version: matches.shareVersion, status: matches.status, slug: matches.slug })
+        .from(matches)
+        .where(and(eq(matches.id, request.id), isClubMatch))
+        .limit(1)
+      if (!row || !fotoFitsStatus(row.status)) return null
+      const photo = await cardPhotoOf(request.id)
+      const extra = shortHash([await cardSponsorsRevision(), photo?.key ?? ''])
+      return { version: withDesignRevision('foto', `${row.version}${extra}`), slug: row.slug }
     }
     case 'noticia': {
       const [row] = await db
@@ -328,6 +340,34 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
         background: null,
       }
     }
+    case 'foto': {
+      const [row] = await selectMatches()
+        .where(and(eq(matches.id, request.id), isClubMatch))
+        .limit(1)
+      if (!row || !fotoFitsStatus(row.status)) return null
+      const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>
+        cardCrest(crest, team.isOwnClub ? team.cardCrestStyle : 'blanco')
+      const [card, homeCrest, awayCrest, sponsorList, photo] = await Promise.all([
+        toCard(row),
+        crestOf(row.home, row.homeCrest),
+        crestOf(row.away, row.awayCrest),
+        loadCardSponsors(),
+        cardPhotoOf(request.id),
+      ])
+      return {
+        kind: 'foto',
+        template: 'foto',
+        clubName: club.name,
+        match: {
+          ...card,
+          home: { ...card.home, crest: homeCrest },
+          away: { ...card.away, crest: awayCrest },
+        },
+        sponsors: sponsorList,
+        photoSource: photo?.source ?? null,
+        photo: null,
+      }
+    }
     case 'noticia': {
       const [row] = await db
         .select({
@@ -365,7 +405,40 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
   }
 }
 
-const MATCHDAY_TEMPLATES = new Set<ShareRequest['template']>(['proximo', 'jornada', 'programacion', 'afiche'])
+const MATCHDAY_TEMPLATES = new Set<ShareRequest['template']>([
+  'proximo',
+  'jornada',
+  'programacion',
+  'afiche',
+  'foto',
+])
+
+/**
+ * La foto de la tarjeta «Resultado final» de un partido, con su encuadre y lo que la identifica para la
+ * versión; `null` si no tiene o si está marcada «contiene menores» (6.3: la tarjeta sale sin foto).
+ */
+async function cardPhotoOf(matchId: string) {
+  const [row] = await db
+    .select({
+      id: mediaAssets.id,
+      variants: mediaAssets.variants,
+      focalX: mediaAssets.focalX,
+      focalY: mediaAssets.focalY,
+      focalZoom: mediaAssets.focalZoom,
+      containsMinors: mediaAssets.containsMinors,
+      updatedAt: mediaAssets.updatedAt,
+    })
+    .from(matches)
+    .innerJoin(mediaAssets, eq(mediaAssets.id, matches.cardPhotoMediaId))
+    .where(eq(matches.id, matchId))
+    .limit(1)
+  const file = row?.variants?.master
+  if (!row || !file || row.containsMinors) return null
+  return {
+    source: { file, focalX: row.focalX, focalY: row.focalY, focalZoom: row.focalZoom },
+    key: `${row.id}.${row.updatedAt.getTime()}.${row.focalX}.${row.focalY}.${row.focalZoom}`,
+  }
+}
 
 async function toCardMatch(row: MatchRow, bare: boolean, lightCrest: CardCrest | null): Promise<CardMatch> {
   const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>
