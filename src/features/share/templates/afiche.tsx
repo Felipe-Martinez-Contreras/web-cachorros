@@ -6,6 +6,7 @@ import {
   type AficheFonts,
   aficheTextFits,
   crestsCenter,
+  DATA_LINE_HEIGHT,
   DATA_TRACKING,
   RIVAL_LINE_HEIGHT,
   SERIES_TRACKING,
@@ -124,6 +125,7 @@ export function AficheCard({
         font={DATA_FONT}
         color={BRAND.paper}
         letterSpacing={DATA_TRACKING}
+        lineHeight={fits.data.lines.length > 1 ? DATA_LINE_HEIGHT : 1}
       />
       <SponsorStrip box={box('auspiciadores')} sponsors={data.sponsors} metrics={fonts.data} />
     </div>
@@ -184,16 +186,18 @@ function TextLines({
   font,
   color,
   letterSpacing,
+  lineHeight,
 }: {
   box: ZoneBox
   fit: Fit
   font: string
   color: string
   letterSpacing?: number
+  lineHeight?: number
 }) {
   return (
     <div style={{ ...absolute(box), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <Lines fit={fit} font={font} color={color} letterSpacing={letterSpacing} />
+      <Lines fit={fit} font={font} color={color} letterSpacing={letterSpacing} lineHeight={lineHeight} />
     </div>
   )
 }

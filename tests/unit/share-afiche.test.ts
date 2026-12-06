@@ -7,10 +7,12 @@ import {
   AFICHE_TITLE,
   type AficheFonts,
   aficheCaption,
-  aficheDataLines,
+  aficheDataParts,
   aficheRound,
   aficheTextFits,
   crestsCenter,
+  DATA_LINE_HEIGHT,
+  fitDataText,
   MAX_AFICHE_SPONSORS,
   sponsorSlots,
 } from '@/features/share/lib/afiche'
@@ -136,11 +138,40 @@ describe('textos del afiche', () => {
     expect(aficheRound('[COMPLETAR: fase]')).toBeNull()
   })
 
-  it('la línea de datos va de la más completa a la más corta', () => {
-    const lines = aficheDataLines(at('2026-12-08', '15:30'), 'Estadio Municipal')
-    expect(lines[0]).toBe('MARTES 8 DE DICIEMBRE · 15:30 H · ESTADIO MUNICIPAL')
-    expect(lines[1]).toBe('MAR 8 DIC · 15:30 H · ESTADIO MUNICIPAL')
-    expect(aficheDataLines(at('2026-12-08', '15:30'), null)[0]).toBe('MARTES 8 DE DICIEMBRE · 15:30 H')
+  describe('línea de datos', () => {
+    const box = { width: 950, height: 61 }
+    const parts = (venue: string | null) => aficheDataParts(at('2026-12-08', '15:30'), venue)
+
+    it('va en una línea con la fecha larga si cabe', () => {
+      expect(fitDataText(parts('Estadio Municipal'), fonts.data, box).lines).toEqual([
+        'MARTES 8 DE DICIEMBRE · 15:30 H · ESTADIO MUNICIPAL',
+      ])
+      expect(fitDataText(parts(null), fonts.data, box).lines).toEqual(['MARTES 8 DE DICIEMBRE · 15:30 H'])
+    })
+
+    it('después con la fecha corta, y achica la letra antes de pasar a dos líneas', () => {
+      const venue = 'Estadio Municipal de Sagrada Familia Norte'
+      const fit = fitDataText(parts(venue), fonts.data, box)
+      expect(fit.lines).toEqual([`MAR 8 DIC · 15:30 H · ${venue.toUpperCase()}`])
+    })
+
+    it('nunca corta la cancha con «…»: pasa a dos líneas (fecha y hora / cancha)', () => {
+      const venue = 'Complejo Deportivo Municipal Población Ejemplo del Sur, cancha 2 y camarines nuevos'
+      const fit = fitDataText(parts(venue), fonts.data, box)
+      expect(fit.fits).toBe(true)
+      expect(fit.lines).toHaveLength(2)
+      expect(fit.lines[1]).toBe(venue.toUpperCase())
+      expect(fit.lines.join(' ')).not.toContain('…')
+      for (const line of fit.lines)
+        expect(textWidthEm(line, fonts.data, 0.04) * fit.size).toBeLessThanOrEqual(box.width)
+      expect(fit.lines.length * fit.size * DATA_LINE_HEIGHT).toBeLessThanOrEqual(box.height)
+    })
+
+    it('no dibuja los marcadores pendientes', () => {
+      expect(fitDataText(parts('[COMPLETAR: cancha]'), fonts.data, box).lines).toEqual([
+        'MARTES 8 DE DICIEMBRE · 15:30 H',
+      ])
+    })
   })
 
   const hardest = [
@@ -192,9 +223,20 @@ describe('textos del afiche', () => {
         const center = crestsCenter(box('escudos'))
         within(fits.rival, fonts.title, center.width, center.nameHeight, 0, 1.12)
         within(fits.series, fonts.data, box('serie').width * 0.84, box('serie').height, 0.08)
-        within(fits.data, fonts.data, box('datos').width, box('datos').height, 0.04)
-        // Los datos no bajan de un tamaño legible.
-        expect(fits.data.size).toBeGreaterThanOrEqual(Math.floor(box('datos').height * 0.62))
+        const twoLines = fits.data.lines.length > 1
+        within(
+          fits.data,
+          fonts.data,
+          box('datos').width,
+          box('datos').height,
+          0.04,
+          twoLines ? DATA_LINE_HEIGHT : 1,
+        )
+        // La cancha va entera y los datos no bajan de un tamaño legible.
+        if (data.venueName) expect(fits.data.lines.join(' ')).toContain(data.venueName.toUpperCase())
+        expect(fits.data.size).toBeGreaterThanOrEqual(
+          Math.floor(box('datos').height * (twoLines ? 0.4 : 0.5)),
+        )
       }
     })
   }

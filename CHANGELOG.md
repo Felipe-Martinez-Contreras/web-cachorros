@@ -14,6 +14,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   cancha y hasta 8 auspiciadores activos en blanco.
 - En la ficha del partido (programado): «Afiche próximo partido», con vista previa, descarga y «Compartir» de los
   dos formatos y el texto sugerido para copiar. Sin migraciones.
+- Historia (9:16): el área segura llega al 87 % (13 % arriba y 13 % abajo); escudos, datos y auspiciadores más
+  grandes. La cancha nunca se corta con «…»: la línea de datos achica la letra y, si no basta, pasa a dos líneas.
 
 ### Respaldos sin «Killed» por escrituras pendientes
 

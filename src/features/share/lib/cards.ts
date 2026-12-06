@@ -173,7 +173,7 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   proximo: 'm3',
   jornada: 'j3',
   // a1: primera versión del afiche P4 (fondos v1).
-  afiche: 'a1',
+  afiche: 'a2',
 }
 
 /**
