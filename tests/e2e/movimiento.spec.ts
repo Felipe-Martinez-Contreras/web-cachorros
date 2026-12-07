@@ -13,7 +13,7 @@ test('con movimiento reducido, el botón cambia de color sin moverse y la tarjet
   expect(timing).toBe('0.15s, 0.15s, 0.15s, 0s')
 
   const card = page.locator('.press-card').first()
-  await expect(card).toBeVisible()
+  await card.scrollIntoViewIfNeeded()
   const box = await card.boundingBox()
   if (!box) throw new Error('la tarjeta no tiene caja')
   await page.mouse.move(box.x + 8, box.y + 8)
@@ -31,6 +31,7 @@ test.describe('sin preferencia de movimiento', () => {
     await page.goto('/noticias')
 
     const button = page.getByRole('button', { name: 'Filtrar' })
+    await button.scrollIntoViewIfNeeded()
     const buttonBox = await button.boundingBox()
     if (!buttonBox) throw new Error('el botón no tiene caja')
     await page.mouse.move(buttonBox.x + 4, buttonBox.y + 4)
@@ -43,6 +44,7 @@ test.describe('sin preferencia de movimiento', () => {
     await page.mouse.up()
 
     const card = page.locator('.press-card').first()
+    await card.scrollIntoViewIfNeeded()
     const box = await card.boundingBox()
     if (!box) throw new Error('la tarjeta no tiene caja')
     await page.mouse.move(box.x + 8, box.y + 8)
