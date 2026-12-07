@@ -45,6 +45,10 @@ function selectAdminMatches() {
       competitionName: competitions.name,
       homeName: homeTeam.name,
       awayName: awayTeam.name,
+      homeTeamId: matches.homeTeamId,
+      awayTeamId: matches.awayTeamId,
+      homeShortName: homeTeam.shortName,
+      awayShortName: awayTeam.shortName,
       venueName: venues.name,
     })
     .from(matches)

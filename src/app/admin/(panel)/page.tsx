@@ -6,7 +6,12 @@ import { buttonVariants } from '@/components/ui/button'
 import { Alert } from '@/components/ui/feedback'
 import { isPanelFeatureOn } from '@/config/panel'
 import { listClubMatchesBetween, type MatchAdminListItem } from '@/features/matches/admin-queries'
-import { groupHomeMatches, homeMatchWindow } from '@/features/matches/lib/home-window'
+import {
+  groupByJornada,
+  groupHomeMatches,
+  homeMatchWindow,
+  type Jornada,
+} from '@/features/matches/lib/home-window'
 import { matchResultHref } from '@/features/matches/lib/result-href'
 import { listPendingNews } from '@/features/news/admin-queries'
 import { recentShareCards } from '@/features/share/admin-queries'
@@ -16,8 +21,9 @@ import { DiscardedNotice, ScheduledNotice } from '@/features/social-publishing/c
 import { diskPercent, type OpsRunSummary, systemHealth } from '@/features/system/lib/health'
 import { getSystemRuns } from '@/features/system/queries'
 import { requirePanelUser } from '@/lib/auth/session'
+import { cn } from '@/lib/cn'
 import { env } from '@/lib/env'
-import { formatLongDateTime, formatMatchDate } from '@/lib/format'
+import { formatDayMonth, formatLongDateTime, formatTime } from '@/lib/format'
 import { matchStatusLabels, newsStatusLabels } from '@/lib/labels'
 import { can } from '@/lib/permissions'
 
@@ -25,17 +31,37 @@ export const metadata: Metadata = { title: 'Inicio' }
 
 const cardClass = 'rounded-lg border border-neutral-200 bg-paper p-4'
 
+/** Lo que se ve de un partido en su fila: la serie y la hora o, si ya se jugó, el marcador. */
+function rowText(match: MatchAdminListItem): string {
+  if (match.status === 'finalizado') {
+    return `${match.seriesName} · ${match.homeShortName} ${match.homeScore} – ${match.awayScore} ${match.awayShortName}`
+  }
+  return `${match.seriesName} · ${formatTime(match.kickoffAt)}`
+}
+
+/** Encabezado de la jornada: «sáb 12 dic · Visita vs Las Diucas · Cancha Las Diucas». */
+function jornadaTitle(jornada: Jornada<MatchAdminListItem>): string {
+  const { first } = jornada
+  const against = jornada.rival
+    ? `${jornada.clubSide === 'local' ? 'Local' : 'Visita'} vs ${jornada.rival}`
+    : `${first.homeShortName} vs ${first.awayShortName}`
+  return [formatDayMonth(first.kickoffAt), against, first.venueName].filter(Boolean).join(' · ')
+}
+
+/**
+ * Partidos de Inicio por jornada (pulido, PR 5): un encabezado por día y rival, y en cada fila un solo botón,
+ * «Resultado rápido» (o «Corregir resultado»). El naranjo va solo en el partido que hay que atender primero.
+ */
 function MatchList({
   title,
   id,
   matches,
-  highlight = false,
+  urgentId,
 }: {
   title: string
   id: string
   matches: MatchAdminListItem[]
-  /** Lo que ya debió cargarse: el botón va destacado. */
-  highlight?: boolean
+  urgentId: string | null
 }) {
   if (matches.length === 0) return null
   return (
@@ -43,60 +69,58 @@ function MatchList({
       <h2 id={id} className="mb-3 text-lg font-bold">
         {title}
       </h2>
-      <ul className="grid gap-3">
-        {matches.map((match) => {
-          const played = match.status === 'finalizado'
-          return (
-            <li
-              key={match.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-3 first:border-t-0 first:pt-0"
-            >
-              <div className="grid min-w-0 flex-1 basis-56 gap-1">
-                <p className="font-semibold">
-                  {played
-                    ? `${match.homeName} ${match.homeScore} – ${match.awayScore} ${match.awayName}`
-                    : `${match.homeName} vs ${match.awayName}`}
-                </p>
-                <p className="text-sm text-neutral-600">
-                  {match.seriesName} · {formatMatchDate(match.kickoffAt)}
-                  {match.venueName && ` · ${match.venueName}`}
-                </p>
-                {match.status !== 'programado' && (
-                  <p>
-                    <Badge variant={played ? 'success' : 'soft'}>{matchStatusLabels[match.status]}</Badge>
-                  </p>
-                )}
-              </div>
-              {match.status !== 'cancelado' && (
-                <div className="flex flex-wrap gap-2">
-                  {!played && !highlight && (
-                    <Link
-                      href={`/admin/partidos/${match.id}/en-vivo`}
-                      className={buttonVariants({ variant: 'primary', size: 'lg' })}
-                    >
-                      {match.status === 'en_vivo' ? 'Volver a la consola' : 'Iniciar en vivo'}
-                    </Link>
-                  )}
-                  <Link
-                    href={matchResultHref(match)}
-                    className={buttonVariants({ variant: highlight ? 'dark' : 'outline', size: 'lg' })}
+      <div className="grid gap-5">
+        {groupByJornada(matches).map((jornada) => (
+          <div key={jornada.key} className="grid gap-1">
+            <h3 className="text-sm font-semibold text-neutral-600 first-letter:uppercase">
+              {jornadaTitle(jornada)}
+            </h3>
+            <ul>
+              {jornada.matches.map((match) => {
+                const played = match.status === 'finalizado'
+                return (
+                  <li
+                    key={match.id}
+                    className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-neutral-200 py-2"
                   >
-                    {played ? 'Corregir resultado' : 'Cargar resultado'}
-                  </Link>
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <p className="font-semibold">{rowText(match)}</p>
+                      {match.status !== 'programado' && (
+                        <Badge variant={played ? 'success' : 'soft'}>{matchStatusLabels[match.status]}</Badge>
+                      )}
+                    </div>
+                    {match.status !== 'cancelado' && (
+                      <Link
+                        href={matchResultHref(match)}
+                        className={buttonVariants({ variant: match.id === urgentId ? 'primary' : 'outline' })}
+                      >
+                        {played ? 'Corregir resultado' : 'Resultado rápido'}
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }
 
+/** En el celular, tres atajos compactos en una fila (ícono sobre el texto); en escritorio, botones anchos. */
 function QuickLink({ href, icon: Icon, children }: { href: string; icon: LucideIcon; children: string }) {
   return (
     <li>
-      <Link href={href} className={buttonVariants({ variant: 'dark', size: 'lg', className: 'w-full' })}>
+      <Link
+        href={href}
+        // `cn` resuelve los conflictos con la base del botón (`whitespace-nowrap`, tamaños): `buttonVariants` solo
+        // concatena, y en el celular el texto de cada atajo debe poder partirse en dos líneas.
+        className={cn(
+          buttonVariants({ variant: 'dark', size: 'lg' }),
+          'min-h-16 w-full flex-col gap-1 px-2 text-center text-sm leading-tight whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:text-base',
+        )}
+      >
         <Icon aria-hidden="true" />
         {children}
       </Link>
@@ -125,6 +149,9 @@ export default async function AdminHomePage() {
   const groups = groupHomeMatches(matches, now)
   const health = systemHealth(runs, now)
   const disk = diskPercent(runs.disk)
+  // El partido que hay que atender primero: el más antiguo sin resultado o, si no hay, el próximo de hoy.
+  const open = (match: MatchAdminListItem) => match.status !== 'finalizado' && match.status !== 'cancelado'
+  const urgentId = (groups.pending.find(open) ?? groups.today.find(open))?.id ?? null
   const nothingToPlay = groups.pending.length + groups.today.length + groups.upcoming.length === 0
 
   return (
@@ -132,7 +159,7 @@ export default async function AdminHomePage() {
       <h1 className="text-2xl font-bold">Inicio</h1>
 
       <nav aria-label="Accesos rápidos">
-        <ul className="grid gap-2 sm:grid-cols-3">
+        <ul className="grid grid-cols-3 gap-2">
           {can(user, 'news:write') && (
             <QuickLink href="/admin/noticias/nueva" icon={PenLine}>
               Nueva noticia
@@ -160,9 +187,19 @@ export default async function AdminHomePage() {
 
       {can(user, 'matches:write') && (
         <>
-          <MatchList id="pendientes" title="Falta cargar el resultado" matches={groups.pending} highlight />
-          <MatchList id="hoy" title="Partidos de hoy" matches={groups.today} highlight />
-          <MatchList id="semana" title="Lo que viene hasta el domingo" matches={groups.upcoming} />
+          <MatchList
+            id="pendientes"
+            title="Falta cargar el resultado"
+            matches={groups.pending}
+            urgentId={urgentId}
+          />
+          <MatchList id="hoy" title="Partidos de hoy" matches={groups.today} urgentId={urgentId} />
+          <MatchList
+            id="semana"
+            title="Lo que viene hasta el domingo"
+            matches={groups.upcoming}
+            urgentId={urgentId}
+          />
           {nothingToPlay && (
             <section aria-labelledby="sin-partidos" className={cardClass}>
               <h2 id="sin-partidos" className="mb-1 text-lg font-bold">

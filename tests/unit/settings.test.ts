@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupHomeMatches, homeMatchWindow } from '@/features/matches/lib/home-window'
+import { groupByJornada, groupHomeMatches, homeMatchWindow } from '@/features/matches/lib/home-window'
 import {
   contactSettingsSchema,
   heroSettingsSchema,
@@ -156,6 +156,49 @@ describe('esquemas de Configuración', () => {
     expect(SETTINGS_SECTION_KEYS).toHaveLength(8)
     expect(isSettingsSection('aportes')).toBe(true)
     expect(isSettingsSection('toString')).toBe(false)
+  })
+})
+
+describe('jornadas de Inicio del panel', () => {
+  const match = (
+    id: string,
+    kickoffAt: string,
+    clubSide: 'local' | 'visita' | 'ninguno',
+    home: string,
+    away: string,
+  ) => ({
+    id,
+    kickoffAt: new Date(kickoffAt),
+    status: 'programado',
+    clubSide,
+    homeTeamId: home,
+    awayTeamId: away,
+    homeShortName: home.toUpperCase(),
+    awayShortName: away.toUpperCase(),
+  })
+
+  it('agrupa por día de Santiago y rival, en el orden en que llegan', () => {
+    const groups = groupByJornada([
+      match('a', '2026-10-10T14:00:00Z', 'visita', 'diucas', 'club'),
+      match('b', '2026-10-10T17:00:00Z', 'visita', 'diucas', 'club'),
+      match('c', '2026-10-10T19:00:00Z', 'local', 'club', 'espinos'),
+      // 01:30 del domingo en Santiago: otro día, otra jornada.
+      match('d', '2026-10-11T04:30:00Z', 'visita', 'diucas', 'club'),
+    ])
+    expect(groups.map((group) => group.matches.map((item) => item.id))).toEqual([['a', 'b'], ['c'], ['d']])
+    expect(groups[0]?.key).toBe('2026-10-10_diucas')
+    expect(groups[0]?.rival).toBe('DIUCAS')
+    expect(groups[1]?.rival).toBe('ESPINOS')
+    expect(groups[1]?.clubSide).toBe('local')
+  })
+
+  it('un partido entre dos rivales va solo y sin rival', () => {
+    const groups = groupByJornada([
+      match('a', '2026-10-10T14:00:00Z', 'ninguno', 'x', 'y'),
+      match('b', '2026-10-10T16:00:00Z', 'ninguno', 'x', 'y'),
+    ])
+    expect(groups).toHaveLength(2)
+    expect(groups[0]?.rival).toBeNull()
   })
 })
 

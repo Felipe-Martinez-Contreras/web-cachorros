@@ -201,10 +201,12 @@ test('inicio del panel: accesos rápidos y partidos de la semana', async ({ page
   // jugados) o ninguno, y entonces Inicio lo dice.
   await expect(
     page
-      .getByRole('link', { name: /^(Cargar|Corregir) resultado$/ })
+      .getByRole('link', { name: /^(Resultado rápido|Corregir resultado)$/ })
       .first()
       .or(page.getByRole('heading', { name: 'Sin partidos esta semana', level: 2 })),
   ).toBeVisible()
+  // La consola en vivo ya no se usa: Inicio no la ofrece.
+  await expect(page.getByRole('main').getByRole('link', { name: /en vivo|consola/i })).toHaveCount(0)
   await expect(page.getByText('Versión instalada:')).toBeVisible()
   // Estado del sistema en lenguaje simple: sin ops (local y CI) todavía no hay respaldos.
   const system = page.getByRole('region', { name: 'Estado del sistema' })
