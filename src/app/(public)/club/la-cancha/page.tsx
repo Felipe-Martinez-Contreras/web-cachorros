@@ -43,7 +43,7 @@ export default async function FieldPage() {
         )}
       </PageHero>
 
-      <div className="container-site grid grid-cols-1 gap-12 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-12 pb-8 md:pb-12">
         <section aria-labelledby="como-llegar" className="grid gap-4">
           <h2 id="como-llegar" className="text-h2 uppercase">
             Cómo llegar

@@ -36,7 +36,7 @@ export default async function EventsPage({ searchParams }: Props) {
         </p>
       </PageHero>
 
-      <div className="container-site grid grid-cols-1 gap-12 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-12 pb-8 md:pb-12">
         {page === 1 && (
           <section aria-labelledby="proximos" className="grid gap-5">
             <h2 id="proximos" className="text-h2 uppercase">

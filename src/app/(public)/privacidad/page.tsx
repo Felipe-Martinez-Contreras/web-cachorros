@@ -36,7 +36,7 @@ export default async function PrivacyPage() {
           </p>
         )}
       </PageHero>
-      <div className="container-site grid max-w-3xl grid-cols-1 gap-6 py-8 md:py-12">
+      <div className="container-site grid max-w-3xl grid-cols-1 gap-6 pb-8 md:pb-12">
         {policy ? (
           <RichText doc={policy.body} images={policy.images} />
         ) : (

@@ -54,7 +54,7 @@ export default async function BoardPage() {
         </p>
       </PageHero>
 
-      <div className="container-site py-8 md:py-12">
+      <div className="container-site pb-8 md:pb-12">
         {board.length === 0 ? (
           <EmptyState title="La directiva se publicará pronto">
             Mientras tanto, escríbenos desde Contacto.

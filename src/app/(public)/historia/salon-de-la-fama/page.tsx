@@ -32,7 +32,7 @@ export default async function HallOfFamePage() {
       >
         <HistoryNav current="/historia/salon-de-la-fama" />
       </PageHero>
-      <div className="container-site grid grid-cols-1 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 pb-8 md:pb-12">
         {idols.length === 0 ? (
           <EmptyState title="El salón de la fama se está armando" />
         ) : (

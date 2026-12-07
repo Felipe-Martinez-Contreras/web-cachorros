@@ -37,7 +37,7 @@ export function NewsArticle({
       <header className="theme-dark">
         {/* Misma columna que el cuerpo: el titular y el texto comparten el borde izquierdo. Los titulares de
             noticia son largos (100 letras): van en el tamaño h2, no en el del h1 de una sección. */}
-        <div className="container-site grid max-w-2xl grid-cols-1 gap-3 pt-4 pb-8 md:pb-12">
+        <div className="container-site grid max-w-2xl grid-cols-1 gap-3 pt-4 pb-6 md:pb-8">
           {breadcrumbs}
           <h1 className="text-h2">
             <ScoreText text={news.title} />
@@ -69,7 +69,7 @@ export function NewsArticle({
         </div>
       </header>
 
-      <div className="container-site grid max-w-2xl grid-cols-1 gap-8 py-8 md:py-12">
+      <div className="container-site grid max-w-2xl grid-cols-1 gap-8 pb-8 md:pb-12">
         {news.cover && (
           <figure className="grid gap-2">
             <ClubImage

@@ -54,7 +54,7 @@ export default async function FixturePage({ searchParams }: Props) {
   return (
     <>
       <PageHero crumbs={[{ href: '/', label: 'Inicio' }, { label: 'Partidos' }]} title="Partidos" />
-      <div className="container-site grid grid-cols-1 gap-10 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-6 pb-8 md:gap-8 md:pb-12">
         {series && season ? (
           <>
             <SportsNav
@@ -69,10 +69,10 @@ export default async function FixturePage({ searchParams }: Props) {
                 Cuando se programe la próxima fecha, aparecerá aquí.
               </EmptyState>
             ) : (
-              <>
+              <div className="grid grid-cols-1 gap-10 md:gap-12">
                 <MatchList title="Próximos partidos" matches={upcoming} />
                 <MatchList title="Resultados" matches={played} />
-              </>
+              </div>
             )}
           </>
         ) : (

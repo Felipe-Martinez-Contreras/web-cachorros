@@ -144,7 +144,7 @@ export default async function MembershipPage({ searchParams }: Props) {
       {benefits && (
         <section
           aria-labelledby="beneficios"
-          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
+          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
         >
           <h2 id="beneficios" className="text-h2 uppercase">
             {benefits.title ?? 'Beneficios'}
@@ -153,7 +153,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         </section>
       )}
 
-      <section aria-labelledby="planes" className="container-site grid grid-cols-1 gap-6 py-8">
+      <section aria-labelledby="planes" className="container-site grid grid-cols-1 gap-6 pb-8">
         <h2 id="planes" className="text-h2 uppercase">
           Planes y cuotas
         </h2>
@@ -185,7 +185,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         <section
           id="formulario"
           aria-labelledby="formulario-titulo"
-          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
+          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
         >
           <h2 id="formulario-titulo" className="text-h2 uppercase">
             Inscríbete
@@ -213,7 +213,7 @@ export default async function MembershipPage({ searchParams }: Props) {
       <section
         id="aporta"
         aria-labelledby="aporta-titulo"
-        className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
+        className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
       >
         <h2 id="aporta-titulo" className="text-h2 uppercase">
           Haz un aporte
@@ -265,7 +265,7 @@ export default async function MembershipPage({ searchParams }: Props) {
 
       <section
         aria-labelledby="auspicia"
-        className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8"
+        className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
       >
         <h2 id="auspicia" className="text-h2 uppercase">
           Auspicia al club
@@ -283,7 +283,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         <section
           id="preguntas"
           aria-labelledby="preguntas-titulo"
-          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 py-8 md:pb-12"
+          className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8 md:pb-12"
         >
           <h2 id="preguntas-titulo" className="text-h2 uppercase">
             {faq.title ?? 'Preguntas frecuentes'}

@@ -39,7 +39,7 @@ export default async function NewsListPage({ searchParams }: Props) {
   return (
     <>
       <PageHero crumbs={[{ href: '/', label: 'Inicio' }, { label: 'Noticias' }]} title="Noticias" />
-      <div className="container-site grid grid-cols-1 gap-8 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-8 pb-8 md:pb-12">
         <FilterForm
           action="/noticias"
           selects={[
