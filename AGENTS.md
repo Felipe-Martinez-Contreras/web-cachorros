@@ -165,7 +165,7 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   `docs/secciones-ocultas.md`). El formulario público de una sección oculta responde 404 (`getPublicForm()`).
 - Menú: «Eventos» (hoy oculta) sale solo con un evento próximo (`clubNav()` + `loadNavState()`). Salón de la fama y
   Camisetas no van en el menú de Historia: `/historia` las enlaza solo si tienen contenido (lo mismo el
-  sitemap). `/videos` es la pestaña «Videos» de `/galeria` (`?vista=videos`) y «Apoya al club» está dentro de
+  sitemap) y, vacías, responden 404 real desde `proxy.ts` (`src/features/history/content-pages.ts`). `/videos` es la pestaña «Videos» de `/galeria` (`?vista=videos`) y «Apoya al club» está dentro de
   `/socios`: las direcciones antiguas redirigen con 301 desde `next.config.ts`.
 - Las páginas de detalle (`/noticias/[slug]`, `/partidos/[slug]`, `/jugadores/[slug]`, `/plantel/[serie]`,
   `/tienda/[slug]`, `/eventos/[slug]`, `/galeria/[slug]`) reciben

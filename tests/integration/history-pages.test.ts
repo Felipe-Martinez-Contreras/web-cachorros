@@ -5,6 +5,8 @@ import { testDb } from './db-urls'
 import { actAs, ensureTestUsers, invalidatedTags } from './session'
 
 const { db, sql } = await import('@/db/client')
+const { proxySql } = await import('@/db/proxy-client')
+const { contentPageHasContent } = await import('@/features/history/content-pages')
 const { auditLog, hallOfFame, historicKits, historyMilestones, honours, pageBlocks } = await import(
   '@/db/schema'
 )
@@ -64,6 +66,19 @@ afterAll(async () => {
   await wipe()
   await admin.end()
   await sql.end()
+  await proxySql.end()
+})
+
+describe('páginas que solo existen con contenido', () => {
+  it('salón de la fama y camisetas responden 404 mientras sus tablas están vacías', async () => {
+    await wipe()
+    expect(await contentPageHasContent('/historia/salon-de-la-fama')).toBe(false)
+    expect(await contentPageHasContent('/historia/camisetas')).toBe(false)
+    await admin`insert into hall_of_fame (full_name, sort_order) values ('Ídolo de prueba', 0)`
+    expect(await contentPageHasContent('/historia/salon-de-la-fama')).toBe(true)
+    expect(await contentPageHasContent('/historia/camisetas')).toBe(false)
+    await wipe()
+  })
 })
 
 describe('autorización', () => {

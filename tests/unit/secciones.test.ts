@@ -60,6 +60,10 @@ describe('secciones ocultas', () => {
       ).toBe(true)
     }
     expect(patterns.some((pattern) => matches(pattern, '/tienda/camiseta/pedido'))).toBe(true)
+    // Las páginas que solo existen con contenido (`src/features/history/content-pages.ts`).
+    for (const target of ['/historia/salon-de-la-fama', '/historia/camisetas']) {
+      expect(patterns.includes(target), target).toBe(true)
+    }
   })
 })
 
