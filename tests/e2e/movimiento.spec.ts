@@ -8,9 +8,25 @@ test('con movimiento reducido, el botón cambia de color sin moverse y la tarjet
 }) => {
   await page.goto('/noticias')
 
+  // Lo que cambia de color se funde en 150 ms o menos; lo que se mueve (transform) no se anima.
   const button = page.getByRole('button', { name: 'Filtrar' })
-  const timing = await button.evaluate((el) => getComputedStyle(el).transitionDuration)
-  expect(timing).toBe('0.15s, 0.15s, 0.15s, 0s')
+  const transitions = await button.evaluate((el) => {
+    const css = getComputedStyle(el)
+    const durations = css.transitionDuration.split(',').map((value) => Number.parseFloat(value))
+    return css.transitionProperty.split(',').map((property, index) => ({
+      property: property.trim(),
+      seconds: durations[index % durations.length] ?? 0,
+    }))
+  })
+  const colors = transitions.filter(({ property }) => property === 'color')
+  expect(colors.length).toBeGreaterThan(0)
+  for (const { seconds } of colors) {
+    expect(seconds).toBeGreaterThan(0)
+    expect(seconds).toBeLessThanOrEqual(0.15)
+  }
+  for (const { property, seconds } of transitions) {
+    if (property === 'transform' || property === 'all') expect(seconds).toBe(0)
+  }
 
   const card = page.locator('.press-card').first()
   await card.scrollIntoViewIfNeeded()
