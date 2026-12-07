@@ -8,9 +8,34 @@ async function enter(page: Page) {
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
 }
 
-const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric' }).format(
-  new Date(),
-)
+/**
+ * Día y hora del partido que se programa y se juega: hoy de madrugada (ya pasó), y el de escritorio un poco
+ * más tarde, para que cada corrida vea el suyo como último resultado. Entre las 00:00 y las 00:15 de
+ * Santiago esa hora todavía no llega y el partido no saldría como «Falta el resultado»: se usa ayer a última
+ * hora, que igual es el último resultado.
+ */
+function kickoff(isMobile: boolean, now = new Date()): { day: string; time: string } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Santiago',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, part.value]),
+  )
+  const today = `${parts.year}-${parts.month}-${parts.day}`
+  if (Number(parts.hour) * 60 + Number(parts.minute) >= 15) {
+    return { day: today, time: isMobile ? '00:05' : '00:10' }
+  }
+  const yesterday = new Date(`${today}T12:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  return { day: yesterday.toISOString().slice(0, 10), time: isMobile ? '23:50' : '23:55' }
+}
 
 test('programar un partido, cargar su resultado completo y verlo en el sitio en la siguiente carga', async ({
   page,
@@ -18,16 +43,19 @@ test('programar un partido, cargar su resultado completo y verlo en el sitio en 
   const isMobile = testInfo.project.name === 'celular'
   // El de escritorio queda más tarde el mismo día: así cada corrida ve el suyo como último resultado.
   const round = isMobile ? 40 : 41
-  const time = isMobile ? '00:05' : '00:10'
-  const slug = `honor-${year}-fecha-${round}-cachorros-vs-los-litres`
+  const { day, time } = kickoff(isMobile)
+  // El año del slug es el del partido (el 1 de enero de madrugada, el partido queda en el año anterior).
+  const slug = `honor-${day.slice(0, 4)}-fecha-${round}-cachorros-vs-los-litres`
   await enter(page)
 
-  // 1. Programar (los valores por defecto ya traen la serie, el club de local, su cancha y el día de hoy).
+  // 1. Programar (los valores por defecto ya traen la serie, el club de local y su cancha; el día y la hora
+  // salen de `kickoff`).
   await page.goto('/admin/partidos/nuevo')
   await expect(page.getByRole('heading', { name: 'Programar un partido', level: 1 })).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('combobox', { name: 'Serie' }).selectOption({ label: 'Honor' })
   await page.getByRole('combobox', { name: 'Visita' }).selectOption({ label: 'Deportivo Los Litres' })
+  await page.getByLabel('Día', { exact: true }).fill(day)
   await page.getByLabel('Hora', { exact: true }).fill(time)
   await page.getByRole('spinbutton', { name: /^Número de fecha/ }).fill(String(round))
   await page.getByRole('button', { name: 'Programar partido' }).click()
