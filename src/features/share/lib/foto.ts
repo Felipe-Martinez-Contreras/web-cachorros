@@ -2,7 +2,7 @@ import { CARD_PHOTO_ZOOM, clampCardZoom, penaltiesLine } from '@/features/matche
 import { formatDayMonth, formatLongDate } from '@/lib/format'
 import { type CropRect, type FocalPoint, focalCrop } from '@/lib/images/focal-crop'
 import type { CardMatch } from '../dto'
-import { type AficheFonts, aficheRound, DATA_TRACKING, fitDataText, SERIES_TRACKING } from './afiche'
+import { type AficheFonts, aficheRound, DATA_TRACKING, fitScaledDataText, SERIES_TRACKING } from './afiche'
 import { clampText, SHARE_FORMATS } from './cards'
 import { fitText } from './font-metrics'
 import {
@@ -144,7 +144,12 @@ export function fotoTextFits(match: CardMatch, format: ZoneFormat, fonts: Afiche
   const column = scoreColumn(boxes.escudos, penalties !== null)
   const round = aficheRound(match.roundLabel)
   // La cancha nunca se corta: achica la letra y, si no basta, pasa a dos líneas.
-  const data = fitDataText(fotoDataParts(match.kickoffAt, match.venueName), fonts.data, boxes.datos, 0.6)
+  const data = fitScaledDataText(
+    fotoDataParts(match.kickoffAt, match.venueName),
+    fonts.data,
+    boxes.datos,
+    0.6,
+  )
   return {
     title: fitText(FOTO_TITLE, fonts.title, {
       width: boxes.titulo.width,

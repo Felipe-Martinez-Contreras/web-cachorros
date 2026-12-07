@@ -91,23 +91,26 @@ describe('zonas de la P6', () => {
     expect(FOTO_ZONES.vertical.escudos[3]).toBeGreaterThanOrEqual(FOTO_NO_PHOTO_CRESTS.vertical[3] * 0.65)
   })
 
-  it('historia: la foto desde arriba hasta el 70 %; el fundido a negro va del 58 % al 70 %', () => {
+  it('historia: la foto desde arriba hasta el 64 %; el fundido a negro va del 52 % al 64 %', () => {
     const [, top, , height] = FOTO_ZONES.historia.foto
-    expect([top, top + height]).toEqual([0, 70])
+    expect([top, top + height]).toEqual([0, 64])
     const canvasY = (y: number) => (top + y * height) / 100
     const at = (percent: number) => fotoFade((percent / 100 - top / 100) / (height / 100), 'historia')
-    expect(canvasY(FOTO_BLEND.historia.fadeOutFrom)).toBeCloseTo(0.58)
+    expect(canvasY(FOTO_BLEND.historia.fadeOutFrom)).toBeCloseTo(0.52)
     // Arriba no hay fundido: la foto se ve entera desde el borde (solo el degradado suave del título).
     expect(at(0)).toBe(1)
     expect(at(40)).toBe(1)
-    expect(at(64)).toBeCloseTo(0.5)
-    expect(at(70)).toBe(0)
+    expect(at(58)).toBeCloseTo(0.5)
+    expect(at(64)).toBe(0)
     expect(FOTO_BLEND.historia.titleShadeAlpha).toBeLessThan(0.8)
   })
 
-  it('historia: escudos, datos y auspiciadores del 70 % al 87 %, sin huecos entre ellos', () => {
+  it('historia: escudos, datos y auspiciadores del 64 % al 87 %, sin huecos entre ellos', () => {
     const { escudos, datos, auspiciadores } = FOTO_ZONES.historia
-    expect(escudos[1]).toBe(70)
+    expect(escudos[1]).toBe(64)
+    // Los escudos y el marcador conservan su tamaño (8 % del alto); los datos van al 70 % (antes 3,2 %).
+    expect(escudos[3]).toBe(8)
+    expect(datos[3]).toBeCloseTo(3.2 * 0.7)
     expect(auspiciadores[1] + auspiciadores[3]).toBeCloseTo(STORY_SAFE_AREA.bottom)
     expect(datos[1] - (escudos[1] + escudos[3])).toBeLessThanOrEqual(1)
     expect(auspiciadores[1] - (datos[1] + datos[3])).toBeLessThanOrEqual(1)

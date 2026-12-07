@@ -1,7 +1,7 @@
 import 'server-only'
 import type { CSSProperties } from 'react'
 import type { CardSponsor, CardTeam } from '../dto'
-import { sponsorSlots } from '../lib/afiche'
+import { SPONSOR_LOGO_MAX, sponsorGrid, sponsorLogoSize } from '../lib/afiche'
 import { BRAND } from '../lib/brand'
 import { type FontMetrics, fitText } from '../lib/font-metrics'
 import type { ZoneBox } from '../lib/zones'
@@ -134,63 +134,70 @@ export function Crest({ team, size }: { team: CardTeam; size: number }) {
   )
 }
 
-/** Franja de auspiciadores en blanco, repartida pareja; sin logo, su nombre. */
+/** Recuadro de cada auspiciador: gris casi negro con borde gris, recto. */
+const SPONSOR_BOX = { fill: '#181818', border: '#464646', borderWidth: 2 } as const
+
+/** La línea de datos (fecha, hora y cancha): gris claro, un paso por debajo del blanco de los nombres. */
+export const DATA_COLOR = '#E6E6E6'
+
+/**
+ * Franja de auspiciadores: cada uno en un recuadro igual (`sponsorGrid`), en filas centradas desde arriba de su
+ * zona, con el logo en blanco a su tamaño óptico (`sponsorLogoSize`); sin logo, su nombre.
+ */
 export function SponsorStrip({
   box,
   sponsors,
   metrics,
-  grow = false,
 }: {
   box: ZoneBox
   sponsors: readonly CardSponsor[]
   metrics: FontMetrics
-  /** Con pocos auspiciadores, los logos crecen para llenar mejor la franja (P6). */
-  grow?: boolean
 }) {
   if (sponsors.length === 0) return null
-  const { gap, slot, sizes } = sponsorSlots(box, sponsors, grow)
+  const { rows, boxWidth, boxHeight, gap } = sponsorGrid(box, sponsors.length)
   return (
-    <div
-      style={{
-        ...absolute(box),
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap,
-      }}
-    >
-      {sponsors.map((sponsor, index) => {
-        const size = sizes[index]
-        return (
-          <div
-            key={sponsor.id}
-            style={{
-              display: 'flex',
-              width: slot,
-              height: box.height,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {sponsor.image && size ? (
-              // biome-ignore lint/performance/noImgElement: Satori dibuja <img>; no es una página.
-              <img src={sponsor.image.src} width={size.width} height={size.height} alt="" />
-            ) : (
-              <Lines
-                fit={fitText(sponsor.name.toUpperCase(), metrics, {
-                  width: slot,
-                  height: box.height * 0.8,
-                  maxLines: 2,
-                  maxSize: box.height * 0.4,
-                  minSize: box.height * 0.18,
-                })}
-                font={DATA_FONT}
-                color={BRAND.paper}
-              />
-            )}
-          </div>
-        )
-      })}
+    <div style={{ ...absolute(box), display: 'flex', flexDirection: 'column', alignItems: 'center', gap }}>
+      {rows.map((row) => (
+        <div key={row.join('-')} style={{ display: 'flex', justifyContent: 'center', gap }}>
+          {row.map((index) => {
+            const sponsor = sponsors[index]
+            if (!sponsor) return null
+            const logo = sponsor.image ? sponsorLogoSize(sponsor.image, boxWidth, boxHeight) : null
+            return (
+              <div
+                key={sponsor.id}
+                style={{
+                  display: 'flex',
+                  boxSizing: 'border-box',
+                  width: boxWidth,
+                  height: boxHeight,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: SPONSOR_BOX.fill,
+                  border: `${SPONSOR_BOX.borderWidth}px solid ${SPONSOR_BOX.border}`,
+                }}
+              >
+                {sponsor.image && logo ? (
+                  // biome-ignore lint/performance/noImgElement: Satori dibuja <img>; no es una página.
+                  <img src={sponsor.image.src} width={logo.width} height={logo.height} alt="" />
+                ) : (
+                  <Lines
+                    fit={fitText(sponsor.name.toUpperCase(), metrics, {
+                      width: boxWidth * SPONSOR_LOGO_MAX.width,
+                      height: boxHeight * SPONSOR_LOGO_MAX.height,
+                      maxLines: 2,
+                      maxSize: boxHeight * 0.3,
+                      minSize: boxHeight * 0.14,
+                    })}
+                    font={DATA_FONT}
+                    color={BRAND.paper}
+                  />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      ))}
     </div>
   )
 }

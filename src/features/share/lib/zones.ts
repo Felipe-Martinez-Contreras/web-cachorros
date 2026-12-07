@@ -25,24 +25,29 @@ export function zoneBox(zone: Zone, canvasWidth: number, canvasHeight: number): 
  */
 export const STORY_SAFE_AREA = { top: 13, bottom: 87 } as const
 
-/** P4 «Próximo partido» (afiche): título y fase oscuros sobre el papel; lo demás claro sobre el negro. */
+/**
+ * P4 «Próximo partido» (afiche): título y fase oscuros sobre el papel; lo demás claro sobre el negro. Desde el
+ * negro liso: escudos y serie del mismo tamaño de siempre, los datos al 70 % (antes 4,5 y 4,2 % de alto) y lo
+ * que liberan va a los recuadros de los auspiciadores.
+ */
 export const AFICHE_ZONES = {
   vertical: {
     titulo: [8, 2.5, 84, 8.5],
     fase: [8, 11.5, 84, 5],
-    escudos: [6, 70, 88, 12],
-    serie: [30, 83, 40, 3.5],
-    datos: [6, 87.5, 88, 4.5],
-    auspiciadores: [6, 92.5, 88, 4.5],
+    // Del negro liso (64,8 % con el acercamiento del fondo) hasta un margen de 2,5 % abajo.
+    escudos: [6, 65, 88, 12],
+    serie: [30, 77.7, 40, 3.5],
+    datos: [6, 81.9, 88, 3.15],
+    auspiciadores: [6, 85.7, 88, 11.8],
   },
   historia: {
     titulo: [6, 14, 88, 8],
     fase: [6, 22.3, 88, 3.5],
     // Del negro liso (62,4 % con el acercamiento del fondo) al 87 % del área segura.
-    escudos: [6, 63, 88, 10.5],
-    serie: [30, 74.5, 40, 3],
-    datos: [6, 78.3, 88, 4.2],
-    auspiciadores: [6, 83, 88, 4],
+    escudos: [6, 62.5, 88, 10.5],
+    serie: [30, 73.5, 40, 3],
+    datos: [6, 77, 88, 2.94],
+    auspiciadores: [6, 80.5, 88, 6.5],
   },
 } as const satisfies Record<ZoneFormat, Record<string, Zone>>
 
@@ -64,7 +69,7 @@ export const AFICHE_BACKGROUND_REGIONS: Record<ZoneFormat, { paperEnd: number; b
  * P6 «Resultado final» (foto completa): lienzo negro, todo el texto claro. La foto ocupa su zona y los
  * fundidos se queman en ella (`images.ts`); el título lleva un degradado oscuro arriba. La foto termina
  * (ya en negro total) antes de los escudos: el marcador va siempre sobre negro liso. Se publica solo en
- * historias (9:16): ahí la foto es la protagonista, desde arriba hasta el 70 %, y debajo van escudos,
+ * historias (9:16): ahí la foto es la protagonista, desde arriba hasta el 64 %, y debajo van escudos,
  * marcador, datos y auspiciadores hasta el 87 %. El 4:5 se conserva en el código, pero no se ofrece.
  */
 export const FOTO_ZONES = {
@@ -74,18 +79,19 @@ export const FOTO_ZONES = {
     serie: [6, 18, 40, 3.5],
     fase: [48, 18, 46, 3.5],
     escudos: [6, 64, 88, 15],
-    datos: [6, 80.5, 88, 4.5],
-    auspiciadores: [6, 88, 88, 8],
+    datos: [6, 80.5, 88, 3.15],
+    auspiciadores: [6, 84.4, 88, 13],
   },
   historia: {
-    foto: [0, 0, 100, 70],
+    foto: [0, 0, 100, 64],
     titulo: [6, 13.5, 88, 8],
     serie: [6, 22, 40, 2.8],
     fase: [48, 22, 46, 2.8],
-    // Del 70 % al 87 % del área segura, sin huecos: escudos y marcador, datos y auspiciadores.
-    escudos: [6, 70, 88, 8],
-    datos: [6, 78.6, 88, 3.2],
-    auspiciadores: [6, 82.4, 88, 4.6],
+    // Del 64 % al 87 % del área segura, sin huecos: escudos y marcador, datos (al 70 %, antes 3,2 % de alto)
+    // y los recuadros de los auspiciadores, que llevan lo que liberan los datos y la foto.
+    escudos: [6, 64, 88, 8],
+    datos: [6, 72.6, 88, 2.24],
+    auspiciadores: [6, 75.5, 88, 11.5],
   },
 } as const satisfies Record<ZoneFormat, Record<string, Zone>>
 
@@ -103,7 +109,7 @@ export const FOTO_NO_PHOTO_CRESTS: Record<ZoneFormat, Zone> = {
  * oscurece más rápido al principio. `titleShade`: hasta dónde llega el degradado oscuro del título (en % del
  * lienzo) y `titleShadeAlpha`, cuán oscuro parte. `faceY`: a qué altura del lienzo va el punto focal (la cara);
  * si el encuadre no alcanza, la foto baja dentro de su zona (`fotoPlacement`).
- * Historia: la foto desde arriba, fundido a negro del 58 % al 70 % del lienzo, solo un degradado suave
+ * Historia: la foto desde arriba, fundido a negro del 52 % al 64 % del lienzo, solo un degradado suave
  * detrás del título y la serie, y la cara al 38 %, bajo la línea de serie y fase.
  */
 export const FOTO_BLEND: Record<
@@ -127,7 +133,7 @@ export const FOTO_BLEND: Record<
   },
   historia: {
     fadeIn: 0,
-    fadeOutFrom: 58 / 70,
+    fadeOutFrom: 52 / 64,
     fadeOutPower: 1,
     titleShade: 30,
     titleShadeAlpha: 0.62,

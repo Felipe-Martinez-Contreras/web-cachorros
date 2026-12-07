@@ -6,7 +6,7 @@ import { BRAND } from '../lib/brand'
 import { SHARE_FORMATS } from '../lib/cards'
 import { fotoBoxes, fotoPhotoBox, fotoTextFits, scoreColumn } from '../lib/foto'
 import { FOTO_BLEND, type ZoneFormat } from '../lib/zones'
-import { absolute, Crest, DATA_FONT, Lines, SponsorStrip, TextLines, TITLE_FONT } from './parts'
+import { absolute, Crest, DATA_COLOR, DATA_FONT, Lines, SponsorStrip, TextLines, TITLE_FONT } from './parts'
 
 // P6 «Resultado final» (foto completa, plan de jornadas §5.3): lienzo negro, la foto en blanco y negro con
 // sus fundidos ya quemados (`images.ts`), el degradado oscuro del título, la serie y la fase en una línea, los
@@ -153,11 +153,11 @@ export function FotoCard({
         box={boxes.datos}
         fit={fits.data}
         font={DATA_FONT}
-        color={BRAND.paper}
+        color={DATA_COLOR}
         letterSpacing={DATA_TRACKING}
         lineHeight={fits.data.lines.length > 1 ? DATA_LINE_HEIGHT : 1}
       />
-      <SponsorStrip box={boxes.auspiciadores} sponsors={data.sponsors} metrics={fonts.data} grow />
+      <SponsorStrip box={boxes.auspiciadores} sponsors={data.sponsors} metrics={fonts.data} />
     </div>
   )
 }
