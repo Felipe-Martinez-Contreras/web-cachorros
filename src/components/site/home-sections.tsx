@@ -252,8 +252,8 @@ export async function SponsorsSection() {
       <h2 className="mb-6 text-center font-display text-h3 font-extrabold uppercase [font-stretch:75%]">
         Nos apoyan
       </h2>
-      <SponsorStrip sponsors={sponsors} quiet />
-      <p className="mt-8 text-center">
+      <SponsorStrip sponsors={sponsors} tone="negro" />
+      <p className="mt-10 text-center md:mt-12">
         <Link href="/auspiciadores" className={buttonVariants({ variant: 'outline' })}>
           ¿Quieres auspiciar al club?
         </Link>

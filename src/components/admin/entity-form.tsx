@@ -53,7 +53,13 @@ export type FieldDef =
     })
   | (Base & { type: 'checkbox' })
   | (Base & { type: 'checkboxes'; options: { value: string; label: string }[] })
-  | (Base & { type: 'media'; kind?: 'photo' | 'logo'; adjustLink?: boolean })
+  | (Base & {
+      type: 'media'
+      kind?: 'photo' | 'logo'
+      adjustLink?: boolean
+      /** Vista previa de cómo sale en el sitio, sobre fondo oscuro: la dirección de la imagen para ese medio. */
+      sitePreview?: { src: (mediaId: string) => string; caption: string }
+    })
   /** PDF de un documento: se sube al elegirlo (el servidor valida que sea un PDF). */
   | (Base & { type: 'document' })
   | (Base & { type: 'richtext' })
@@ -219,19 +225,34 @@ export function EntityForm<T extends FieldValues>({
           control={form.control}
           name={field.name as Path<T>}
           render={({ field: control }) => (
-            <MediaPicker
-              label={field.label}
-              help={field.help}
-              required={field.required}
-              kind={field.kind}
-              adjustLink={field.adjustLink}
-              error={typeof error === 'string' ? error : undefined}
-              value={previews[field.name] ?? null}
-              onChange={(media) => {
-                setPreviews((current) => ({ ...current, [field.name]: media }))
-                control.onChange(media?.id ?? '')
-              }}
-            />
+            <div className="grid gap-3">
+              <MediaPicker
+                label={field.label}
+                help={field.help}
+                required={field.required}
+                kind={field.kind}
+                adjustLink={field.adjustLink}
+                error={typeof error === 'string' ? error : undefined}
+                value={previews[field.name] ?? null}
+                onChange={(media) => {
+                  setPreviews((current) => ({ ...current, [field.name]: media }))
+                  control.onChange(media?.id ?? '')
+                }}
+              />
+              {field.sitePreview && typeof control.value === 'string' && control.value !== '' && (
+                <figure className="grid gap-1">
+                  <div className="flex h-28 items-center justify-center rounded-md bg-ink p-4">
+                    {/* biome-ignore lint/performance/noImgElement: vista previa generada por el servidor */}
+                    <img
+                      src={field.sitePreview.src(control.value)}
+                      alt=""
+                      className="max-h-20 max-w-50 object-contain"
+                    />
+                  </div>
+                  <figcaption className="text-sm text-neutral-600">{field.sitePreview.caption}</figcaption>
+                </figure>
+              )}
+            </div>
           )}
         />
       )

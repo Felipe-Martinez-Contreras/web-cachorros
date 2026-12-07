@@ -413,6 +413,12 @@ se traducen con `constraints`. Los ids que llegan enlazados desde el cliente se 
   clic del día con un *upsert* (`sponsor_clicks_daily`, sin datos personales; no cuenta precargas ni HEAD) y
   redirige con 302. La vitrina y el contador usan la misma regla de vigencia (`isSponsorVisible()`). El slug
   se fija al crear el auspiciador y no cambia al renombrarlo: es el enlace que ya pudo compartirse.
+  Sus logos salen en un solo color en todo el sitio (`SponsorLogo`): blanco sobre fondo oscuro y negro sobre
+  claro, generados desde el logo a color con `monoLogoPng` (la conversión de las tarjetas, con *knockout*) en
+  `GET /api/logos/[auspiciador]/[blanco|negro]?v=` (solo vigentes, inmutable, caché en `SHARE_CACHE_DIR/logos/`;
+  `features/sponsors/logo-tone.ts`). Todos van en la misma caja con su tamaño óptico (`sponsorLogoFit`); nada
+  de filtros CSS ni recuadros blancos. Si cambia la conversión, sube `LOGO_TONE_REVISION`. El formulario del
+  panel muestra la vista previa (`/api/admin/logos/[medio]`).
 - Tienda (6.8): sin pago en línea. «Pedir por WhatsApp» es un formulario GET a `/tienda/[slug]/pedido` (funciona
   sin JavaScript), que valida la talla y la cantidad contra el producto vigente y redirige a `wa.me` con
   `buildOrderMessage()` (`src/features/store/lib/order.ts`, el formato exacto de la especificación). Una talla se

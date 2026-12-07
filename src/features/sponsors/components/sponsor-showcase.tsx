@@ -1,9 +1,9 @@
 import { ExternalLink } from 'lucide-react'
-import { ClubImage } from '@/components/site/club-image'
 import { buttonVariants } from '@/components/ui/button'
 import { sponsorTierLabels } from '@/lib/labels'
 import type { SponsorDTO } from '../dto'
 import { sponsorLinkLabels } from '../lib/links'
+import { SponsorLogo } from './sponsor-logo'
 
 const TIERS = ['principal', 'oficial', 'colaborador'] as const
 
@@ -13,23 +13,15 @@ const TIER_TITLES: Record<SponsorDTO['tier'], string> = {
   colaborador: 'Colaboradores',
 }
 
+/** Tarjeta oscura: el logo en blanco arriba, en su caja, y el nombre abajo (nunca se superponen). */
 function SponsorCard({ sponsor }: { sponsor: SponsorDTO }) {
   return (
-    <li className="grid content-start gap-3 rounded-lg border border-(--border) bg-(--surface) p-5">
-      <div className="grid h-24 place-items-center rounded-md bg-white p-3">
-        {sponsor.logo ? (
-          <ClubImage
-            image={sponsor.logo}
-            alt={sponsor.name}
-            sizes="288px"
-            className="max-h-full w-auto max-w-full object-contain"
-            style={{ backgroundImage: 'none' }}
-          />
-        ) : (
-          <span className="text-center font-semibold text-ink">{sponsor.name}</span>
-        )}
+    <li className="theme-dark grid content-start gap-4 rounded-lg border border-(--border) bg-(--surface) p-5">
+      {/* El nombre va justo debajo: el logo es decorativo para quien usa un lector de pantalla. */}
+      <div className="flex h-24 items-center justify-center md:h-28" aria-hidden="true">
+        <SponsorLogo sponsor={sponsor} tone="blanco" />
       </div>
-      <h3 className="text-h3">{sponsor.name}</h3>
+      <h3 className="text-h3 break-words">{sponsor.name}</h3>
       <p className="sr-only">{sponsorTierLabels[sponsor.tier]}</p>
       {sponsor.description && <p className="text-(--muted)">{sponsor.description}</p>}
       {sponsor.links.length > 0 && (
@@ -66,7 +58,7 @@ export function SponsorShowcase({ sponsors }: { sponsors: SponsorDTO[] }) {
             <h2 id={`nivel-${tier}`} className="text-h2 uppercase">
               {TIER_TITLES[tier]}
             </h2>
-            <ul className={tier === 'principal' ? 'grid gap-4' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {group.map((sponsor) => (
                 <SponsorCard key={sponsor.id} sponsor={sponsor} />
               ))}

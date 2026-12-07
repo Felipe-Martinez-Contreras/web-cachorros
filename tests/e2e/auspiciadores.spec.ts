@@ -120,3 +120,96 @@ test.describe('sin JavaScript', () => {
     )
   })
 })
+
+/** Dos rectángulos (de `boundingBox`) se tocan. */
+const overlaps = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+test('logos de un solo color en cajas iguales, sin superponerse, y capturas a 375 y 1280 px', async ({
+  page,
+}, testInfo) => {
+  const isMobile = testInfo.project.name === 'celular'
+  if (isMobile) await page.setViewportSize({ width: 375, height: 812 })
+  const width = page.viewportSize()?.width ?? 0
+
+  // /auspiciadores: tarjetas oscuras, el logo en blanco arriba y el nombre abajo.
+  await page.goto('/auspiciadores')
+  const cards = page
+    .getByRole('main')
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3 }) })
+  const count = await cards.count()
+  expect(count).toBeGreaterThan(1)
+  const sizes = new Set<string>()
+  for (let index = 0; index < count; index++) {
+    const card = cards.nth(index)
+    await card.scrollIntoViewIfNeeded()
+    const logo = card.locator('img')
+    if ((await logo.count()) === 0) continue
+    await expect(logo).toHaveAttribute('src', /^\/api\/logos\/[^/]+\/blanco\?v=/)
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true)
+    const box = await logo.locator('xpath=..').boundingBox()
+    const image = await logo.boundingBox()
+    const name = await card.getByRole('heading', { level: 3 }).boundingBox()
+    const cardBox = await card.boundingBox()
+    if (!box || !image || !name || !cardBox) throw new Error('sin medidas')
+    sizes.add(`${Math.round(box.width)}x${Math.round(box.height)}`)
+    // El logo queda dentro de su caja y de la tarjeta, y no toca el nombre.
+    expect(image.x).toBeGreaterThanOrEqual(box.x - 0.5)
+    expect(image.y).toBeGreaterThanOrEqual(box.y - 0.5)
+    expect(image.x + image.width).toBeLessThanOrEqual(box.x + box.width + 0.5)
+    expect(image.y + image.height).toBeLessThanOrEqual(box.y + box.height + 0.5)
+    expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width)
+    expect(overlaps(image, name)).toBe(false)
+  }
+  // La misma caja para todos.
+  expect(sizes.size).toBe(1)
+  await expectAccessible(page)
+  await page.screenshot({ path: testInfo.outputPath(`auspiciadores-${width}.png`), fullPage: true })
+
+  // Portada: una fila pareja de logos en negro y el botón debajo, separado.
+  await page.goto('/')
+  const band = page.getByRole('region', { name: 'Auspiciadores' })
+  await band.scrollIntoViewIfNeeded()
+  const strip = band.getByRole('list', { name: 'Auspiciadores' })
+  const logos = strip.locator('img')
+  await expect(logos.first()).toHaveAttribute('src', /^\/api\/logos\/[^/]+\/negro\?v=/)
+  for (const logo of await logos.all()) {
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true)
+  }
+  const stripBox = await strip.boundingBox()
+  const button = await band.getByRole('link', { name: '¿Quieres auspiciar al club?' }).boundingBox()
+  if (!stripBox || !button) throw new Error('sin medidas')
+  expect(button.y).toBeGreaterThan(stripBox.y + stripBox.height + 16)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+  await band.screenshot({ path: testInfo.outputPath(`portada-auspiciadores-${width}.png`) })
+})
+
+test('el formulario del auspiciador muestra cómo se verá el logo y explica el reporte de clics', async ({
+  page,
+}, testInfo) => {
+  await login(page, ADMIN.email)
+  await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
+  await openModule(page, 'Auspiciadores', testInfo.project.name === 'celular')
+  await page
+    .getByRole('link', { name: /^Ferretería El Roble/ })
+    .first()
+    .click()
+  const preview = page.getByRole('figure').filter({ hasText: 'Así se verá en el sitio, sobre fondo oscuro.' })
+  await expect(preview.locator('img')).toHaveAttribute('src', /^\/api\/admin\/logos\/[^/]+$/)
+  await expect
+    .poll(() =>
+      preview.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true)
+  await expect(page.getByText(/cada clic en ellos se cuenta en el «Reporte de clics»/)).toBeVisible()
+  await preview.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath(`panel-auspiciador-${page.viewportSize()?.width}.png`) })
+})
