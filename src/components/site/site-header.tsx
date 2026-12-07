@@ -24,6 +24,8 @@ const linkClass =
 const activeClass = 'border-accent hover:border-accent'
 
 export const HEADER_HEIGHT = 'h-16'
+/** El desplegable «Club» del escritorio (lo cierra `ClosePopoversOnNavigate` al cambiar de página). */
+export const CLUB_MENU_ID = 'menu-club'
 
 /** Encabezado: escudo y nombre; en escritorio, menú horizontal con el desplegable «Club» y «Hazte socio». */
 export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
@@ -53,22 +55,25 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
                 </NavLink>
               </li>
             ))}
-            <li className="relative">
-              {/* <details> nativo: el desplegable funciona con teclado y sin JavaScript. */}
-              <details className="group">
-                <summary
-                  className={cn(
-                    linkClass,
-                    'cursor-pointer list-none gap-1 [&::-webkit-details-marker]:hidden',
-                  )}
-                >
-                  Club
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="size-4 transition-transform duration-150 group-open:rotate-180"
-                  />
-                </summary>
-                <ul className="absolute top-full right-0 z-50 mt-2 grid w-56 gap-0.5 rounded-lg border border-(--border) bg-(--bg) p-2 shadow-xl">
+            <li className="group">
+              {/* `popover` nativo: se abre con teclado, se cierra al tocar afuera o con Escape, sin JavaScript. */}
+              <button
+                type="button"
+                popoverTarget={CLUB_MENU_ID}
+                className={cn(linkClass, 'club-menu-anchor cursor-pointer gap-1')}
+              >
+                Club
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-150 group-has-[:popover-open]:rotate-180"
+                />
+              </button>
+              <div
+                id={CLUB_MENU_ID}
+                popover="auto"
+                className="menu-pop club-menu theme-dark m-0 w-56 rounded-lg border border-(--border) bg-(--bg) p-2 shadow-xl"
+              >
+                <ul className="grid gap-0.5">
                   {clubNav(nav).map((item) => (
                     <li key={item.href}>
                       <NavLink
@@ -81,7 +86,7 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
                     </li>
                   ))}
                 </ul>
-              </details>
+              </div>
             </li>
             {STORE_NAV && (
               <li>

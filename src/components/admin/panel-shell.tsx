@@ -2,10 +2,10 @@ import { ChevronDown, Ellipsis, KeyRound, X } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { buttonVariants } from '@/components/ui/button'
+import { ClosePopoversOnNavigate } from '@/components/ui/close-popovers-on-navigate'
 import { LogoutButton } from '@/features/auth/components/logout-button'
 import type { SessionUser } from '@/lib/auth/session'
 import { can } from '@/lib/permissions'
-import { CloseSheetOnNavigate } from './close-sheet-on-navigate'
 import { ACCOUNT_HREF, type VisibleNavGroup, visibleNav } from './nav'
 import { GroupLink, GroupTabs, type NavGroupData } from './panel-nav'
 import { ToastProvider } from './toast'
@@ -84,7 +84,7 @@ export function PanelShell({ user, children }: { user: SessionUser; children: Re
           <div
             id={USER_MENU_ID}
             popover="auto"
-            className="fixed inset-auto top-19 right-4 m-0 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-neutral-300 bg-paper p-2 text-ink shadow-xl"
+            className="menu-pop fixed inset-auto top-19 right-4 m-0 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-neutral-300 bg-paper p-2 text-ink shadow-xl"
           >
             <p className="px-3 pt-2 pb-3 text-sm text-neutral-600">
               Sesión de <span className="font-medium text-ink">{userName}</span>
@@ -131,7 +131,7 @@ export function PanelShell({ user, children }: { user: SessionUser; children: Re
           id={SHEET_ID}
           popover="auto"
           aria-labelledby={`${SHEET_ID}-titulo`}
-          className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-neutral-300 bg-paper p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-ink shadow-2xl backdrop:bg-ink/60 lg:hidden"
+          className="sheet fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-neutral-300 bg-paper p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-ink shadow-2xl backdrop:bg-ink/60 lg:hidden"
         >
           <div className="flex items-center justify-between">
             <h2 id={`${SHEET_ID}-titulo`} className="text-h3">
@@ -149,8 +149,7 @@ export function PanelShell({ user, children }: { user: SessionUser; children: Re
           </div>
           <nav aria-label="Todos los módulos">{groupList(true)}</nav>
         </dialog>
-        <CloseSheetOnNavigate sheetId={SHEET_ID} />
-        <CloseSheetOnNavigate sheetId={USER_MENU_ID} />
+        <ClosePopoversOnNavigate ids={[SHEET_ID, USER_MENU_ID]} />
       </div>
     </ToastProvider>
   )

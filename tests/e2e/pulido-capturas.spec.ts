@@ -57,6 +57,18 @@ test('capturas del sitio para el plan de pulido', async ({ page }, testInfo) => 
     })
     await shot(name)
   }
+
+  // Los menús, abiertos sobre la portada: «Más» en el celular y «Club» en el escritorio.
+  await page.goto('/', { waitUntil: 'load' })
+  if (testInfo.project.name === 'celular') {
+    await page.getByRole('button', { name: 'Más' }).click()
+    await expect(page.getByRole('dialog', { name: 'Más secciones' })).toBeVisible()
+    await shot('menu-mas', false)
+  } else {
+    await page.getByRole('banner').getByRole('button', { name: 'Club' }).click()
+    await expect(page.getByRole('banner').getByRole('link', { name: 'La cancha' })).toBeVisible()
+    await shot('menu-club', false)
+  }
 })
 
 test('capturas del panel para el plan de pulido', async ({ page }, testInfo) => {
@@ -76,6 +88,21 @@ test('capturas del panel para el plan de pulido', async ({ page }, testInfo) => 
   await expect(page.getByRole('heading', { name: 'Inicio', level: 1 })).toBeVisible()
   await page.waitForLoadState('networkidle')
   await shot('panel-inicio')
+
+  // Los menús del panel: el del usuario y, en el celular, «Más».
+  await page.getByRole('button', { name: `Menú de ${ADMIN.name}` }).click()
+  await expect(page.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
+  await shot('panel-menu-usuario', false)
+  await page.keyboard.press('Escape')
+  if (testInfo.project.name === 'celular') {
+    await page
+      .getByRole('navigation', { name: 'Accesos del panel' })
+      .getByRole('button', { name: 'Más' })
+      .click()
+    await expect(page.getByRole('heading', { name: 'Todos los módulos' })).toBeVisible()
+    await shot('panel-menu-mas', false)
+    await page.keyboard.press('Escape')
+  }
 
   await page.goto('/admin/partidos')
   await page.waitForLoadState('networkidle')

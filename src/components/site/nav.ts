@@ -37,8 +37,11 @@ const MEMBERSHIP: NavItem = { href: '/socios', label: 'Hazte socio' }
 /** Botón naranjo «Hazte socio» del encabezado y del menú del celular, o `null` si la sección está oculta. */
 export const MEMBERSHIP_NAV: NavItem | null = isHiddenPath(MEMBERSHIP.href) ? null : MEMBERSHIP
 
+/** Contacto: en el pie y, en el celular, al final de «Más» (no cabe en la barra del escritorio). */
+export const CONTACT_NAV: NavItem = { href: '/contacto', label: 'Contacto' }
+
 export const FOOTER_NAV: NavItem[] = visible([
-  { href: '/contacto', label: 'Contacto' },
+  CONTACT_NAV,
   { href: '/club/transparencia', label: 'Transparencia' },
   { href: '/privacidad', label: 'Privacidad' },
 ])
