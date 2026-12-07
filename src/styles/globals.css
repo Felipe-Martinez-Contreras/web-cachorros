@@ -529,6 +529,14 @@
 .press-card:active {
   transform: scale(0.98);
 }
+/* El foco del teclado marca la tarjeta entera, no solo el texto de su enlace (pulido C5). */
+.press-card:has(a:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.press-card a:focus-visible {
+  outline: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .btn-press {
     transition-duration: 150ms, 150ms, 150ms, 0s;

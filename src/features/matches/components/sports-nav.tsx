@@ -42,18 +42,17 @@ export function SportsNav({ nav, path, section, seriesSlug, season, seriesInPath
       />
       <div className="flex flex-wrap items-end justify-between gap-4">
         {section && (
+          // Control segmentado recto (pulido C6): un borde de 2 px como `btn-outline`; la sección activa, rellena.
           <nav aria-label="Secciones de partidos">
-            <ul className="flex flex-wrap gap-2">
+            <ul className="inline-flex flex-wrap border-2 border-(--fg)">
               {SECTIONS.filter((item) => !isHiddenPath(item.path)).map((item) => (
-                <li key={item.key}>
+                <li key={item.key} className="border-(--fg) not-first:border-l-2">
                   <Link
                     href={`${item.path}${sportsQuery(seriesSlug, season)}`}
                     aria-current={item.key === section ? 'page' : undefined}
                     className={cn(
-                      'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
-                      item.key === section
-                        ? 'border-(--fg) bg-(--fg) text-(--bg)'
-                        : 'border-(--border) hover:border-(--fg)',
+                      'inline-flex min-h-11 items-center px-4 text-sm font-semibold transition-colors duration-150',
+                      item.key === section ? 'bg-(--fg) text-(--bg)' : 'hover:bg-(--fg)/10',
                     )}
                   >
                     {item.label}
