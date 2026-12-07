@@ -160,11 +160,7 @@ test.describe('formulario de contacto sin JavaScript', () => {
 test('«Otros canales» muestra cada canal en una fila con su nombre y su dato', async ({ page }) => {
   await page.goto('/contacto')
   const channels = page.getByRole('complementary', { name: 'Otros canales' })
-  // El seed trae WhatsApp y redes: cada fila dice qué es, no solo un ícono.
+  // El seed trae el WhatsApp del club (sin redes): la fila dice qué es y el número, no solo un ícono.
   const whatsapp = channels.getByRole('link', { name: /^WhatsApp \+56/ })
   await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\//)
-  await expect(channels.getByRole('link', { name: /pestaña nueva/ }).first()).toHaveAttribute(
-    'target',
-    '_blank',
-  )
 })
