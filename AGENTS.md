@@ -334,7 +334,11 @@ se traducen con `constraints`. Los ids que llegan enlazados desde el cliente se 
 
 - **Ficha del partido** (`/admin/partidos/[id]`): un solo botón principal («Resultado rápido», o «Corregir
   resultado» si ya terminó), solo la tarjeta del momento (`PosterSection`: el afiche P4 antes del partido, la P6
-  después) y, plegados, «Editar datos del partido» y «Estado, anular y eliminar». La consola en vivo y la carga
+  después) y, plegados, «Editar datos del partido» y «Estado, anular y eliminar». Después del partido, «Fotos del
+  partido» ofrece «Subir fotos al álbum» (`abrirAlbumDelPartido`: abre o crea en borrador el álbum del partido y
+  lleva a `/admin/galeria/[id]?subir=1`) y «Publicar álbum» (`publicarAlbum`: exige una foto sin menores y la
+  confirmación de autorizaciones si el álbum tiene menores). La página pública del partido enlaza sus álbumes
+  publicados (`getMatchAlbums`). La consola en vivo y la carga
   con nómina y eventos siguen en sus direcciones, pero la ficha no las ofrece; todo enlace al resultado del
   panel (Inicio, lista y ficha) sale de `matchResultHref()` (la carga completa solo entre dos rivales). Su vista previa se pide siempre
   al abrirla (sobre un estado de carga, sin JavaScript): las acciones del partido la dibujan antes con

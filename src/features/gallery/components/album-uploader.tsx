@@ -9,12 +9,22 @@ import { agregarFotoAlbum } from '../actions'
  * Subida de un álbum completo (especificación 7.5): las fotos se suben en secuencia y cada una se agrega
  * al final del álbum apenas termina. Si una no se puede agregar, queda en la biblioteca y se avisa.
  */
-export function AlbumUploader({ albumId, nextOrder }: { albumId: string; nextOrder: number }) {
+export function AlbumUploader({
+  albumId,
+  nextOrder,
+  defaultAlt,
+}: {
+  albumId: string
+  nextOrder: number
+  /** La descripción de las fotos parte con el nombre del álbum: subir desde el celular es un toque menos. */
+  defaultAlt?: string
+}) {
   const toast = useToast()
   const order = useRef(nextOrder)
   return (
     <Uploader
       multiple
+      defaultAlt={defaultAlt}
       onUploaded={async (media) => {
         const result = await agregarFotoAlbum(albumId, {
           mediaId: media.id,

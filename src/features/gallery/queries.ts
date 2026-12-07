@@ -152,6 +152,37 @@ export async function getAlbumDetail(slug: string): Promise<AlbumDetailDTO | nul
   }
 }
 
+/**
+ * Álbumes publicados de un partido, para enlazarlos desde su página: solo los que tienen al menos una foto
+ * que el sitio puede mostrar (las marcadas con menores no cuentan). Una sola consulta.
+ */
+export async function getMatchAlbums(matchId: string): Promise<AlbumCardDTO[]> {
+  'use cache'
+  cacheTag(tags.gallery(), tags.media())
+  cacheLife('hours')
+
+  // Nombres explícitos: dentro de `sql` las columnas de la subconsulta no llevan su tabla.
+  const photoCount = sql<number>`(
+    select count(*)::int from album_items ai
+    inner join media_assets ma on ma.id = ai.media_id
+    where ai.album_id = ${albums.id} and ma.contains_minors = false
+  )`
+  const rows = await db
+    .select({
+      id: albums.id,
+      slug: albums.slug,
+      title: albums.title,
+      takenOn: albums.takenOn,
+      cover: imageSelect,
+      photoCount,
+    })
+    .from(albums)
+    .leftJoin(mediaAssets, eq(mediaAssets.id, albums.coverMediaId))
+    .where(and(eq(albums.matchId, matchId), eq(albums.isPublished, true), sql`${photoCount} > 0`))
+    .orderBy(asc(albums.createdAt))
+  return rows.map((row) => ({ ...row, cover: publicImage(row.cover) }))
+}
+
 /** Slug vigente de un álbum publicado al que se llegó por una dirección antigua (segunda barrera). */
 export async function resolveAlbumRedirect(oldSlug: string): Promise<string | null> {
   const [row] = await db

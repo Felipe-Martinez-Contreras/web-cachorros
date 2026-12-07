@@ -19,6 +19,8 @@ type UploaderProps = {
   multiple?: boolean
   /** Se espera antes de seguir con la siguiente (por ejemplo, para agregar la foto a un álbum). */
   onUploaded?: (media: MediaThumbDTO) => void | Promise<void>
+  /** Descripción inicial de las fotos (por ejemplo, el nombre del álbum): se puede cambiar antes de subir. */
+  defaultAlt?: string
 }
 
 type UploadResponse = { ok: true; data: MediaThumbDTO } | { ok: false; message: string }
@@ -30,13 +32,13 @@ const UNREADABLE =
  * Subida de imágenes del panel (especificación 7.5): secuencial («Subiendo 12 de 60»), con texto
  * alternativo obligatorio y reintento de las que fallen por mala señal.
  */
-export function Uploader({ kind = 'photo', multiple = true, onUploaded }: UploaderProps) {
+export function Uploader({ kind = 'photo', multiple = true, onUploaded, defaultAlt = '' }: UploaderProps) {
   const router = useRouter()
   const toast = useToast()
   const uid = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const nextKey = useRef(1)
-  const [altText, setAltText] = useState('')
+  const [altText, setAltText] = useState(defaultAlt)
   const [credit, setCredit] = useState('')
   const [items, setItems] = useState<Item[]>([])
   const [running, setRunning] = useState(false)
@@ -138,6 +140,9 @@ export function Uploader({ kind = 'photo', multiple = true, onUploaded }: Upload
           type="file"
           accept="image/jpeg,image/png,image/webp,image/svg+xml,image/heic,image/heif"
           multiple={multiple}
+          // Lo abre el botón «Elegir fotos»: fuera del orden del teclado, pero con nombre para los lectores.
+          aria-label={multiple ? 'Elegir fotos' : 'Elegir imagen'}
+          tabIndex={-1}
           className="sr-only"
           onChange={(event) => onPick(event.target.files)}
         />

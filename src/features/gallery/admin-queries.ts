@@ -42,6 +42,31 @@ export async function listAlbumsAdmin() {
   }))
 }
 
+/**
+ * El álbum del partido para su ficha del panel (el primero enlazado, el mismo que abre «Subir fotos al
+ * álbum»), con cuántas fotos tiene y cuántas puede mostrar el sitio; `null` si el partido no tiene álbum.
+ */
+export async function getMatchAlbumAdmin(matchId: string) {
+  const [row] = await db
+    .select({
+      id: albums.id,
+      slug: albums.slug,
+      isPublished: albums.isPublished,
+      // Nombres explícitos: en una consulta de una sola tabla, drizzle no antepone la tabla a sus columnas.
+      photos: sql<number>`(select count(*)::int from album_items ai where ai.album_id = albums.id)`,
+      publicPhotos: sql<number>`(
+        select count(*)::int from album_items ai
+        inner join media_assets ma on ma.id = ai.media_id
+        where ai.album_id = albums.id and ma.contains_minors = false
+      )`,
+    })
+    .from(albums)
+    .where(eq(albums.matchId, matchId))
+    .orderBy(asc(albums.createdAt))
+    .limit(1)
+  return row ?? null
+}
+
 export async function getAlbumAdmin(id: string) {
   const [[album], items] = await Promise.all([
     db

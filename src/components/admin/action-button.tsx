@@ -14,11 +14,21 @@ type ActionButtonProps = VariantProps<typeof buttonVariants> & {
   /** Si viene, se pregunta antes de ejecutar (acciones destructivas, especificación 7.1). */
   confirm?: { title: string; description?: string; confirmLabel: string }
   successMessage?: string
-  /** A dónde ir después; por defecto se recarga la pantalla actual. */
+  /**
+   * A dónde ir después; por defecto se recarga la pantalla actual. `{id}` se reemplaza por el id que devolvió
+   * la acción (por ejemplo, el del álbum recién creado).
+   */
   redirectTo?: string
   className?: string
   'aria-label'?: string
   disabled?: boolean
+}
+
+/** El `id` del resultado de la acción, si lo trae (para `redirectTo` con `{id}`). */
+function resultId(data: unknown): string {
+  return typeof data === 'object' && data !== null && 'id' in data && typeof data.id === 'string'
+    ? data.id
+    : ''
 }
 
 export function ActionButton({
@@ -49,7 +59,7 @@ export function ActionButton({
         return
       }
       if (successMessage) toast({ message: successMessage })
-      if (redirectTo) router.push(redirectTo)
+      if (redirectTo) router.push(redirectTo.replace('{id}', resultId(result.data)))
       else router.refresh()
     } finally {
       setPending(false)
