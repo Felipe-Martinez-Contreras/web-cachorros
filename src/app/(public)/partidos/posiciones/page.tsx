@@ -35,7 +35,7 @@ export default async function StandingsPage({ searchParams }: Props) {
         ]}
         title="Tabla de posiciones"
       />
-      <div className="container-site grid grid-cols-1 gap-10 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-6 pb-8 md:gap-8 md:pb-12">
         {series && season ? (
           <>
             <SportsNav
@@ -50,19 +50,21 @@ export default async function StandingsPage({ searchParams }: Props) {
                 Se publicará cuando comience el campeonato.
               </EmptyState>
             ) : (
-              tables.map((table) => (
-                <section
-                  key={`${table.competitionName}:${table.groupLabel}`}
-                  aria-label={`${table.competitionName} ${table.groupLabel}`.trim()}
-                  className="grid max-w-4xl grid-cols-1 gap-3"
-                >
-                  <h2 className="text-h3">
-                    {table.competitionName}
-                    {table.groupLabel && `, ${table.groupLabel}`}
-                  </h2>
-                  <StandingsTable standings={table} />
-                </section>
-              ))
+              <div className="grid grid-cols-1 gap-10 md:gap-12">
+                {tables.map((table) => (
+                  <section
+                    key={`${table.competitionName}:${table.groupLabel}`}
+                    aria-label={`${table.competitionName} ${table.groupLabel}`.trim()}
+                    className="grid max-w-4xl grid-cols-1 gap-3"
+                  >
+                    <h2 className="text-h3">
+                      {table.competitionName}
+                      {table.groupLabel && `, ${table.groupLabel}`}
+                    </h2>
+                    <StandingsTable standings={table} />
+                  </section>
+                ))}
+              </div>
             )}
           </>
         ) : (

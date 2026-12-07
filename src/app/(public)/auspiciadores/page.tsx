@@ -86,7 +86,7 @@ export default async function SponsorsPage({ searchParams }: Props) {
         </p>
       </PageHero>
 
-      <div className="container-site grid grid-cols-1 gap-10 py-8">
+      <div className="container-site grid grid-cols-1 gap-10 pb-8">
         {sponsors.length === 0 ? (
           <EmptyState title="Este espacio espera a su primer auspiciador">
             ¿Te interesa? Escríbenos con el formulario de abajo.
@@ -99,7 +99,7 @@ export default async function SponsorsPage({ searchParams }: Props) {
       <section
         id="auspiciar"
         aria-labelledby="auspiciar-titulo"
-        className="container-site grid max-w-3xl grid-cols-1 gap-4 py-8 md:pb-12"
+        className="container-site grid max-w-3xl grid-cols-1 gap-4 pb-8 md:pb-12"
       >
         <h2 id="auspiciar-titulo" className="text-h2 uppercase">
           ¿Quieres auspiciar al club?
