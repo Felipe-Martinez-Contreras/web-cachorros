@@ -201,10 +201,30 @@ test('inicio del panel: accesos rápidos y partidos de la semana', async ({ page
   // jugados) o ninguno, y entonces Inicio lo dice.
   await expect(
     page
-      .getByRole('link', { name: /^(Resultado rápido|Corregir resultado)$/ })
+      .getByRole('link', { name: /^(Resultado rápido|Corregir resultado|Afiche)$/ })
       .first()
       .or(page.getByRole('heading', { name: 'Sin partidos esta semana', level: 2 })),
   ).toBeVisible()
+  // Lo que viene (después de hoy) todavía no tiene resultado: cada fila lleva «Afiche» a la ficha del partido,
+  // siempre a la derecha de la serie y la hora, y compacto.
+  const upcoming = page.getByRole('region', { name: 'Lo que viene hasta el domingo' })
+  if ((await upcoming.count()) > 0) {
+    await expect(upcoming.getByRole('link', { name: 'Resultado rápido' })).toHaveCount(0)
+    const rows = upcoming.getByRole('listitem')
+    const count = await rows.count()
+    expect(count).toBeGreaterThan(0)
+    for (let index = 0; index < count; index++) {
+      const row = rows.nth(index)
+      const button = row.getByRole('link', { name: 'Afiche' })
+      await expect(button).toHaveAttribute('href', /^\/admin\/partidos\/[0-9a-f-]{36}$/)
+      const text = await row.locator('p').first().boundingBox()
+      const box = await button.boundingBox()
+      expect(text && box).toBeTruthy()
+      if (!text || !box) continue
+      expect(box.x).toBeGreaterThanOrEqual(text.x + text.width)
+      expect(box.height).toBeLessThanOrEqual(46)
+    }
+  }
   // La consola en vivo ya no se usa: Inicio no la ofrece.
   await expect(page.getByRole('main').getByRole('link', { name: /en vivo|consola/i })).toHaveCount(0)
   await expect(page.getByText('Versión instalada:')).toBeVisible()
