@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import type { SiteDTO } from '@/features/settings/dto'
 import { SocialFollowLinks, WhatsAppButton } from '@/features/social/components/social-post-card'
-import { clubNav, MEMBERSHIP_NAV, type NavState, STORE_NAV } from './nav'
+import { CONTACT_NAV, clubNav, MEMBERSHIP_NAV, type NavState, STORE_NAV } from './nav'
 import { NavLink } from './nav-link'
 
 const ITEMS = [
@@ -15,7 +15,7 @@ const ITEMS = [
 
 const itemClass =
   'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[0.8125rem] font-semibold text-(--muted)'
-const SHEET_ID = 'menu-mas'
+export const SHEET_ID = 'menu-mas'
 
 type Contact = Pick<SiteDTO, 'whatsapp' | 'socialLinks'>
 
@@ -52,7 +52,7 @@ export function BottomNav({ site, nav }: { site: Contact; nav: NavState }) {
         id={SHEET_ID}
         popover="auto"
         aria-labelledby={`${SHEET_ID}-titulo`}
-        className="theme-light fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-(--border) p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl backdrop:bg-ink/60 lg:hidden"
+        className="sheet theme-light fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-(--border) p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl backdrop:bg-ink/60 lg:hidden"
       >
         <div className="mb-2 flex items-center justify-between">
           <h2 id={`${SHEET_ID}-titulo`} className="text-h3">
@@ -69,18 +69,21 @@ export function BottomNav({ site, nav }: { site: Contact; nav: NavState }) {
           </button>
         </div>
         <ul className="grid grid-cols-2 gap-x-4">
-          {[{ href: '/historia', label: 'Historia' }, ...clubNav(nav), ...(STORE_NAV ? [STORE_NAV] : [])].map(
-            (item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="flex min-h-12 items-center border-b border-(--border) font-medium"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ),
-          )}
+          {[
+            { href: '/historia', label: 'Historia' },
+            ...clubNav(nav),
+            ...(STORE_NAV ? [STORE_NAV] : []),
+            CONTACT_NAV,
+          ].map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="flex min-h-12 items-center border-b border-(--border) font-medium"
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
         </ul>
         <div className="mt-4 grid gap-3">
           {MEMBERSHIP_NAV && (

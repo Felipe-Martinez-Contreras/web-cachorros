@@ -360,17 +360,32 @@ test.describe('portada', () => {
     }
 
     if (testInfo.project.name === 'escritorio') {
-      // El desplegable «Club» se abre con el teclado.
-      const club = page.getByRole('banner').locator('summary')
+      // El desplegable «Club» se abre con el teclado y se cierra con Escape o tocando afuera (popover nativo).
+      const club = page.getByRole('banner').getByRole('button', { name: 'Club' })
+      const cancha = page.getByRole('banner').getByRole('link', { name: 'La cancha' })
       await club.focus()
       await page.keyboard.press('Enter')
-      await expect(page.getByRole('banner').getByRole('link', { name: 'La cancha' })).toBeVisible()
+      await expect(cancha).toBeVisible()
+      await expect(club).toHaveAttribute('aria-expanded', 'true')
+      await page.keyboard.press('Escape')
+      await expect(cancha).toBeHidden()
+      await club.click()
+      await expect(cancha).toBeVisible()
+      // Un punto vacío del encabezado (entre el nombre y el menú): tocar afuera cierra sin activar nada debajo.
+      await page.mouse.click(640, 32)
+      await expect(cancha).toBeHidden()
     } else {
       // La hoja «Más» se abre desde la barra inferior y se cierra con Escape.
       await page.getByRole('button', { name: 'Más' }).click()
       const sheet = page.getByRole('dialog', { name: 'Más secciones' })
       await expect(sheet.getByRole('link', { name: 'Galería' })).toBeVisible()
+      await expect(sheet.getByRole('link', { name: 'Contacto' })).toBeVisible()
       await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden()
+      // Al navegar desde la hoja, se cierra: el marco del sitio no se vuelve a dibujar.
+      await page.getByRole('button', { name: 'Más' }).click()
+      await sheet.getByRole('link', { name: 'Contacto' }).click()
+      await expect(page).toHaveURL(/\/contacto$/)
       await expect(sheet).toBeHidden()
     }
   })
