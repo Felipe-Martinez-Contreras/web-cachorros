@@ -11,7 +11,7 @@ import type { AlbumCardDTO } from '../dto'
 export function AlbumCard({ album, headingLevel = 2 }: { album: AlbumCardDTO; headingLevel?: 2 | 3 }) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2'
   return (
-    <article className="group relative grid content-start gap-2">
+    <article className="press-card group relative grid content-start gap-2">
       <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-(--surface)">
         {album.cover ? (
           <ClubImage

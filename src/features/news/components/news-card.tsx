@@ -54,7 +54,7 @@ export function NewsCard({
 
   if (variant === 'compact') {
     return (
-      <article className={cn('relative grid grid-cols-[7rem_1fr] items-center gap-4', className)}>
+      <article className={cn('press-card relative grid grid-cols-[7rem_1fr] items-center gap-4', className)}>
         <div className="aspect-[4/3] overflow-hidden rounded-md bg-(--surface)">
           {news.cover && (
             <ClubImage image={news.cover} alt="" sizes={SIZES.compact} className="size-full object-cover" />
@@ -70,7 +70,7 @@ export function NewsCard({
 
   const featured = variant === 'featured'
   return (
-    <article className={cn('group relative grid content-start gap-3', className)}>
+    <article className={cn('press-card group relative grid content-start gap-3', className)}>
       <div
         className={cn(
           'overflow-hidden rounded-lg bg-(--surface)',

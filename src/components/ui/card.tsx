@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
-/** Superficie con borde. `interactive` agrega la elevación sutil al pasar el cursor o enfocar (4.7). */
+/** Superficie con borde. `interactive` agrega la elevación sutil al pasar el cursor o enfocar (4.7) y cede al presionar. */
 export function Card({
   className,
   interactive = false,
@@ -11,8 +11,9 @@ export function Card({
     <div
       className={cn(
         'rounded-lg border border-(--border) bg-(--bg) text-(--fg)',
+        // `press-card`: cede al presionar (globals.css), como los botones.
         interactive &&
-          'transition-[transform,box-shadow] duration-200 ease-out focus-within:-translate-y-0.5 focus-within:shadow-lg hover:-translate-y-0.5 hover:shadow-lg',
+          'press-card transition-[transform,box-shadow] duration-200 ease-out focus-within:-translate-y-0.5 focus-within:shadow-lg hover:-translate-y-0.5 hover:shadow-lg',
         className,
       )}
       {...props}

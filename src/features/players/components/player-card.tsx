@@ -61,7 +61,7 @@ export function PlayerCard({
   className?: string
 }) {
   return (
-    <div className={cn('relative grid gap-2', className)}>
+    <div className={cn('relative grid gap-2', player.slug && 'press-card', className)}>
       <Portrait photo={player.photo} sizes={PORTRAIT_SIZES} loading={loading} />
       <div className="flex items-start gap-2">
         {player.shirtNumber !== null && (
@@ -109,7 +109,7 @@ const compactClass =
  */
 export function PlayerRow({ player }: { player: SquadPlayerDTO }) {
   return (
-    <div className={cn(compactClass, player.slug && 'hover:border-(--fg)')}>
+    <div className={cn(compactClass, player.slug && 'press-card hover:border-(--fg)')}>
       <span
         className="font-tight text-4xl leading-none font-black tabular-nums [font-stretch:62.5%]"
         aria-hidden="true"

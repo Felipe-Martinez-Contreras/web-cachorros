@@ -12,7 +12,7 @@ type EventCardProps = { event: EventCardDTO; headingLevel?: 'h2' | 'h3'; classNa
 /** Tarjeta de evento con su afiche (4:5). */
 export function EventCard({ event, headingLevel: Heading = 'h3', className }: EventCardProps) {
   return (
-    <article className={cn('group relative grid content-start gap-3', className)}>
+    <article className={cn('press-card group relative grid content-start gap-3', className)}>
       <div className="aspect-[4/5] overflow-hidden rounded-lg bg-(--surface)">
         {event.poster && (
           <ClubImage
