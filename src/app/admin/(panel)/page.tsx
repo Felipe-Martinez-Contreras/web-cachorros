@@ -40,19 +40,33 @@ function rowText(match: MatchAdminListItem): string {
 }
 
 /**
+ * El botón de la fila: «Corregir resultado» si ya se jugó; en lo que viene (después de hoy), «Afiche», que lleva
+ * a la ficha (donde está el afiche del próximo partido); si no, «Resultado rápido».
+ */
+function rowAction(match: MatchAdminListItem, upcoming: boolean): { href: string; label: string } {
+  if (match.status === 'finalizado') return { href: matchResultHref(match), label: 'Corregir resultado' }
+  if (upcoming) return { href: `/admin/partidos/${match.id}`, label: 'Afiche' }
+  return { href: matchResultHref(match), label: 'Resultado rápido' }
+}
+
+/**
  * Partidos de Inicio por jornada (pulido, PR 5): un encabezado por día y rival, y en cada fila un solo botón,
- * «Resultado rápido» (o «Corregir resultado»). El naranjo va solo en el partido que hay que atender primero.
+ * siempre a la derecha y compacto (44 px), con la serie y la hora a la izquierda. El naranjo va solo en el
+ * partido que hay que atender primero.
  */
 function MatchList({
   title,
   id,
   matches,
   urgentId,
+  upcoming = false,
 }: {
   title: string
   id: string
   matches: MatchAdminListItem[]
   urgentId: string | null
+  /** Partidos después de hoy: todavía no hay resultado que cargar. */
+  upcoming?: boolean
 }) {
   if (matches.length === 0) return null
   return (
@@ -69,12 +83,13 @@ function MatchList({
             <ul>
               {jornada.matches.map((match) => {
                 const played = match.status === 'finalizado'
+                const action = rowAction(match, upcoming)
                 return (
                   <li
                     key={match.id}
-                    className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-neutral-200 py-2"
+                    className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-neutral-200 py-2"
                   >
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="font-semibold">{rowText(match)}</p>
                       {match.status !== 'programado' && (
                         <Badge variant={played ? 'success' : 'soft'}>{matchStatusLabels[match.status]}</Badge>
@@ -82,10 +97,13 @@ function MatchList({
                     </div>
                     {match.status !== 'cancelado' && (
                       <Link
-                        href={matchResultHref(match)}
-                        className={buttonVariants({ variant: match.id === urgentId ? 'primary' : 'outline' })}
+                        href={action.href}
+                        className={buttonVariants({
+                          variant: match.id === urgentId ? 'primary' : 'outline',
+                          size: 'sm',
+                        })}
                       >
-                        {played ? 'Corregir resultado' : 'Resultado rápido'}
+                        {action.label}
                       </Link>
                     )}
                   </li>
@@ -190,6 +208,7 @@ export default async function AdminHomePage() {
             title="Lo que viene hasta el domingo"
             matches={groups.upcoming}
             urgentId={urgentId}
+            upcoming
           />
           {nothingToPlay && (
             <section aria-labelledby="sin-partidos" className={cardClass}>
