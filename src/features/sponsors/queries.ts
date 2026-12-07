@@ -7,6 +7,7 @@ import { tags } from '@/lib/cache-tags'
 import { toImageDTO } from '@/lib/images/dto'
 import type { SponsorDTO } from './dto'
 import { SPONSOR_LINKS, sponsorTargets } from './lib/links'
+import { logoToneUrl, logoToneVersion, sponsorLogoFit } from './lib/logo-mark'
 
 // La vigencia se compara con la fecha de hoy en Chile: un auspicio vencido se oculta solo (6.10).
 export const sponsorToday = sql`(now() at time zone 'America/Santiago')::date`
@@ -35,6 +36,8 @@ export async function getActiveSponsors(): Promise<SponsorDTO[]> {
       websiteUrl: sponsors.websiteUrl,
       instagramUrl: sponsors.instagramUrl,
       whatsappE164: sponsors.whatsappE164,
+      logoId: mediaAssets.id,
+      logoMinors: mediaAssets.containsMinors,
       logo: {
         variants: mediaAssets.variants,
         width: mediaAssets.width,
@@ -54,6 +57,8 @@ export async function getActiveSponsors(): Promise<SponsorDTO[]> {
   return rows.map((row) => {
     const targets = sponsorTargets(row)
     const links = SPONSOR_LINKS.filter((link) => targets[link])
+    const variants = row.logo?.variants
+    const version = row.logoId && variants && !row.logoMinors ? logoToneVersion(row.logoId, variants) : null
     return {
       id: row.id,
       slug: row.slug,
@@ -61,6 +66,14 @@ export async function getActiveSponsors(): Promise<SponsorDTO[]> {
       tier: row.tier,
       description: row.description,
       logo: toImageDTO(row.logo),
+      mark:
+        version && variants
+          ? {
+              blanco: logoToneUrl(row.id, 'blanco', version),
+              negro: logoToneUrl(row.id, 'negro', version),
+              ...sponsorLogoFit(row.logo?.width, row.logo?.height, variants.logo?.coverage),
+            }
+          : null,
       links,
       hasLink: links.length > 0,
     }

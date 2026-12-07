@@ -345,20 +345,46 @@ export async function whiteLogo(bytes: Buffer): Promise<string | null> {
 
 /**
  * Un logo en blanco, como *data URI* PNG de `height` px de alto (o menos, si es más chico), con sus medidas:
- * su silueta (lo opaco). Si no tiene transparencia (un logo sobre fondo blanco), lo oscuro pasa a blanco y
- * lo claro desaparece. Con `knockout`, un logo transparente de color también vacía lo claro de adentro (las
- * letras blancas sobre un círculo rojo quedan caladas), salvo que ya sea casi todo claro (un logo blanco).
+ * su silueta (lo opaco). Ver `monoLogoPng`.
  */
 export async function whiteLogoImage(
   bytes: Buffer,
   height: number,
   { knockout = false }: { knockout?: boolean } = {},
 ): Promise<{ src: string; width: number; height: number } | null> {
+  const logo = await monoLogoPng(bytes, { height, knockout, color: 'blanco' })
+  return (
+    logo && {
+      src: `data:image/png;base64,${logo.png.toString('base64')}`,
+      width: logo.width,
+      height: logo.height,
+    }
+  )
+}
+
+/** Color de un logo de un solo color: blanco sobre fondos oscuros, negro sobre fondos claros. */
+export type LogoTone = 'blanco' | 'negro'
+
+/**
+ * Un logo de un solo color (su silueta), como PNG de `height` px de alto como máximo (y `maxWidth` de ancho,
+ * si se da), sin agrandarlo. Si no tiene transparencia (un logo sobre fondo blanco), lo oscuro pasa al color
+ * y lo claro desaparece. Con `knockout`, un logo transparente de color también vacía lo claro de adentro (las
+ * letras blancas sobre un círculo rojo quedan caladas), salvo que ya sea casi todo claro (un logo blanco).
+ */
+export async function monoLogoPng(
+  bytes: Buffer,
+  {
+    height,
+    maxWidth,
+    knockout = false,
+    color,
+  }: { height: number; maxWidth?: number; knockout?: boolean; color: LogoTone },
+): Promise<{ png: Buffer; width: number; height: number } | null> {
   const { default: sharp } = await import('sharp')
   const { data, info } = await sharp(bytes, { limitInputPixels: 50_000_000 })
     .rotate()
     .trim()
-    .resize({ height, withoutEnlargement: true })
+    .resize({ height, width: maxWidth, fit: 'inside', withoutEnlargement: true })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
@@ -381,18 +407,19 @@ export async function whiteLogoImage(
     if (lightness(i) > 0.8) light++
   }
   const cutLight = opaque || (knockout && solid > 0 && light / solid < 0.6)
+  const channel = color === 'blanco' ? 255 : 0
   for (let i = 0; i < data.length; i += 4) {
     const alpha = data[i + 3] ?? 0
-    // Lo que no es casi blanco pasa a blanco pleno (con el borde suavizado); lo casi blanco desaparece.
+    // Lo que no es casi blanco pasa al color pleno (con el borde suavizado); lo casi blanco desaparece.
     data[i + 3] = cutLight
       ? Math.round(alpha * Math.min(1, Math.max(0, (0.92 - lightness(i)) / 0.25)))
       : alpha
-    data[i] = 255
-    data[i + 1] = 255
-    data[i + 2] = 255
+    data[i] = channel
+    data[i + 1] = channel
+    data[i + 2] = channel
   }
   const png = await sharp(data, { raw: { width, height: logoHeight, channels: 4 } })
     .png({ compressionLevel: 9 })
     .toBuffer()
-  return { src: `data:image/png;base64,${png.toString('base64')}`, width, height: logoHeight }
+  return { png, width, height: logoHeight }
 }

@@ -393,7 +393,7 @@ export default async function DesignSystemPage() {
           </div>
         </Example>
         <Example title="Auspiciadores por nivel">
-          <SponsorStrip sponsors={sampleSponsors} />
+          <SponsorStrip sponsors={sampleSponsors} tone="negro" />
         </Example>
         <Example title="Publicaciones de redes">
           <div className="grid max-w-md grid-cols-2 gap-3">
