@@ -95,7 +95,7 @@ export default async function HistoryPage({ searchParams }: Props) {
       {intro && (
         <section
           aria-labelledby="relato"
-          className="container-site grid grid-cols-1 gap-4 py-8 md:py-12 [&>*]:max-w-2xl"
+          className="container-site grid grid-cols-1 gap-4 pb-8 md:pb-12 [&>*]:max-w-2xl"
         >
           <h2 id="relato" className="text-h2 uppercase">
             {intro.title ?? 'Nuestra historia'}
@@ -107,7 +107,7 @@ export default async function HistoryPage({ searchParams }: Props) {
       <section
         id={TIMELINE}
         aria-labelledby="linea-titulo"
-        className="container-site grid grid-cols-1 gap-6 py-8 md:py-12"
+        className="container-site grid grid-cols-1 gap-6 pb-8 md:pb-12"
       >
         <h2 id="linea-titulo" className="text-h2 uppercase">
           Línea de tiempo

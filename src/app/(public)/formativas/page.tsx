@@ -45,7 +45,7 @@ export default async function YouthPage() {
         </p>
       </PageHero>
 
-      <div className="container-site grid grid-cols-1 gap-12 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-12 pb-8 md:pb-12">
         {info && (
           <section aria-labelledby="escuela" className="grid max-w-3xl gap-4">
             <h2 id="escuela" className="text-h2 uppercase">

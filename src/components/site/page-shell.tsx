@@ -46,7 +46,7 @@ export function PageHero({
 }) {
   return (
     <header className="theme-dark">
-      <div className="container-site grid gap-2 pt-4 pb-8 md:pb-12">
+      <div className="container-site grid gap-2 pt-4 pb-6 md:pb-8">
         <Breadcrumbs items={crumbs} />
         <h1 className="text-h1">{title}</h1>
         {children}

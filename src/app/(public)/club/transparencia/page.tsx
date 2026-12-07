@@ -49,7 +49,7 @@ export default async function TransparencyPage({ searchParams }: Props) {
         </p>
       </PageHero>
 
-      <div className="container-site grid grid-cols-1 gap-8 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-8 pb-8 md:pb-12">
         {(categories.length > 1 || years.length > 1) && (
           <FilterForm
             action="/club/transparencia"

@@ -32,7 +32,7 @@ export default async function HistoricKitsPage() {
       >
         <HistoryNav current="/historia/camisetas" />
       </PageHero>
-      <div className="container-site grid grid-cols-1 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 pb-8 md:pb-12">
         {kits.length === 0 ? (
           <EmptyState title="Todavía no hay camisetas publicadas" />
         ) : (

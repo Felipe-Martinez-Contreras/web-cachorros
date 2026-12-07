@@ -89,7 +89,7 @@ export default async function ContactPage({ searchParams }: Props) {
       <PageHero crumbs={[{ href: '/', label: 'Inicio' }, { label: 'Contacto' }]} title="Contacto">
         <p className="max-w-2xl text-(--muted)">{contactIntro()}</p>
       </PageHero>
-      <div className="container-site grid gap-10 py-10 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="container-site grid gap-10 pb-10 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section id="formulario" aria-labelledby="formulario-titulo" className="grid gap-4">
           <h2 id="formulario-titulo" className="text-h2">
             Envíanos un mensaje
