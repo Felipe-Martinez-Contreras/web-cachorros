@@ -33,3 +33,49 @@ export function groupHomeMatches<T extends HomeMatch>(matches: readonly T[], now
     upcoming: matches.filter((match) => match.kickoffAt >= tomorrow),
   }
 }
+
+type JornadaMatch = HomeMatch & {
+  clubSide: 'local' | 'visita' | 'ninguno'
+  homeTeamId: string
+  awayTeamId: string
+  homeShortName: string
+  awayShortName: string
+}
+
+export type Jornada<T> = {
+  /** `AAAA-MM-DD_<rivalId>`: la misma clave de jornada que las tarjetas. */
+  key: string
+  /** Un partido de la jornada, para el encabezado (día, cancha). */
+  first: T
+  /** Nombre corto del rival; `null` si el club no juega (partido entre dos rivales). */
+  rival: string | null
+  clubSide: 'local' | 'visita' | 'ninguno'
+  matches: T[]
+}
+
+/**
+ * Agrupa los partidos por jornada (pulido, PR 5): mismo día de Santiago y mismo rival, en el orden en que
+ * llegan (por hora). Un partido entre dos rivales va solo.
+ */
+export function groupByJornada<T extends JornadaMatch>(matches: readonly T[]): Jornada<T>[] {
+  const groups = new Map<string, Jornada<T>>()
+  for (const match of matches) {
+    const own = match.clubSide !== 'ninguno'
+    const rivalId = match.clubSide === 'local' ? match.awayTeamId : match.homeTeamId
+    const rival = match.clubSide === 'local' ? match.awayShortName : match.homeShortName
+    const key = own
+      ? `${toIsoDate(match.kickoffAt)}_${rivalId}`
+      : `${toIsoDate(match.kickoffAt)}_${match.homeTeamId}_${match.awayTeamId}_${match.kickoffAt.toISOString()}`
+    const group = groups.get(key)
+    if (group) group.matches.push(match)
+    else
+      groups.set(key, {
+        key,
+        first: match,
+        rival: own ? rival : null,
+        clubSide: match.clubSide,
+        matches: [match],
+      })
+  }
+  return [...groups.values()]
+}
