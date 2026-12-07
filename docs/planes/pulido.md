@@ -1,6 +1,6 @@
 # Plan de pulido del sitio y el panel
 
-> Estado: **aprobado el 2026-12-07, con ajustes** (abajo). Cada fila dice qué se ve hoy, qué se propone y cuánto
+> Estado: **terminado el 2026-12-07.** Los nueve PR están en `main` (sección 8). Se aprobó con ajustes (abajo). Cada fila dice qué se ve hoy, qué se propone y cuánto
 > se nota. Al final, los PR chicos en orden, que se hacen uno a la vez.
 >
 > **Ajustes de la aprobación:**
@@ -221,3 +221,29 @@ Queda para el club (contenido, no código): la foto propia del centro de partido
   El sitio no las necesita, y en el celular de un hincha cuestan batería y LCP.
 - Dependencias de animación (Motion u otras): todo lo propuesto es CSS.
 - Cambiar tipografías, colores o la dirección visual.
+
+## 8. Resultado
+
+Los nueve PR se mergearon el 2026-12-07, cada uno con el CI en verde y sus capturas «después» (del CI, con los
+datos del seed) en `pulido/despues/<n>-<pr>/`, para comparar con `pulido/antes/`.
+
+| # | PR | Capturas «después» | Notas |
+| --- | --- | --- | --- |
+| 1 | #55 `pulido/ritmo-vertical` | `1-ritmo-vertical/` | Sin dorsales, la ficha del plantel no deja la columna del número vacía. |
+| 2 | #56 `pulido/menus` | `2-menus/` | Chrome no refleja `aria-expanded` en el DOM de un botón con `popovertarget`: la e2e verifica el menú abierto por su contenido. |
+| 3 | #57 `pulido/presionar` | `3-presionar/` | En reposo no cambia nada. Con movimiento reducido, los botones del sitio solo funden color y borde en 150 ms. |
+| 4 | #58 `pulido/panel-resultado-rapido` | `4-resultado-rapido/` | — |
+| 5 | #59 `pulido/panel-inicio` | `5-panel-inicio/` | Sin «En vivo». En el celular, el texto de los atajos parte en dos líneas (`cn`, no `buttonVariants({ className })`, para que gane sobre `whitespace-nowrap`). |
+| 6 | #60 `pulido/foco-y-pestanas` | `6-foco-y-pestanas/` | — |
+| 7 | #61 `pulido/formularios` | `7-formularios/` | — |
+| 8 | #62 `pulido/panel-fichas` | `8-panel-fichas/` | La lista de partidos ofrece «Resultado rápido» en lo pendiente: las e2e esperan la ficha antes de buscarlo. |
+| 9 | #63 `pulido/detalles` | `9-detalles/` | El seed no trae redes sociales: «Otros canales» muestra solo el WhatsApp. |
+
+`tests/e2e/pulido-capturas.spec.ts` queda en el repo: vuelve a dibujar las capturas en cada corrida del CI
+(artefacto `playwright-report`) para una próxima revisión.
+
+Pendiente, fuera del código:
+
+- La foto propia del fondo del centro de partidos y los `[COMPLETAR]` del seed (los decide el club).
+- El espacio bajo el formulario de Contacto, antes de «Enviar mensaje», es el del widget de Turnstile: con
+  JavaScript se llena con la verificación; no se tocó.
