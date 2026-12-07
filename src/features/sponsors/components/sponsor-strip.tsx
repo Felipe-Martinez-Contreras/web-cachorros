@@ -2,10 +2,12 @@ import { cn } from '@/lib/cn'
 import type { SponsorDTO } from '../dto'
 import type { LogoTone } from '../lib/logo-mark'
 import { SponsorLogo } from './sponsor-logo'
+import { SponsorLogoLink } from './sponsor-logo-link'
 
 /**
  * Fila pareja de logos (portada): todos en la misma caja y en un solo color según el fondo, en el orden de la
- * vitrina (nivel y orden). Cada logo con enlace pasa por /r/auspiciador, que cuenta el clic del día.
+ * vitrina (nivel y orden). Cada logo con enlace pasa por /r/auspiciador, que cuenta el clic del día, y al
+ * pasar el mouse se ve a color (`SponsorLogoLink`); sin enlace, el logo no es clicable ni se mueve.
  */
 export function SponsorStrip({
   sponsors,
@@ -26,13 +28,10 @@ export function SponsorStrip({
       {sponsors.map((sponsor) => (
         <li key={sponsor.id}>
           {sponsor.hasLink ? (
-            <a
-              href={`/r/auspiciador/${sponsor.slug}`}
-              rel="noopener sponsored"
-              className="block rounded-md opacity-85 transition-opacity duration-200 ease-out hover:opacity-100 focus-visible:opacity-100"
-            >
-              <SponsorLogo sponsor={sponsor} tone={tone} />
-            </a>
+            <SponsorLogoLink
+              sponsor={{ slug: sponsor.slug, name: sponsor.name, mark: sponsor.mark }}
+              tone={tone}
+            />
           ) : (
             <SponsorLogo sponsor={sponsor} tone={tone} />
           )}

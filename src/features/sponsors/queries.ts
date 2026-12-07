@@ -71,6 +71,7 @@ export async function getActiveSponsors(): Promise<SponsorDTO[]> {
           ? {
               blanco: logoToneUrl(row.id, 'blanco', version),
               negro: logoToneUrl(row.id, 'negro', version),
+              color: logoToneUrl(row.id, 'color', version),
               ...sponsorLogoFit(row.logo?.width, row.logo?.height, variants.logo?.coverage),
             }
           : null,

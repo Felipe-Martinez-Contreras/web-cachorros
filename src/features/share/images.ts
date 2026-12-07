@@ -365,11 +365,16 @@ export async function whiteLogoImage(
 /** Color de un logo de un solo color: blanco sobre fondos oscuros, negro sobre fondos claros. */
 export type LogoTone = 'blanco' | 'negro'
 
+/** Un color único o el logo a `color`, con el mismo recorte y la misma medida (se superponen exactos). */
+export type LogoColor = LogoTone | 'color'
+
 /**
  * Un logo de un solo color (su silueta), como PNG de `height` px de alto como máximo (y `maxWidth` de ancho,
  * si se da), sin agrandarlo. Si no tiene transparencia (un logo sobre fondo blanco), lo oscuro pasa al color
  * y lo claro desaparece. Con `knockout`, un logo transparente de color también vacía lo claro de adentro (las
  * letras blancas sobre un círculo rojo quedan caladas), salvo que ya sea casi todo claro (un logo blanco).
+ * Con `color: 'color'` conserva sus colores: solo pierde el fondo blanco de un logo sin transparencia, y
+ * nunca se cala.
  */
 export async function monoLogoPng(
   bytes: Buffer,
@@ -378,7 +383,7 @@ export async function monoLogoPng(
     maxWidth,
     knockout = false,
     color,
-  }: { height: number; maxWidth?: number; knockout?: boolean; color: LogoTone },
+  }: { height: number; maxWidth?: number; knockout?: boolean; color: LogoColor },
 ): Promise<{ png: Buffer; width: number; height: number } | null> {
   const { default: sharp } = await import('sharp')
   const { data, info } = await sharp(bytes, { limitInputPixels: 50_000_000 })
@@ -406,7 +411,8 @@ export async function monoLogoPng(
     solid++
     if (lightness(i) > 0.8) light++
   }
-  const cutLight = opaque || (knockout && solid > 0 && light / solid < 0.6)
+  const original = color === 'color'
+  const cutLight = opaque || (!original && knockout && solid > 0 && light / solid < 0.6)
   const channel = color === 'blanco' ? 255 : 0
   for (let i = 0; i < data.length; i += 4) {
     const alpha = data[i + 3] ?? 0
@@ -414,6 +420,7 @@ export async function monoLogoPng(
     data[i + 3] = cutLight
       ? Math.round(alpha * Math.min(1, Math.max(0, (0.92 - lightness(i)) / 0.25)))
       : alpha
+    if (original) continue
     data[i] = channel
     data[i + 1] = channel
     data[i + 2] = channel

@@ -7,8 +7,16 @@ import { shortHash } from '@/features/share/lib/cards'
 export const LOGO_TONES = ['blanco', 'negro'] as const
 export type LogoTone = (typeof LOGO_TONES)[number]
 
+/** Lo que sirve `/api/logos`: los dos colores únicos y el logo a color (al pasar el mouse, en la portada). */
+export const LOGO_VARIANTS = [...LOGO_TONES, 'color'] as const
+export type LogoVariant = (typeof LOGO_VARIANTS)[number]
+
 export function isLogoTone(value: string): value is LogoTone {
   return (LOGO_TONES as readonly string[]).includes(value)
+}
+
+export function isLogoVariant(value: string): value is LogoVariant {
+  return (LOGO_VARIANTS as readonly string[]).includes(value)
 }
 
 /** Revisión de la conversión: si cambia, cambian las direcciones y se regeneran los archivos. */
@@ -31,7 +39,7 @@ export function logoToneVersion(mediaId: string, variants: MediaVariants): strin
   return shortHash([mediaId, logoSourceFile(variants) ?? '', variants.logo?.v ?? 0, LOGO_TONE_REVISION])
 }
 
-export function logoToneUrl(sponsorId: string, tone: LogoTone, version: string): string {
+export function logoToneUrl(sponsorId: string, tone: LogoVariant, version: string): string {
   return `/api/logos/${sponsorId}/${tone}?v=${version}`
 }
 

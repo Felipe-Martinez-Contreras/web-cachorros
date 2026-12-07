@@ -176,7 +176,7 @@ test('logos de un solo color en cajas iguales, sin superponerse, y capturas a 37
   const band = page.getByRole('region', { name: 'Auspiciadores' })
   await band.scrollIntoViewIfNeeded()
   const strip = band.getByRole('list', { name: 'Auspiciadores' })
-  const logos = strip.locator('img')
+  const logos = strip.locator('img.sponsor-mark-mono')
   await expect(logos.first()).toHaveAttribute('src', /^\/api\/logos\/[^/]+\/negro\?v=/)
   for (const logo of await logos.all()) {
     await expect
@@ -190,6 +190,94 @@ test('logos de un solo color en cajas iguales, sin superponerse, y capturas a 37
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
   await band.screenshot({ path: testInfo.outputPath(`portada-auspiciadores-${width}.png`) })
+})
+
+test('portada: el logo pasa a color y sube al pasar el mouse; lleva al auspiciador en una pestaña nueva', async ({
+  page,
+}, testInfo) => {
+  const isMobile = testInfo.project.name === 'celular'
+  // El destino real (example.com) no es parte de la prueba: se responde aquí, después de pasar por el conteo.
+  await page
+    .context()
+    .route('https://example.com/**', (route) =>
+      route.fulfill({ body: 'auspiciador', contentType: 'text/plain' }),
+    )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const band = page.getByRole('region', { name: 'Auspiciadores' })
+  await band.scrollIntoViewIfNeeded()
+  const link = band.getByRole('link', { name: /^Ferretería El Roble.*pestaña nueva/ })
+  await expect(link).toHaveAttribute('href', '/r/auspiciador/ferreteria-el-roble')
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(link).toHaveAttribute('rel', 'noopener sponsored')
+  const width = page.viewportSize()?.width ?? 0
+  // El logo a color no se pide al cargar la portada.
+  await expect(band.locator('img.sponsor-mark-color')).toHaveCount(0)
+  await expect
+    .poll(() =>
+      link
+        .locator('img.sponsor-mark-mono')
+        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true)
+  await band.screenshot({ path: testInfo.outputPath(`portada-auspiciadores-normal-${width}.png`) })
+  if (isMobile) {
+    // En el celular no hay hover: el toque lleva al enlace.
+    const [popup] = await Promise.all([page.waitForEvent('popup'), link.tap()])
+    await expect(popup).toHaveURL('https://example.com/ferreteria-el-roble')
+    await popup.close()
+    return
+  }
+
+  const mark = link.locator('.sponsor-mark')
+  await link.hover()
+  const color = link.locator('img.sponsor-mark-color')
+  await expect(color).toHaveAttribute('src', /^\/api\/logos\/[^/]+\/color\?v=/)
+  await expect(link).toHaveAttribute('data-color', 'listo')
+  await expect.poll(() => color.evaluate((img) => getComputedStyle(img).opacity)).toBe('1')
+  await expect
+    .poll(() => link.locator('img.sponsor-mark-mono').evaluate((img) => getComputedStyle(img).opacity))
+    .toBe('0')
+  // Sube y crece apenas, sin cambiar de lugar en la fila (es una transformación).
+  await expect.poll(() => mark.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none')
+  const [colorBox, monoBox] = await Promise.all([
+    color.boundingBox(),
+    link.locator('img.sponsor-mark-mono').boundingBox(),
+  ])
+  if (!colorBox || !monoBox) throw new Error('sin medidas')
+  expect(Math.abs(colorBox.x - monoBox.x)).toBeLessThan(1)
+  expect(Math.abs(colorBox.width - monoBox.width)).toBeLessThan(1)
+  await band.screenshot({ path: testInfo.outputPath(`portada-auspiciadores-hover-${width}.png`) })
+
+  // Con prefers-reduced-motion cambia el color sin movimiento.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => mark.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+  await expect.poll(() => color.evaluate((img) => getComputedStyle(img).opacity)).toBe('1')
+
+  // /auspiciadores: toda la tarjeta lleva al auspiciador y sube apenas al pasar el mouse.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/auspiciadores')
+  const card = page
+    .getByRole('main')
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3, name: /Ferretería El Roble/ }) })
+  const cardLink = card.getByRole('link', { name: /^Ferretería El Roble.*pestaña nueva/ })
+  await expect(cardLink).toHaveAttribute('href', '/r/auspiciador/ferreteria-el-roble')
+  await expect(cardLink).toHaveAttribute('target', '_blank')
+  await card.locator('div[aria-hidden="true"]').hover()
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none')
+  await page.screenshot({ path: testInfo.outputPath(`auspiciadores-hover-${width}.png`) })
+  // Un toque en el logo (fuera del nombre) abre el enlace de la tarjeta; los botones siguen siendo propios.
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    card.locator('div[aria-hidden="true"]').click(),
+  ])
+  await expect(popup).toHaveURL('https://example.com/ferreteria-el-roble')
+  await popup.close()
+  await expect(card.getByRole('link', { name: /^Sitio web de Ferretería El Roble/ })).toHaveAttribute(
+    'href',
+    '/r/auspiciador/ferreteria-el-roble?a=web',
+  )
 })
 
 test('el formulario del auspiciador muestra cómo se verá el logo y explica el reporte de clics', async ({
