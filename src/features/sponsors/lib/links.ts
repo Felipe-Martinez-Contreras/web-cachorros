@@ -16,6 +16,14 @@ export type SponsorLinkSource = {
   whatsappE164: string | null
 }
 
+/**
+ * Enlace del sitio a un auspiciador: pasa por `/r/auspiciador/[slug]`, que cuenta el clic del día (sin datos
+ * personales) y redirige al enlace pedido (`?a=`) o, sin él, al primero que tenga.
+ */
+export function sponsorHref(slug: string, link?: SponsorLink): string {
+  return `/r/auspiciador/${slug}${link ? `?a=${link}` : ''}`
+}
+
 /** Destino real de cada enlace; los marcadores `[COMPLETAR]` y textos que no son direcciones no cuentan. */
 export function sponsorTargets(source: SponsorLinkSource): Partial<Record<SponsorLink, string>> {
   const targets: Partial<Record<SponsorLink, string>> = {}

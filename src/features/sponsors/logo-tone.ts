@@ -10,12 +10,12 @@ import { logger } from '@/lib/logger'
 import {
   LOGO_TONE_HEIGHT,
   LOGO_TONE_MAX_WIDTH,
-  type LogoTone,
+  type LogoVariant,
   logoSourceFile,
   logoToneVersion,
 } from './lib/logo-mark'
 
-// Logos de auspiciadores en un solo color (blanco o negro), generados con la misma conversión de las tarjetas
+// Logos de auspiciadores en un solo color (blanco o negro) o a color, generados con la misma conversión de las tarjetas
 // (`monoLogoPng` con knockout) y guardados en `SHARE_CACHE_DIR/logos/`: cada uno se dibuja una sola vez por
 // versión del logo y color. Igual que las vistas previas de escudos: en la VM, dibujar cuesta CPU.
 
@@ -35,7 +35,7 @@ function logoToneDir(): string {
 export async function getLogoTone(options: {
   mediaId: string
   variants: MediaVariants
-  tone: LogoTone
+  tone: LogoVariant
   signal?: AbortSignal
 }): Promise<LogoToneImage | null> {
   const { mediaId, variants, tone, signal } = options
@@ -67,7 +67,7 @@ async function drawOnce(
   name: string,
   source: string,
   mediaId: string,
-  tone: LogoTone,
+  tone: LogoVariant,
   signal: AbortSignal | undefined,
 ): Promise<LogoToneImage | null> {
   const file = path.join(/* turbopackIgnore: true */ logoToneDir(), name)
@@ -98,7 +98,7 @@ async function drawOnce(
 }
 
 /** Borra las versiones anteriores del mismo logo y color (el disco de la VM es chico). */
-async function removeOld(mediaId: string, tone: LogoTone, current: string): Promise<void> {
+async function removeOld(mediaId: string, tone: LogoVariant, current: string): Promise<void> {
   try {
     const names = await readdir(logoToneDir())
     await Promise.all(

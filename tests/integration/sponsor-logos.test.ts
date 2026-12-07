@@ -106,6 +106,29 @@ describe('logos de un solo color', () => {
     expect((await getLogo(visible, 'blanco', query)).headers.get('X-Cache')).toBe('hit')
   })
 
+  it('el logo a color tiene la misma medida que el de un solo color y conserva sus colores', async () => {
+    const mark = (await getActiveSponsors()).find((row) => row.id === visible)?.mark
+    expect(mark?.color).toMatch(new RegExp(`^/api/logos/${visible}/color\\?v=[a-z0-9]+$`))
+    const query = (mark?.color ?? '').slice((mark?.color ?? '').indexOf('?'))
+    const color = await getLogo(visible, 'color', query)
+    expect(color.status).toBe(200)
+    const colorBytes = Buffer.from(await color.arrayBuffer())
+    const whiteBytes = Buffer.from(await (await getLogo(visible, 'blanco', query)).arrayBuffer())
+    const [colorMeta, whiteMeta] = await Promise.all([
+      sharp(colorBytes).metadata(),
+      sharp(whiteBytes).metadata(),
+    ])
+    // Se superponen exactos en la misma caja.
+    expect([colorMeta.width, colorMeta.height]).toEqual([whiteMeta.width, whiteMeta.height])
+    const colors = await visibleColors(
+      colorBytes.buffer.slice(colorBytes.byteOffset, colorBytes.byteOffset + colorBytes.byteLength),
+    )
+    // El rojo del círculo y la franja blanca de adentro (no se cala).
+    expect([...colors].some((rgb) => rgb.startsWith('200,16,46'))).toBe(true)
+    expect(colors.has('255,255,255')).toBe(true)
+    expect((await getLogo(visible, 'gris', query)).status).toBe(404)
+  })
+
   it('la franja clara de adentro queda calada (knockout), no como un bloque', async () => {
     const location = (await getLogo(visible, 'blanco')).headers.get('Location') ?? ''
     const response = await getLogo(visible, 'blanco', location.slice(location.indexOf('?')))
