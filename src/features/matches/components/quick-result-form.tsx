@@ -1,4 +1,4 @@
-'use client' // Cliente: penales según el marcador, subida y encuadre de la foto (tocar y zoom) antes de guardar.
+'use client' // Cliente: − / + del marcador, penales según el marcador, subida y encuadre de la foto antes de guardar.
 
 import { ImageUp, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -15,6 +15,7 @@ import type { ActionResult } from '@/lib/action-result'
 import type { QuickResultPhoto } from '../admin-queries'
 import { CARD_PHOTO_ZOOM, clampCardZoom, penaltiesApply } from '../lib/quick-result'
 import { quickResultSchema } from '../schemas'
+import { ScoreStepper } from './score-stepper'
 
 type Photo = Pick<QuickResultPhoto, 'id' | 'src' | 'width' | 'height' | 'containsMinors'>
 
@@ -191,27 +192,21 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
         <fieldset className="grid gap-3">
           <legend className="mb-2 text-lg font-bold">Marcador</legend>
           <div className="grid grid-cols-2 gap-3">
-            <Field
-              name="homeScore"
-              label={`Goles de ${homeName}`}
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="off"
+            <ScoreStepper
+              id="homeScore"
+              prefix="Goles de"
+              team={homeName}
               value={homeScore}
-              onChange={(event) => setHomeScore(event.target.value)}
+              onChange={setHomeScore}
               error={errors.homeScore}
               required
             />
-            <Field
-              name="awayScore"
-              label={`Goles de ${awayName}`}
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="off"
+            <ScoreStepper
+              id="awayScore"
+              prefix="Goles de"
+              team={awayName}
               value={awayScore}
-              onChange={(event) => setAwayScore(event.target.value)}
+              onChange={setAwayScore}
               error={errors.awayScore}
               required
             />
@@ -221,26 +216,20 @@ export function QuickResultForm({ action, doneHref, homeName, awayName, photoAlt
               <p className="col-span-2 text-sm text-neutral-600">
                 Quedó empatado. Si se definió por penales, escríbelos; si no, déjalos vacíos.
               </p>
-              <Field
-                name="homePenalties"
-                label={`Penales de ${homeName}`}
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
+              <ScoreStepper
+                id="homePenalties"
+                prefix="Penales de"
+                team={homeName}
                 value={homePenalties}
-                onChange={(event) => setHomePenalties(event.target.value)}
+                onChange={setHomePenalties}
                 error={errors.homePenalties}
               />
-              <Field
-                name="awayPenalties"
-                label={`Penales de ${awayName}`}
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
+              <ScoreStepper
+                id="awayPenalties"
+                prefix="Penales de"
+                team={awayName}
                 value={awayPenalties}
-                onChange={(event) => setAwayPenalties(event.target.value)}
+                onChange={setAwayPenalties}
                 error={errors.awayPenalties}
               />
             </div>
