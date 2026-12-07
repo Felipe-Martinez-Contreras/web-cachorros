@@ -879,6 +879,31 @@ async function assertCardPhoto(tx: Tx, mediaId: string): Promise<string> {
 }
 
 /**
+ * «Subir fotos al álbum» de la ficha del partido: abre el álbum del partido o, si todavía no tiene, lo crea
+ * en borrador (`matchAlbum`) y devuelve su id (el botón lleva a su página con la subida a la vista). Dos toques
+ * seguidos no crean dos álbumes: el partido queda bloqueado mientras se busca o se crea.
+ */
+export async function abrirAlbumDelPartido(id: string): Result {
+  return mutate({
+    action: 'match.album.open',
+    permission: 'gallery:write',
+    entityType: 'album',
+    schema: nothing,
+    input: null,
+    tags: [],
+    write: async (tx) => {
+      const match = await lockMatch(tx, id)
+      const albumId = await matchAlbum(tx, match)
+      return {
+        id: albumId,
+        summary: 'Abrió el álbum del partido para subir fotos',
+        meta: { matchId: match.id },
+      }
+    },
+  })
+}
+
+/**
  * El álbum del partido: el primero enlazado a él o, si no hay, uno nuevo en borrador (no se publica solo),
  * con menores si la serie los tiene. Queda enlazado desde el partido.
  */

@@ -1,8 +1,8 @@
 'use server'
 
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { Tx } from '@/db/client'
-import { albumItems, albums, events, matches, videos } from '@/db/schema'
+import { albumItems, albums, events, matches, mediaAssets, videos } from '@/db/schema'
 import { assertPublishableMedia } from '@/features/media/guards'
 import type { ActionResult } from '@/lib/action-result'
 import { tags } from '@/lib/cache-tags'
@@ -130,6 +130,72 @@ export async function eliminarAlbum(id: string): Result {
       const [row] = await tx.delete(albums).where(eq(albums.id, albumId)).returning({ title: albums.title })
       if (!row) throw new Rejection('No encontramos ese álbum. Puede que ya lo hayan eliminado.')
       return { id: albumId, summary: `Eliminó el álbum ${row.title}` }
+    },
+  })
+}
+
+/**
+ * Publicar (o volver a borrador) con un toque, sin pasar por el formulario. Para publicar, el álbum necesita
+ * al menos una foto que el sitio pueda mostrar; si no tiene portada, toma la primera de esas. Un álbum con
+ * menores sigue necesitando la confirmación de autorizaciones (la revisa `albums_minors_consent_check`).
+ */
+export async function publicarAlbum(id: string, publish: boolean): Result {
+  return mutate({
+    action: publish ? 'album.publish' : 'album.unpublish',
+    permission: 'gallery:write',
+    entityType: 'album',
+    schema: nothing,
+    input: null,
+    tags: [tags.gallery()],
+    constraints: albumConstraints,
+    write: async (tx) => {
+      const albumId = assertId(id, 'No encontramos ese álbum.')
+      const [album] = await tx
+        .select({
+          title: albums.title,
+          coverMediaId: albums.coverMediaId,
+          containsMinors: albums.containsMinors,
+          consentAt: albums.minorsConsentConfirmedAt,
+        })
+        .from(albums)
+        .where(eq(albums.id, albumId))
+        .for('update')
+      if (!album) throw new Rejection('No encontramos ese álbum. Puede que lo hayan eliminado.')
+      if (!publish) {
+        await tx
+          .update(albums)
+          .set({ isPublished: false, updatedAt: new Date() })
+          .where(eq(albums.id, albumId))
+        return { id: albumId, summary: `Pasó a borrador el álbum ${album.title}` }
+      }
+      if (album.containsMinors && album.consentAt === null) {
+        throw new Rejection(
+          'Este álbum tiene menores: en «Datos del álbum», confirma que el club tiene las autorizaciones y guarda. Después podrás publicarlo.',
+        )
+      }
+      const [first] = await tx
+        .select({ mediaId: albumItems.mediaId })
+        .from(albumItems)
+        .innerJoin(mediaAssets, eq(mediaAssets.id, albumItems.mediaId))
+        .where(and(eq(albumItems.albumId, albumId), eq(mediaAssets.containsMinors, false)))
+        .orderBy(asc(albumItems.sortOrder), asc(albumItems.createdAt))
+        .limit(1)
+      if (!first) {
+        throw new Rejection(
+          'Sube al menos una foto antes de publicar. Las fotos marcadas «contiene menores» no se publican.',
+        )
+      }
+      const coverMediaId = album.coverMediaId ?? first.mediaId
+      await assertPublishableMedia(tx, coverMediaId, 'coverMediaId')
+      await tx
+        .update(albums)
+        .set({ isPublished: true, coverMediaId, updatedAt: new Date() })
+        .where(eq(albums.id, albumId))
+      return {
+        id: albumId,
+        summary: `Publicó el álbum ${album.title}`,
+        meta: { containsMinors: album.containsMinors, coverChosen: album.coverMediaId === null },
+      }
     },
   })
 }

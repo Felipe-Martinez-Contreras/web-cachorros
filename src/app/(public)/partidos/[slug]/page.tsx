@@ -7,6 +7,8 @@ import { Breadcrumbs } from '@/components/site/page-shell'
 import { ShareBar } from '@/components/site/share-bar'
 import { buttonVariants } from '@/components/ui/button'
 import { Alert } from '@/components/ui/feedback'
+import { AlbumCard } from '@/features/gallery/components/album-card'
+import { getMatchAlbums } from '@/features/gallery/queries'
 import {
   LiveMatchProvider,
   LiveMatchScore,
@@ -86,6 +88,7 @@ function PlayerList({ title, players }: { title: string; players: (LineupPlayerD
 export default async function MatchPage({ params }: Props) {
   const { slug } = await params
   const { match, notes, venue, events, lineup } = await loadMatch(slug)
+  const albums = await getMatchAlbums(match.id)
   const title = `${match.home.name} vs ${match.away.name}`
   const off = match.status === 'postergado' || match.status === 'suspendido' || match.status === 'cancelado'
   const upcoming = match.status === 'programado'
@@ -152,6 +155,20 @@ export default async function MatchPage({ params }: Props) {
                     note: hasScore(match) && player.played ? 'entró' : undefined,
                   }))}
                 />
+              </div>
+            </section>
+          )}
+
+          {/* El álbum del partido, cuando está publicado y tiene fotos que el sitio puede mostrar. */}
+          {albums.length > 0 && (
+            <section aria-labelledby="fotos-del-partido" className="grid gap-4">
+              <h2 id="fotos-del-partido" className="text-h2 uppercase">
+                Fotos del partido
+              </h2>
+              <div className="grid gap-6 sm:grid-cols-2">
+                {albums.map((album) => (
+                  <AlbumCard key={album.id} album={album} headingLevel={3} />
+                ))}
               </div>
             </section>
           )}

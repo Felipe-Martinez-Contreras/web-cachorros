@@ -7,7 +7,10 @@ import { DeleteSection } from '@/components/admin/delete-section'
 import { PageHeader } from '@/components/admin/resource-list'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
+import { publicarAlbum } from '@/features/gallery/actions'
+import { getMatchAlbumAdmin } from '@/features/gallery/admin-queries'
 import {
+  abrirAlbumDelPartido,
   actualizarPartido,
   anularResultado,
   cambiarEstadoPartido,
@@ -24,6 +27,7 @@ import { requirePanelUser } from '@/lib/auth/session'
 import { isUuid } from '@/lib/form-schemas'
 import { formatLongDateTime } from '@/lib/format'
 import { matchStatusLabels } from '@/lib/labels'
+import { can } from '@/lib/permissions'
 
 export const metadata: Metadata = { title: 'Editar partido' }
 
@@ -33,14 +37,16 @@ export const metadata: Metadata = { title: 'Editar partido' }
  * vivo y la carga con nómina y eventos siguen existiendo en sus direcciones, pero no se ofrecen aquí.
  */
 export default async function EditMatchPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePanelUser('matches:write')
+  const user = await requirePanelUser('matches:write')
   const { id } = await params
   const match = isUuid(id) ? await getMatchAdmin(id) : null
   if (!match) notFound()
   const finished = match.status === 'finalizado'
-  const [options, card] = await Promise.all([
+  const photos = finished && can(user, 'gallery:write')
+  const [options, card, album] = await Promise.all([
     matchFormOptions(),
     finished ? matchFotoCard(match.id) : matchAficheCard(match.id),
+    photos ? getMatchAlbumAdmin(match.id) : null,
   ])
   const { date, time } = toSantiagoWallTime(match.kickoffAt)
   const customLabel =
@@ -75,6 +81,8 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
           heading={finished ? 'Tarjeta resultado final' : 'Afiche próximo partido'}
         />
       )}
+
+      {photos && <MatchAlbumSection matchId={match.id} album={album} />}
 
       <div className="grid max-w-2xl gap-3">
         <Fold title="Editar datos del partido">
@@ -149,6 +157,64 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
         </Fold>
       </div>
     </>
+  )
+}
+
+type MatchAlbum = Awaited<ReturnType<typeof getMatchAlbumAdmin>>
+
+/**
+ * Después del partido: «Subir fotos al álbum» abre el álbum del partido (o lo crea en borrador) con la subida
+ * a la vista, y «Publicar álbum» lo publica con un toque. Las fotos con menores no cuentan para publicar.
+ */
+function MatchAlbumSection({ matchId, album }: { matchId: string; album: MatchAlbum }) {
+  const upload = 'Subir fotos al álbum'
+  const photoText = (n: number) => (n === 1 ? '1 foto' : `${n} fotos`)
+  return (
+    <section aria-labelledby="album-titulo" className="mb-8 grid max-w-2xl gap-3">
+      <h2 id="album-titulo" className="text-lg font-bold">
+        Fotos del partido
+      </h2>
+      <p className="text-neutral-600">
+        {!album && 'Todavía no tiene álbum: se crea en borrador al subir las primeras fotos.'}
+        {album &&
+          !album.isPublished &&
+          `Álbum en borrador, con ${photoText(album.photos)}. Todavía no sale en el sitio.`}
+        {album?.isPublished && (
+          <>
+            Álbum publicado, con {photoText(album.publicPhotos)} en el sitio:{' '}
+            <Link href={`/galeria/${album.slug}`} className="underline">
+              /galeria/{album.slug}
+            </Link>
+          </>
+        )}
+        {album && album.photos > album.publicPhotos && (
+          <> {photoText(album.photos - album.publicPhotos)} con menores no se publica.</>
+        )}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {album ? (
+          <Link
+            href={`/admin/galeria/${album.id}?subir=1#subir`}
+            className={buttonVariants({ variant: 'dark', size: 'lg' })}
+          >
+            {upload}
+          </Link>
+        ) : (
+          <ActionButton
+            action={abrirAlbumDelPartido.bind(null, matchId)}
+            variant="dark"
+            redirectTo="/admin/galeria/{id}?subir=1#subir"
+          >
+            {upload}
+          </ActionButton>
+        )}
+        {album && !album.isPublished && album.publicPhotos > 0 && (
+          <ActionButton action={publicarAlbum.bind(null, album.id, true)} successMessage="Álbum publicado.">
+            Publicar álbum
+          </ActionButton>
+        )}
+      </div>
+    </section>
   )
 }
 
