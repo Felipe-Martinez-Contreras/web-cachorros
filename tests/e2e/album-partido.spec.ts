@@ -81,7 +81,7 @@ test('sube varias fotos al álbum del partido, lo publica y queda enlazado en el
     await expectAccessible(page)
     await shot('2-album')
 
-    await page.locator('input[type="file"]').setInputFiles(photos)
+    await page.getByLabel('Elegir fotos').setInputFiles(photos)
     await page.getByRole('button', { name: 'Subir 3 imágenes' }).click()
     await expect(page.getByText('Se subieron 3 imágenes.')).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('heading', { name: 'Fotos (3)', level: 2 })).toBeVisible()
