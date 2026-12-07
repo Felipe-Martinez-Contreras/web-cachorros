@@ -15,12 +15,13 @@ import { EmptyState } from '@/components/ui/feedback'
 import { Pagination } from '@/components/ui/pagination'
 import { isPanelFeatureOn } from '@/config/panel'
 import { listMatchesAdmin, type MatchListView } from '@/features/matches/admin-queries'
+import { groupByJornada, jornadaHeading } from '@/features/matches/lib/home-window'
 import { matchResultHref } from '@/features/matches/lib/result-href'
 import { sportOptions } from '@/features/series/queries'
 import { upcomingJornadas } from '@/features/share/admin-queries'
 import { requirePanelUser } from '@/lib/auth/session'
 import { isUuid } from '@/lib/form-schemas'
-import { formatMatchDate } from '@/lib/format'
+import { formatTime } from '@/lib/format'
 import { matchResolutionLabels, matchStatusLabels } from '@/lib/labels'
 import { can } from '@/lib/permissions'
 
@@ -139,51 +140,60 @@ export default async function MatchesListPage({ searchParams }: Props) {
       ) : (
         <>
           <p className="mb-3 text-sm text-neutral-600">{total === 1 ? '1 partido' : `${total} partidos`}</p>
-          <ResourceList label="Partidos">
-            {items.map((match) => {
-              const played = match.status === 'finalizado'
-              // Ya debería haberse jugado y todavía no tiene resultado.
-              const pending = !played && match.status !== 'cancelado' && match.kickoffAt.getTime() < now
+          {/* Por jornada (día y rival), como Inicio; la fila entera lleva a la ficha y el botón queda solo en lo
+              que ya se jugó sin resultado (pulido, PR 8). */}
+          <div className="grid gap-6">
+            {groupByJornada(items).map((jornada) => {
+              const heading = jornadaHeading(jornada)
               return (
-                <ResourceRow
-                  key={match.id}
-                  title={
-                    played
-                      ? `${match.homeName} ${match.homeScore} – ${match.awayScore} ${match.awayName}`
-                      : `${match.homeName} vs ${match.awayName}`
-                  }
-                  href={`/admin/partidos/${match.id}`}
-                  subtitle={
-                    <>
-                      {match.seriesName}
-                      {match.roundLabel && ` · ${match.roundLabel}`} · {formatMatchDate(match.kickoffAt)}
-                      {match.venueName && ` · ${match.venueName}`}
-                    </>
-                  }
-                  badges={
-                    <>
-                      <Badge variant={STATUS_VARIANT[match.status]}>{matchStatusLabels[match.status]}</Badge>
-                      {match.resolution !== 'normal' && played && (
-                        <Badge variant="outline">{matchResolutionLabels[match.resolution]}</Badge>
-                      )}
-                      {match.clubSide === 'ninguno' && <Badge variant="outline">Entre rivales</Badge>}
-                      {pending && <Badge variant="accent">Falta el resultado</Badge>}
-                    </>
-                  }
-                  actions={
-                    match.status !== 'cancelado' && (
-                      <Link
-                        href={matchResultHref(match)}
-                        className={buttonVariants({ variant: pending ? 'dark' : 'outline', size: 'lg' })}
-                      >
-                        {played ? 'Corregir resultado' : 'Cargar resultado'}
-                      </Link>
-                    )
-                  }
-                />
+                <section key={jornada.key} aria-label={heading} className="grid gap-2">
+                  <h2 className="text-sm font-semibold text-neutral-600 first-letter:uppercase">{heading}</h2>
+                  <ResourceList label={heading}>
+                    {jornada.matches.map((match) => {
+                      const played = match.status === 'finalizado'
+                      // Ya debería haberse jugado y todavía no tiene resultado.
+                      const pending =
+                        !played && match.status !== 'cancelado' && match.kickoffAt.getTime() < now
+                      return (
+                        <ResourceRow
+                          key={match.id}
+                          title={
+                            played
+                              ? `${match.seriesName} · ${match.homeShortName} ${match.homeScore} – ${match.awayScore} ${match.awayShortName}`
+                              : `${match.seriesName} · ${formatTime(match.kickoffAt)}`
+                          }
+                          href={`/admin/partidos/${match.id}`}
+                          subtitle={match.roundLabel}
+                          badges={
+                            <>
+                              <Badge variant={STATUS_VARIANT[match.status]}>
+                                {matchStatusLabels[match.status]}
+                              </Badge>
+                              {match.resolution !== 'normal' && played && (
+                                <Badge variant="outline">{matchResolutionLabels[match.resolution]}</Badge>
+                              )}
+                              {match.clubSide === 'ninguno' && <Badge variant="outline">Entre rivales</Badge>}
+                              {pending && <Badge variant="accent">Falta el resultado</Badge>}
+                            </>
+                          }
+                          actions={
+                            pending && (
+                              <Link
+                                href={matchResultHref(match)}
+                                className={buttonVariants({ variant: 'dark', size: 'lg' })}
+                              >
+                                Resultado rápido
+                              </Link>
+                            )
+                          }
+                        />
+                      )
+                    })}
+                  </ResourceList>
+                </section>
               )
             })}
-          </ResourceList>
+          </div>
           <Pagination
             page={page}
             totalPages={totalPages}

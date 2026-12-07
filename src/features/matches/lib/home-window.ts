@@ -1,4 +1,4 @@
-import { fromIsoDate, toIsoDate } from '@/lib/format'
+import { formatDayMonth, fromIsoDate, toIsoDate } from '@/lib/format'
 import { startOfSantiagoDay } from './countdown'
 
 /** Días hacia atrás en que un partido sin resultado sigue apareciendo en Inicio. */
@@ -78,4 +78,15 @@ export function groupByJornada<T extends JornadaMatch>(matches: readonly T[]): J
       })
   }
   return [...groups.values()]
+}
+
+/** Encabezado de una jornada: «sáb 12 dic · Visita vs Las Diucas · Cancha Las Diucas» (Inicio y Partidos). */
+export function jornadaHeading<T extends JornadaMatch & { venueName: string | null }>(
+  jornada: Jornada<T>,
+): string {
+  const { first } = jornada
+  const against = jornada.rival
+    ? `${jornada.clubSide === 'local' ? 'Local' : 'Visita'} vs ${jornada.rival}`
+    : `${first.homeShortName} vs ${first.awayShortName}`
+  return [formatDayMonth(first.kickoffAt), against, first.venueName].filter(Boolean).join(' · ')
 }

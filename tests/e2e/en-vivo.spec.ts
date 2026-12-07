@@ -22,8 +22,11 @@ async function openConsole(page: Page, round: number): Promise<string> {
     .getByRole('link')
     .first()
     .click()
+  // La lista también ofrece «Resultado rápido» en lo que ya debió jugarse: se espera la ficha antes de buscarlo.
+  await expect(page).toHaveURL(/\/admin\/partidos\/[0-9a-f-]{36}$/)
+  await expect(page.getByRole('heading', { level: 1, name: /Los Litres/ })).toBeVisible()
   // La ficha ya no ofrece la consola (solo «Resultado rápido»): se abre por su dirección.
-  await expect(page.getByRole('link', { name: 'Resultado rápido' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Resultado rápido' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Iniciar en vivo' })).toHaveCount(0)
   await page.goto(`${new URL(page.url()).pathname}/en-vivo`)
   await expect(page.getByRole('heading', { level: 1, name: /^En vivo:/ })).toBeVisible()

@@ -10,7 +10,7 @@ import {
   groupByJornada,
   groupHomeMatches,
   homeMatchWindow,
-  type Jornada,
+  jornadaHeading,
 } from '@/features/matches/lib/home-window'
 import { matchResultHref } from '@/features/matches/lib/result-href'
 import { listPendingNews } from '@/features/news/admin-queries'
@@ -23,7 +23,7 @@ import { getSystemRuns } from '@/features/system/queries'
 import { requirePanelUser } from '@/lib/auth/session'
 import { cn } from '@/lib/cn'
 import { env } from '@/lib/env'
-import { formatDayMonth, formatLongDateTime, formatTime } from '@/lib/format'
+import { formatLongDateTime, formatTime } from '@/lib/format'
 import { matchStatusLabels, newsStatusLabels } from '@/lib/labels'
 import { can } from '@/lib/permissions'
 
@@ -37,15 +37,6 @@ function rowText(match: MatchAdminListItem): string {
     return `${match.seriesName} · ${match.homeShortName} ${match.homeScore} – ${match.awayScore} ${match.awayShortName}`
   }
   return `${match.seriesName} · ${formatTime(match.kickoffAt)}`
-}
-
-/** Encabezado de la jornada: «sáb 12 dic · Visita vs Las Diucas · Cancha Las Diucas». */
-function jornadaTitle(jornada: Jornada<MatchAdminListItem>): string {
-  const { first } = jornada
-  const against = jornada.rival
-    ? `${jornada.clubSide === 'local' ? 'Local' : 'Visita'} vs ${jornada.rival}`
-    : `${first.homeShortName} vs ${first.awayShortName}`
-  return [formatDayMonth(first.kickoffAt), against, first.venueName].filter(Boolean).join(' · ')
 }
 
 /**
@@ -73,7 +64,7 @@ function MatchList({
         {groupByJornada(matches).map((jornada) => (
           <div key={jornada.key} className="grid gap-1">
             <h3 className="text-sm font-semibold text-neutral-600 first-letter:uppercase">
-              {jornadaTitle(jornada)}
+              {jornadaHeading(jornada)}
             </h3>
             <ul>
               {jornada.matches.map((match) => {

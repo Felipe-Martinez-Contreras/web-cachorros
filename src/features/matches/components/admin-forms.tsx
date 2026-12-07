@@ -14,6 +14,7 @@ import { Field, SelectField } from '@/components/ui/field'
 import { isPanelFeatureOn } from '@/config/panel'
 import { jornadaKey } from '@/features/share/lib/jornada'
 import type { ActionResult } from '@/lib/action-result'
+import { cn } from '@/lib/cn'
 import { roundLabelChoices } from '../lib/round-label'
 import {
   type MatchdayFormValues,
@@ -257,10 +258,11 @@ export function MatchdayForm({ action, defaults, seriesNames, options }: Matchda
           ))}
         </SelectField>
 
-        <fieldset className="grid gap-2">
+        {/* Las series sin marcar van de a dos en el celular; la marcada ocupa el ancho, con su hora y su fecha. */}
+        <fieldset className="grid grid-cols-2 gap-2">
           <legend className="mb-1 font-medium">Series que juegan ese día</legend>
           {typeof rowsError === 'string' && (
-            <p role="alert" className="text-sm font-medium text-danger">
+            <p role="alert" className="col-span-2 text-sm font-medium text-danger">
               {rowsError}
             </p>
           )}
@@ -268,7 +270,10 @@ export function MatchdayForm({ action, defaults, seriesNames, options }: Matchda
             const name = seriesNames[field.seriesId] ?? 'Serie'
             const on = rows[index]?.include === true
             return (
-              <div key={field.id} className="rounded-lg border border-neutral-300 bg-paper p-3">
+              <div
+                key={field.id}
+                className={cn('rounded-lg border border-neutral-300 bg-paper p-3', on && 'col-span-2')}
+              >
                 <label className="flex min-h-12 cursor-pointer items-center gap-3 font-semibold">
                   <input
                     type="checkbox"
@@ -305,8 +310,12 @@ export function MatchdayForm({ action, defaults, seriesNames, options }: Matchda
         </fieldset>
 
         <div>
-          <Button type="submit" variant="dark" size="lg" loading={isSubmitting}>
-            {included === 1 ? 'Programar 1 partido' : `Programar ${included} partidos`}
+          <Button type="submit" variant="dark" size="lg" loading={isSubmitting} disabled={included === 0}>
+            {included === 0
+              ? 'Elige al menos una serie'
+              : included === 1
+                ? 'Programar 1 partido'
+                : `Programar ${included} partidos`}
           </Button>
         </div>
       </FormBody>

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { groupByJornada, groupHomeMatches, homeMatchWindow } from '@/features/matches/lib/home-window'
+import {
+  groupByJornada,
+  groupHomeMatches,
+  homeMatchWindow,
+  jornadaHeading,
+} from '@/features/matches/lib/home-window'
 import {
   contactSettingsSchema,
   heroSettingsSchema,
@@ -190,6 +195,15 @@ describe('jornadas de Inicio del panel', () => {
     expect(groups[0]?.rival).toBe('DIUCAS')
     expect(groups[1]?.rival).toBe('ESPINOS')
     expect(groups[1]?.clubSide).toBe('local')
+  })
+
+  it('el encabezado dice el día, la condición y la cancha', () => {
+    const [visita, entreRivales] = groupByJornada([
+      { ...match('a', '2026-10-10T14:00:00Z', 'visita', 'diucas', 'club'), venueName: 'Cancha Las Diucas' },
+      { ...match('b', '2026-10-10T16:00:00Z', 'ninguno', 'x', 'y'), venueName: null },
+    ])
+    expect(visita && jornadaHeading(visita)).toBe('sáb 10 oct · Visita vs DIUCAS · Cancha Las Diucas')
+    expect(entreRivales && jornadaHeading(entreRivales)).toBe('sáb 10 oct · X vs Y')
   })
 
   it('un partido entre dos rivales va solo y sin rival', () => {

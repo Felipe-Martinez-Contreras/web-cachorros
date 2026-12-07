@@ -122,7 +122,10 @@ export function ListToolbar({
         </label>
       )}
       {children}
-      <button type="submit" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+      <button
+        type="submit"
+        className={buttonVariants({ variant: 'outline', size: 'lg', className: 'max-sm:w-full' })}
+      >
         <Search aria-hidden="true" />
         Filtrar
       </button>
@@ -147,7 +150,8 @@ export function FilterSelect({
 }) {
   return (
     // El `<select>` toma el ancho de su opción más larga («Todos los estados»), sin pasar del ancho disponible.
-    <label className="grid min-w-40 max-w-full gap-1 text-sm font-medium">
+    // En el celular, los filtros llenan la fila (de a dos) en vez de quedar angostos y disparejos.
+    <label className="grid min-w-40 max-w-full flex-1 basis-40 gap-1 text-sm font-medium sm:flex-none">
       {label}
       <select
         // Con `key`, al llegar desde otra pantalla React no reutiliza un `<select>` con su selección anterior.
