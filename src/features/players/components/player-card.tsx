@@ -101,21 +101,36 @@ export function PlayerCard({
 }
 
 const compactClass =
-  'relative grid min-h-20 grid-cols-[3rem_1fr] items-center gap-3 border border-(--border) bg-(--surface) px-4 py-3'
+  'relative grid min-h-20 grid-cols-1 items-center gap-3 border border-(--border) bg-(--surface) px-4 py-3'
 
 /**
  * Ficha compacta, para un plantel sin fotos: dorsal y nombre en una placa oscura. La pared de siluetas
  * claras sobre el fondo negro encandilaba y ocupaba cinco pantallas en el celular.
  */
-export function PlayerRow({ player }: { player: SquadPlayerDTO }) {
+export function PlayerRow({
+  player,
+  showNumbers = player.shirtNumber !== null,
+}: {
+  player: SquadPlayerDTO
+  /** Columna del dorsal. La decide la lista: si nadie tiene dorsal, no se dibuja y el nombre va al borde. */
+  showNumbers?: boolean
+}) {
   return (
-    <div className={cn(compactClass, player.slug && 'press-card hover:border-(--fg)')}>
-      <span
-        className="font-tight text-4xl leading-none font-black tabular-nums [font-stretch:62.5%]"
-        aria-hidden="true"
-      >
-        {player.shirtNumber ?? ''}
-      </span>
+    <div
+      className={cn(
+        compactClass,
+        showNumbers && 'grid-cols-[3rem_1fr]',
+        player.slug && 'press-card hover:border-(--fg)',
+      )}
+    >
+      {showNumbers && (
+        <span
+          className="font-tight text-4xl leading-none font-black tabular-nums [font-stretch:62.5%]"
+          aria-hidden="true"
+        >
+          {player.shirtNumber ?? ''}
+        </span>
+      )}
       <div className="grid min-w-0 gap-0.5">
         <h3 className="leading-tight font-semibold wrap-anywhere">
           {player.slug ? (
@@ -144,7 +159,7 @@ export function PlayerRow({ player }: { player: SquadPlayerDTO }) {
 /** Ficha compacta del cuerpo técnico, la pareja de `PlayerRow`. */
 export function StaffRow({ member }: { member: StaffDTO }) {
   return (
-    <div className={cn(compactClass, 'grid-cols-1')}>
+    <div className={compactClass}>
       <div className="grid gap-0.5">
         <h3 className="leading-tight font-semibold wrap-anywhere">{member.name}</h3>
         <p className="text-meta text-(--muted)">{staffRoleLabels[member.role]}</p>

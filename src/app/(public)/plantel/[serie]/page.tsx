@@ -53,6 +53,8 @@ export default async function SquadPage(props: Props) {
   // Retratos solo si la serie tiene al menos una foto; si no, fichas compactas (los menores nunca la traen).
   const withPhotos =
     squad.players.some((player) => player.photo) || squad.staff.some((member) => member.photo)
+  // La columna del dorsal, solo si alguien de la serie lo tiene: así las fichas quedan alineadas entre sí.
+  const withNumbers = squad.players.some((player) => player.shirtNumber !== null)
 
   return (
     <>
@@ -65,7 +67,7 @@ export default async function SquadPage(props: Props) {
           <p className="max-w-2xl text-lg text-(--muted)">{squad.series.description}</p>
         )}
       </PageHero>
-      <div className="container-site grid grid-cols-1 gap-12 py-8 md:py-12">
+      <div className="container-site grid grid-cols-1 gap-6 pb-8 md:gap-8 md:pb-12">
         <SportsNav
           nav={nav}
           path={`/plantel/${squad.series.slug}`}
@@ -78,7 +80,7 @@ export default async function SquadPage(props: Props) {
             Se publicará cuando se inscriban los jugadores.
           </EmptyState>
         ) : (
-          <>
+          <div className="grid grid-cols-1 gap-12">
             {groups.map((group, groupIndex) => (
               <section
                 key={group.position}
@@ -98,7 +100,7 @@ export default async function SquadPage(props: Props) {
                           loading={groupIndex > 0 || index >= 4 ? 'lazy' : index === 0 ? 'lcp' : 'eager'}
                         />
                       ) : (
-                        <PlayerRow player={player} />
+                        <PlayerRow player={player} showNumbers={withNumbers} />
                       )}
                     </li>
                   ))}
@@ -119,7 +121,7 @@ export default async function SquadPage(props: Props) {
                 </ul>
               </section>
             )}
-          </>
+          </div>
         )}
       </div>
     </>
