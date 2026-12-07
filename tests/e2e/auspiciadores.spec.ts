@@ -264,14 +264,13 @@ test('portada: el logo pasa a color y sube al pasar el mouse; lleva al auspiciad
   const cardLink = card.getByRole('link', { name: /^Ferretería El Roble.*pestaña nueva/ })
   await expect(cardLink).toHaveAttribute('href', '/r/auspiciador/ferreteria-el-roble')
   await expect(cardLink).toHaveAttribute('target', '_blank')
-  await card.locator('div[aria-hidden="true"]').hover()
+  // Sobre el logo de la tarjeta (arriba): ahí lo que recibe el mouse es el enlace extendido del nombre.
+  const logoSpot = { x: 40, y: 40 }
+  await card.hover({ position: logoSpot })
   await expect.poll(() => card.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none')
   await page.screenshot({ path: testInfo.outputPath(`auspiciadores-hover-${width}.png`) })
   // Un toque en el logo (fuera del nombre) abre el enlace de la tarjeta; los botones siguen siendo propios.
-  const [popup] = await Promise.all([
-    page.waitForEvent('popup'),
-    card.locator('div[aria-hidden="true"]').click(),
-  ])
+  const [popup] = await Promise.all([page.waitForEvent('popup'), card.click({ position: logoSpot })])
   await expect(popup).toHaveURL('https://example.com/ferreteria-el-roble')
   await popup.close()
   await expect(card.getByRole('link', { name: /^Sitio web de Ferretería El Roble/ })).toHaveAttribute(
