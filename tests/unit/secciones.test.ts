@@ -7,6 +7,7 @@ import {
   EVENTS_HREF,
   FOOTER_NAV,
   MAIN_NAV,
+  MEMBERSHIP_NAV,
   mainNavWithStore,
   STORE_NAV,
 } from '@/components/site/nav'
@@ -26,12 +27,19 @@ describe('secciones ocultas', () => {
     expect(hiddenSectionOf('/club/la-cancha')).toBeNull()
     expect(hiddenSectionOf('/eventos/completada-a-beneficio')).toBe('eventos')
     expect(hiddenSectionOf('/admin/eventos')).toBeNull()
+    expect(hiddenSectionOf('/socios?plan=1#formulario')).toBe('socios')
+    expect(hiddenSectionOf('/admin/socios')).toBeNull()
   })
 
   it('ningún menú enlaza una sección oculta', () => {
     const links = [...MAIN_NAV, ...CLUB_NAV, ...FOOTER_NAV, ...mainNavWithStore()]
     if (STORE_NAV) links.push(STORE_NAV)
+    if (MEMBERSHIP_NAV) links.push(MEMBERSHIP_NAV)
     expect(links.filter((item) => isHiddenPath(item.href))).toEqual([])
+  })
+
+  it('con socios oculta no hay botón «Hazte socio»', () => {
+    expect(MEMBERSHIP_NAV === null).toBe(isHiddenPath('/socios'))
   })
 
   it('las secciones fusionadas ya no están en el menú', () => {

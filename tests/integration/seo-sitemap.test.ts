@@ -108,7 +108,7 @@ describe('entradas del sitemap', () => {
     }
     // Ni el panel ni la API.
     expect(paths.some((path) => /^\/(admin|api)/.test(path))).toBe(false)
-    expect(paths).toEqual(expect.arrayContaining(['/socios', '/auspiciadores', '/contacto', '/privacidad']))
+    expect(paths).toEqual(expect.arrayContaining(['/auspiciadores', '/contacto', '/privacidad']))
     expect(new Set(paths).size).toBe(paths.length)
 
     const news = entries.find((entry) => entry.path === '/noticias/noticia-publicada')

@@ -99,7 +99,7 @@ export const supportSettingsSchema = z
     }
   })
 
-/** Destino de un botón del sitio: una página propia (`/socios`) o una dirección `https://`. */
+/** Destino de un botón del sitio: una página propia (`/partidos`) o una dirección `https://`. */
 function isSafeTarget(value: string): boolean {
   if (value.startsWith('/')) return !value.startsWith('//')
   try {
@@ -115,7 +115,8 @@ export const heroSettingsSchema = z
     subtitle: optionalText(160),
     ctaLabel: optionalText(30),
     ctaHref: optionalText(200).refine((value) => value === null || isSafeTarget(value), {
-      message: 'Escribe una página del sitio (por ejemplo /socios) o una dirección que empiece con https://',
+      message:
+        'Escribe una página del sitio (por ejemplo /partidos) o una dirección que empiece con https://',
     }),
     mediaId: optionalUuid(),
     mobileMediaId: optionalUuid(),

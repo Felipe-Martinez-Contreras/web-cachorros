@@ -1,5 +1,6 @@
 import postgres from 'postgres'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isSectionHidden } from '@/config/secciones'
 import { testDb } from './db-urls'
 
 // `POST /api/forms/[form]` corre fuera de Next: `after()` guarda las tareas para ejecutarlas a mano, el
@@ -291,7 +292,20 @@ describe('reintento de los avisos (tarea tick)', () => {
   })
 })
 
-describe('POST /api/forms/socios', () => {
+// Con la sección oculta (`src/config/secciones.ts`) el formulario no recibe envíos.
+it.runIf(isSectionHidden('socios'))(
+  'con socios oculta, su formulario responde 404 y no guarda nada',
+  async () => {
+    const count = async () =>
+      (await admin<{ n: number }[]>`select count(*)::int as n from membership_requests`)[0]?.n
+    const before = await count()
+    const { request, params } = post(contactBody(), { form: 'socios' })
+    expect((await dev.POST(request, params)).status).toBe(404)
+    expect(await count()).toBe(before)
+  },
+)
+
+describe.skipIf(isSectionHidden('socios'))('POST /api/forms/socios', () => {
   let activePlan = ''
   let inactivePlan = ''
 

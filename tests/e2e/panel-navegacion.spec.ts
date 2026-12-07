@@ -13,7 +13,7 @@ const GROUPS = [
   'Sitio',
   'Administración',
 ]
-const OUT_OF_MENU = ['Tienda', 'Facebook', 'Eventos', 'Sistema de diseño', 'Mi cuenta']
+const OUT_OF_MENU = ['Tienda', 'Facebook', 'Eventos', 'Socios', 'Sistema de diseño', 'Mi cuenta']
 
 async function enter(page: Page) {
   await login(page, ADMIN.email)
@@ -41,14 +41,12 @@ test('el menú agrupa los módulos y cada grupo muestra sus pestañas', async ({
   for (const label of OUT_OF_MENU) await expect(menu.getByRole('link', { name: label })).toHaveCount(0)
   if (isMobile) await expectAccessible(page)
 
-  // Comunidad: el grupo abre Socios y sus pestañas llevan a las direcciones de siempre.
+  // Comunidad: el grupo abre Mensajes (Socios está fuera del menú hasta la próxima directiva) y sus
+  // pestañas llevan a las direcciones de siempre.
   await menu.getByRole('link', { name: /^Comunidad/ }).click()
-  await expect(page).toHaveURL(/\/admin\/socios$/)
-  const tabs = page.getByRole('navigation', { name: 'Secciones de Comunidad' })
-  await expect(tabs.getByRole('link')).toHaveText(['Socios', 'Mensajes', 'Auspiciadores'])
-  await expect(tabs.getByRole('link', { name: 'Socios' })).toHaveAttribute('aria-current', 'page')
-  await tabs.getByRole('link', { name: 'Mensajes' }).click()
   await expect(page).toHaveURL(/\/admin\/mensajes$/)
+  const tabs = page.getByRole('navigation', { name: 'Secciones de Comunidad' })
+  await expect(tabs.getByRole('link')).toHaveText(['Mensajes', 'Auspiciadores'])
   await expect(page.getByRole('heading', { name: 'Mensajes', level: 1 })).toBeVisible()
   await expect(tabs.getByRole('link', { name: 'Mensajes' })).toHaveAttribute('aria-current', 'page')
   await expectAccessible(page)
@@ -142,7 +140,7 @@ test('capturas del menú a 375 y 1280 px', async ({ page }, testInfo) => {
     await shot('mas')
     await page.keyboard.press('Escape')
   }
-  await page.goto('/admin/socios')
+  await page.goto('/admin/mensajes')
   await expect(page.getByRole('navigation', { name: 'Secciones de Comunidad' })).toBeVisible()
   await shot('comunidad')
   await page.goto('/admin/temporadas')

@@ -113,6 +113,7 @@ test('Hazte socio reúne las formas de apoyar: aporte con «Copiar datos» y aus
   page,
   context,
 }) => {
+  test.skip(isSectionHidden('socios'), 'Socios está oculta en src/config/secciones.ts')
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   // La dirección anterior redirige aquí.
   await page.goto('/apoya-al-club')
@@ -164,6 +165,7 @@ test.describe('sin JavaScript', () => {
       'href',
       /^https:\/\/www\.openstreetmap\.org\/\?mlat=/,
     )
+    if (isSectionHidden('socios')) return
     await page.goto('/socios')
     await expect(page.getByText(/^Titular: /)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Copiar datos' })).toHaveCount(0)

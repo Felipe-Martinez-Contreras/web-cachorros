@@ -2,6 +2,7 @@ import { ArrowRight, Play } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { buttonVariants } from '@/components/ui/button'
+import { isSectionHidden } from '@/config/secciones'
 import { getAlbums, getVideos } from '@/features/gallery/queries'
 import { groupHonours } from '@/features/history/lib/palmares'
 import { getHonours } from '@/features/history/queries'
@@ -43,9 +44,11 @@ const membershipTitleClass =
 /**
  * Franja blanca de socios: la oferta concreta sale de los planes vigentes de /socios (la cuota más baja y
  * los planes con su valor). Sin planes activos con precio, queda solo el título, una línea y el botón.
+ * Con la sección oculta (`src/config/secciones.ts`) no se muestra.
  */
 export async function MembershipSection() {
   await connection()
+  if (isSectionHidden('socios')) return null
   const plans = (await getMembershipPlans()).filter((plan) => plan.feeClp > 0)
   if (plans.length === 0) {
     return (

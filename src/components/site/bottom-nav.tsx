@@ -83,9 +83,11 @@ export function BottomNav({ site, nav }: { site: Contact; nav: NavState }) {
           )}
         </ul>
         <div className="mt-4 grid gap-3">
-          <Link href={MEMBERSHIP_NAV.href} className={buttonVariants({ variant: 'accent', size: 'lg' })}>
-            {MEMBERSHIP_NAV.label}
-          </Link>
+          {MEMBERSHIP_NAV && (
+            <Link href={MEMBERSHIP_NAV.href} className={buttonVariants({ variant: 'accent', size: 'lg' })}>
+              {MEMBERSHIP_NAV.label}
+            </Link>
+          )}
           {site.whatsapp && <WhatsAppButton phone={site.whatsapp} />}
           <SocialFollowLinks links={site.socialLinks} className="justify-center" />
         </div>

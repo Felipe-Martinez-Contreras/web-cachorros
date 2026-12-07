@@ -192,6 +192,7 @@ test.describe('capturas del reporte de fase', () => {
       ['/auspiciadores', 'auspiciadores'],
       ['/contacto', 'contacto'],
     ] as const) {
+      if (isHiddenPath(path)) continue
       await page.goto(path)
       await waitForTurnstile(page)
       await page.evaluate(async () => {
