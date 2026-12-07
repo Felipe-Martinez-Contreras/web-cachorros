@@ -7,6 +7,7 @@ import {
   penaltiesLine,
   quickResolution,
   quickResultIssues,
+  stepScore,
 } from '@/features/matches/lib/quick-result'
 import { ROUND_LABEL_OPTIONS, roundLabelChoices } from '@/features/matches/lib/round-label'
 import { quickResultSchema } from '@/features/matches/schemas'
@@ -124,5 +125,20 @@ describe('esquema del resultado rápido', () => {
   it('rechaza un zoom fuera de 1,0 a 1,6', () => {
     expect(quickResultSchema.safeParse({ ...base, focalZoom: 1.7 }).success).toBe(false)
     expect(quickResultSchema.safeParse({ ...base, focalZoom: 1.6 }).success).toBe(true)
+  })
+})
+
+describe('stepScore (− / + del marcador)', () => {
+  it('suma desde vacío y resta sin bajar de 0', () => {
+    expect(stepScore('', 1)).toBe('1')
+    expect(stepScore('2', 1)).toBe('3')
+    expect(stepScore('2', -1)).toBe('1')
+    expect(stepScore('0', -1)).toBe('0')
+    expect(stepScore('', -1)).toBe('0')
+  })
+  it('no pasa de 99 y trata lo que no es número como 0', () => {
+    expect(stepScore('99', 1)).toBe('99')
+    expect(stepScore(' 3 ', 1)).toBe('4')
+    expect(stepScore('x', 1)).toBe('1')
   })
 })

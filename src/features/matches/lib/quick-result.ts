@@ -64,3 +64,10 @@ export function clampCardZoom(value: number): number {
   if (!Number.isFinite(value)) return CARD_PHOTO_ZOOM.default
   return Math.min(CARD_PHOTO_ZOOM.max, Math.max(CARD_PHOTO_ZOOM.min, value))
 }
+
+/** Suma o resta uno al texto de un campo del marcador: vacío cuenta como 0; nunca baja de 0 ni pasa de 99. */
+export function stepScore(value: string, delta: 1 | -1): string {
+  const trimmed = value.trim()
+  const current = /^\d+$/.test(trimmed) ? Number(trimmed) : 0
+  return String(Math.min(99, Math.max(0, current + delta)))
+}

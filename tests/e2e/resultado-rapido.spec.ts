@@ -42,8 +42,16 @@ test('carga el resultado rápido con penales y foto, y descarga la tarjeta', asy
   // Los penales aparecen solo con el marcador empatado.
   const home = page.getByRole('textbox', { name: /^Goles de / }).first()
   const away = page.getByRole('textbox', { name: /^Goles de / }).last()
-  await home.fill('2')
-  await away.fill('1')
+  // Con − / + no hace falta el teclado: + desde vacío pone 1; − no baja de 0.
+  const plusHome = page.getByRole('button', { name: /^Sumar uno a / }).first()
+  await plusHome.click()
+  await plusHome.click()
+  await expect(home).toHaveValue('2')
+  await page
+    .getByRole('button', { name: /^Sumar uno a / })
+    .nth(1)
+    .click()
+  await expect(away).toHaveValue('1')
   await expect(page.getByRole('textbox', { name: /^Penales de / })).toHaveCount(0)
   await home.fill('1')
   await page
