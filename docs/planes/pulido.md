@@ -1,7 +1,13 @@
 # Plan de pulido del sitio y el panel
 
-> Estado: **propuesta, sin implementar**. Nada de esto se toca hasta que se apruebe. Cada fila dice qué se ve
-> hoy, qué se propone y cuánto se nota. Al final, los PR chicos en orden.
+> Estado: **aprobado el 2026-12-07, con ajustes** (abajo). Cada fila dice qué se ve hoy, qué se propone y cuánto
+> se nota. Al final, los PR chicos en orden, que se hacen uno a la vez.
+>
+> **Ajustes de la aprobación:**
+> - PR 5 (panel Inicio): sin «En vivo» en ninguna forma; la consola ya no se usa. Un solo botón por fila,
+>   «Resultado rápido».
+> - PR 9: sin la cronología del partido (los eventos y goles ya están ocultos en el sitio).
+> - C6: control segmentado recto con borde de 2 px, como `btn-outline`.
 
 ## 1. Alcance y método
 
@@ -48,7 +54,7 @@
 | C3 | **El desplegable «Club» del escritorio es un `<details>`:** no se cierra al hacer clic afuera ni con Escape, y aparece de golpe. | Un `popover="auto"` anclado al botón: se cierra solo al hacer clic afuera o con Escape (nativo, sin JS) y aparece en 150 ms desde arriba a la derecha. | **Medio**: hoy queda abierto tapando el hero hasta que vuelves a hacer clic en «Club». |
 | C4 | **Las tarjetas con enlace no responden al toque.** Noticias, partidos, jugadores y álbumes: en el celular, entre el toque y la página nueva no pasa nada. | Al presionar, `:active` aplica `scale(0.98)` en 120 ms con ease-out. Es el mismo lenguaje que los botones. | **Medio**: es la diferencia entre «lo tocó» y «¿lo tocó?», y en las listas se nota más. |
 | C5 | **El foco del teclado en las tarjetas marca solo el texto del enlace.** El enlace se extiende sobre la tarjeta (`after:inset-0`), pero el anillo naranjo rodea el título. | La tarjeta entera lleva el anillo (`:has(a:focus-visible)`), como la de auspiciadores en #53. | **Medio**: accesibilidad. Con el teclado no se sabe qué tarjeta está elegida. |
-| C6 | **Dos formas de navegar dentro de una sección.** Las series son pestañas con una línea, pero «Fixture y resultados» y «Posiciones» son píldoras redondas (`rounded-full`). Es el único elemento redondeado de un sitio de esquinas rectas. | Un segundo nivel de `tab-link`, más chico y sin el naranjo, o un control segmentado recto con borde de 2 px como `btn-outline`. | **Medio**: la píldora es lo que más se ve «de plantilla» en Partidos. |
+| C6 | **Dos formas de navegar dentro de una sección.** Las series son pestañas con una línea, pero «Fixture y resultados» y «Posiciones» son píldoras redondas (`rounded-full`). Es el único elemento redondeado de un sitio de esquinas rectas. | Un control segmentado recto con borde de 2 px, como `btn-outline`. | **Medio**: la píldora es lo que más se ve «de plantilla» en Partidos. |
 | C7 | **Los estados vacíos usan un recuadro punteado centrado** (galería, posiciones). Parece el espacio reservado de un boceto. | Sin recuadro: un texto alineado a la izquierda, como el resto de la página, y una acción («Mira los resultados»). En la portada, la franja vacía ya se oculta (`Band`). | **Medio**: la galería está en el menú y hoy es lo primero que ve quien la abre. |
 | C8 | **Al presionar un botón se suman dos movimientos.** El sitio aplica `scale(0.97)`, pero la variante base agrega `active:translate-y-px`: escala y además baja 1 px. El panel solo baja 1 px, en 150 ms. | Un solo gesto en todas partes: `scale(0.97)` en 120 ms con ease-out. El panel también, porque sus botones son los que más se tocan, en la cancha. | **Bajo en el sitio, medio en el panel.** |
 | C9 | **El movimiento reducido apaga también los fundidos.** La regla global pone todas las transiciones en 0,01 ms. | Con movimiento reducido se quitan las transformaciones (mover y escalar), pero se conservan los cambios de opacidad y color, cortos. | **Bajo**: accesibilidad fina. Reducir el movimiento no es quitar toda respuesta. |
@@ -106,7 +112,6 @@ Capturas: `pulido/antes/<pantalla>-375.jpg` y `-1280.jpg`.
 | Problema | Propuesta | Impacto |
 | --- | --- | --- |
 | El separador del marcador es un guion gris chico entre dos números enormes: parece un error de tipografía. | Un guion en el mismo peso y color que los números, o el separador de las placas del centro de partidos. | Bajo |
-| La cronología es una lista sin ritmo: ícono, nombre y minuto a la derecha con mucho aire. | El minuto primero, en `font-tight`, y la línea del tiempo como eje (borde izquierdo). | Bajo |
 
 ### Plantel
 
@@ -158,7 +163,7 @@ un defecto.
 | --- | --- | --- |
 | Los tres atajos («Nueva noticia», «Programar jornada», «Subir fotos») son tres botones negros iguales; en el celular ocupan un tercio de la primera pantalla antes de «Partidos de hoy». | En el celular, una fila de tres atajos compactos (ícono sobre texto, 64 px de alto); en escritorio, como hoy. Lo de hoy queda arriba. | **Alto**: el día del partido, lo primero que se busca es el partido. |
 | Cada partido repite «Club Deportivo Los Cachorros»; en el celular el nombre ocupa dos líneas por fila. | El nombre corto del club y del rival (el de las tarjetas: «Cachorros 2 – 0 Los Litres»), con la serie primero. | Medio |
-| «Lo que viene hasta el domingo»: cada fila lleva dos botones grandes, «Iniciar en vivo» naranjo y «Cargar resultado». Con 7 partidos son 14 botones y 7 naranjos seguidos: el naranjo deja de marcar lo importante. | Agrupar por jornada (día + rival, como «Programar jornada») con un encabezado; en cada fila, un solo botón («Resultado rápido», el mismo de la ficha) y «En vivo» como enlace secundario. El naranjo solo en el partido que está por empezar. | **Alto**: es la pantalla que más se abre y hoy mide 3 pantallas de alto en el celular. |
+| «Lo que viene hasta el domingo»: cada fila lleva dos botones grandes, «Iniciar en vivo» naranjo y «Cargar resultado». Con 7 partidos son 14 botones y 7 naranjos seguidos: el naranjo deja de marcar lo importante. | Agrupar por jornada (día + rival, como «Programar jornada») con un encabezado; en cada fila, un solo botón: «Resultado rápido», el mismo de la ficha. Sin «En vivo» (la consola ya no se usa). El naranjo solo en el partido que está por empezar. | **Alto**: es la pantalla que más se abre y hoy mide 3 pantallas de alto en el celular. |
 
 ### Partidos (lista)
 
@@ -206,7 +211,7 @@ dependencias. En orden:
 | 6 | `pulido/foco-y-pestanas` | C5, C6, C10 | Accesibilidad y consistencia de la navegación interna. |
 | 7 | `pulido/formularios` | Campos rectos con borde de 2 px (filtros de noticias, contacto, filtros del panel), C7 | Un solo estilo de campo y de estado vacío. |
 | 8 | `pulido/panel-fichas` | Ficha del partido, lista de partidos agrupada, «Programar jornada» | Mejoras de uso de menor impacto. |
-| 9 | `pulido/detalles` | Noticia (foto ancha), partido (marcador y cronología), contacto (otros canales) | Lo de impacto bajo, al final. |
+| 9 | `pulido/detalles` | Noticia (foto ancha), partido (marcador), contacto (otros canales) | Lo de impacto bajo, al final. |
 
 Queda para el club (contenido, no código): la foto propia del centro de partidos y los `[COMPLETAR]` del seed.
 
