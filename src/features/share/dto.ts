@@ -117,7 +117,8 @@ export type CardSponsor = {
   name: string
   /** Archivo del logo (relativo a `UPLOADS_DIR`); `null` si no tiene. */
   file: string | null
-  image: { src: string; width: number; height: number } | null
+  /** El logo en blanco, con lo que ocupa su silueta (`coverage` de `measureLogo`) para su tamaño óptico. */
+  image: { src: string; width: number; height: number; coverage?: number } | null
 }
 
 /**

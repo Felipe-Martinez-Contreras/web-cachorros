@@ -3,6 +3,7 @@ import { access, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs
 import path from 'node:path'
 import { env } from '@/lib/env'
 import { runHeavy } from '@/lib/heavy-queue'
+import { measureLogo } from '@/lib/images/crest'
 import { type FocalPoint, focalCrop } from '@/lib/images/focal-crop'
 import { logger } from '@/lib/logger'
 import { cardCrestImage } from './crest-card'
@@ -117,10 +118,12 @@ export async function prepareCardImages(data: ShareCardData, format: ShareFormat
     for (const sponsor of data.sponsors) {
       const bytes = sponsor.file ? await readMediaFile(sponsor.file) : null
       sponsor.image = bytes
-        ? await whiteLogoImage(bytes, SPONSOR_LOGO_HEIGHT, { knockout: true }).catch((error: unknown) => {
-            logger.warn({ err: error }, 'no se pudo pasar a blanco el logo de un auspiciador')
-            return null
-          })
+        ? await whiteLogoImage(bytes, SPONSOR_LOGO_HEIGHT, { knockout: true, measure: true }).catch(
+            (error: unknown) => {
+              logger.warn({ err: error }, 'no se pudo pasar a blanco el logo de un auspiciador')
+              return null
+            },
+          )
         : null
     }
   }
@@ -315,8 +318,8 @@ async function fillTopLineLogo(line: MatchdayTopLine | null): Promise<void> {
 
 /** Alto del logo de la línea superior: el doble de lo que ocupa en la historia (la más alta). */
 const LOGO_HEIGHT = 160
-/** Alto de los logos de la franja de auspiciadores: el doble de lo que ocupan en la zona más alta. */
-const SPONSOR_LOGO_HEIGHT = 120
+/** Alto de los logos de la franja de auspiciadores: el doble de lo que ocupan en su recuadro más alto. */
+const SPONSOR_LOGO_HEIGHT = 160
 
 /** Fondos fijos del afiche, ya escalados a su formato (`node scripts/run.mjs afiche-fondos`). */
 const CARD_ASSETS_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), 'src', 'assets', 'cards')
@@ -350,16 +353,21 @@ export async function whiteLogo(bytes: Buffer): Promise<string | null> {
 export async function whiteLogoImage(
   bytes: Buffer,
   height: number,
-  { knockout = false }: { knockout?: boolean } = {},
-): Promise<{ src: string; width: number; height: number } | null> {
+  { knockout = false, measure = false }: { knockout?: boolean; measure?: boolean } = {},
+): Promise<{ src: string; width: number; height: number; coverage?: number } | null> {
   const logo = await monoLogoPng(bytes, { height, knockout, color: 'blanco' })
-  return (
-    logo && {
-      src: `data:image/png;base64,${logo.png.toString('base64')}`,
-      width: logo.width,
-      height: logo.height,
-    }
-  )
+  if (!logo) return null
+  const image = {
+    src: `data:image/png;base64,${logo.png.toString('base64')}`,
+    width: logo.width,
+    height: logo.height,
+  }
+  if (!measure) return image
+  // Lo que ocupa la silueta del logo tal como se dibuja (`measureLogo`): da su tamaño óptico en la franja.
+  const { default: sharp } = await import('sharp')
+  const { data, info } = await sharp(logo.png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { coverage } = measureLogo({ data, width: info.width, height: info.height })
+  return { ...image, coverage }
 }
 
 /** Color de un logo de un solo color: blanco sobre fondos oscuros, negro sobre fondos claros. */

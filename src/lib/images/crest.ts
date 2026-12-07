@@ -53,12 +53,20 @@ export function crestScale(
   const boxHeight = aspect >= 1 ? 1 / aspect : 1
   const coverage = clamp(metrics?.coverage ?? 1, 0, 1)
   const radius = metrics?.radius ?? Math.hypot(boxWidth, boxHeight) / 2
-  const area = Math.max(MIN_AREA, boxWidth * boxHeight * coverage)
-  const optical = area ** -AREA_EXPONENT
+  const optical = opticalGain(boxWidth * boxHeight * coverage)
   return {
     disc: round(Math.min(DISC_BASE * optical, DISC_EDGE / Math.max(radius, DISC_EDGE), 1)),
     bare: round(Math.min(BARE_BASE * optical, 1)),
   }
+}
+
+/**
+ * Cuánto se agranda un logo según la fracción de su caja que ocupa lo visible (0 a 1): más cuanto menos
+ * ocupa, con la misma curva que los escudos (`AREA_EXPONENT`, sin pasar de `MIN_AREA`). Un logo que llena la
+ * caja no cambia (1).
+ */
+export function opticalGain(area: number): number {
+  return Math.max(MIN_AREA, Math.min(1, area)) ** -AREA_EXPONENT
 }
 
 /** Píxeles crudos RGBA (4 canales), como los entrega sharp con `.ensureAlpha().raw()`. */

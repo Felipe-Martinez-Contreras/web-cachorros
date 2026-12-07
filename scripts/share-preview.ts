@@ -27,7 +27,8 @@ import { processImage } from '@/lib/images/process'
 // auspiciador y asociación ficticios, nunca datos del club) en `tmp/tarjetas/`, para revisar un diseño sin la
 // base de datos. Incluye escudos de prueba (transparentes, fondo blanco, fondo de color, monocromos) procesados
 // como una subida, las 3 líneas superiores y el zoom de las fotos. Deja los bytes de cada archivo en
-// `tmp/tarjetas/pesos.txt`. Solo desarrollo: `node scripts/run.mjs share-preview`.
+// `tmp/tarjetas/pesos.txt`. Solo desarrollo: `node scripts/run.mjs share-preview [filtro]` (con un filtro,
+// solo los casos cuyo nombre lo contiene, p. ej. `auspiciadores`).
 
 const root = process.cwd()
 const OUT = path.join(root, 'tmp', 'tarjetas')
@@ -465,7 +466,7 @@ async function main() {
           id,
           name: `Auspiciador ${index + 1}`,
           file: null,
-          image: await whiteLogoImage(logo, 120, { knockout: true }),
+          image: await whiteLogoImage(logo, 160, { knockout: true, measure: true }),
         }
       }),
     )
@@ -598,13 +599,29 @@ async function main() {
       ),
     },
   )
+  // Franja de auspiciadores en recuadros: con 5 (una fila) y con 8 (dos filas de 4), en 4:5 y 9:16.
+  for (const count of [5, 8]) {
+    cases.push(
+      {
+        name: `auspiciadores-${count}-afiche`,
+        formats: aficheFormats,
+        data: afiche(quarterFinal, await sponsorsOf(count)),
+      },
+      {
+        name: `auspiciadores-${count}-resultado`,
+        formats: ['vertical', 'historia'],
+        data: foto(penaltiesMatch, people[0] ?? null, await sponsorsOf(count)),
+      },
+    )
+  }
   const backgrounds = {
     vertical: `data:image/jpeg;base64,${(await readFile(path.join(root, 'src', 'assets', 'cards', 'p4-afiche-vertical.jpg'))).toString('base64')}`,
     historia: `data:image/jpeg;base64,${(await readFile(path.join(root, 'src', 'assets', 'cards', 'p4-afiche-historia.jpg'))).toString('base64')}`,
   }
 
   const sizes: string[] = []
-  for (const item of cases) {
+  const only = process.argv[2]
+  for (const item of only ? cases.filter((entry) => entry.name.includes(only)) : cases) {
     for (const format of item.formats) {
       // Como en `prepareCardImages`: cada foto se recorta a la barra de este formato.
       const matchday = item.data.kind === 'match' || item.data.kind === 'jornada' ? item.data.matchday : null

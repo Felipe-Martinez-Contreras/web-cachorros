@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { santiagoWallTime } from '@/features/matches/lib/schedule'
-import type { CardMatch, CardSponsor } from '@/features/share/dto'
+import type { CardMatch } from '@/features/share/dto'
 import {
   AFICHE_TITLE,
   type AficheFonts,
@@ -14,10 +14,14 @@ import {
   DATA_LINE_HEIGHT,
   fitDataText,
   MAX_AFICHE_SPONSORS,
-  sponsorSlots,
+  SPONSOR_BOX_RATIO,
+  SPONSOR_GAP,
+  SPONSOR_LOGO_MAX,
+  sponsorGrid,
+  sponsorLogoSize,
 } from '@/features/share/lib/afiche'
 import { fitText, readFontMetrics, textWidthEm } from '@/features/share/lib/font-metrics'
-import { AFICHE_ZONES, zoneBox } from '@/features/share/lib/zones'
+import { AFICHE_ZONES, FOTO_ZONES, zoneBox } from '@/features/share/lib/zones'
 
 const fontDir = path.resolve('src', 'assets', 'fonts', 'og')
 const fonts: AficheFonts = {
@@ -241,41 +245,82 @@ describe('textos del afiche', () => {
     })
   }
 
-  it('en la P6, con pocos auspiciadores los logos crecen (sin pasarse de la zona)', () => {
-    const box = zoneBox([6, 82.4, 88, 4.6], 1080, 1920)
-    const logo = (id: string): CardSponsor => ({
-      id,
-      name: id,
-      file: null,
-      image: { src: '', width: 600, height: 200 },
+  describe('recuadros de los auspiciadores', () => {
+    const formats = [
+      ['afiche 4:5', zoneBox(AFICHE_ZONES.vertical.auspiciadores, 1080, 1350)],
+      ['afiche 9:16', zoneBox(AFICHE_ZONES.historia.auspiciadores, 1080, 1920)],
+      ['resultado 9:16', zoneBox(FOTO_ZONES.historia.auspiciadores, 1080, 1920)],
+    ] as const
+
+    for (const [name, box] of formats) {
+      it(`${name}: todos iguales, de 1,6:1, dentro de la zona y del margen lateral`, () => {
+        for (let count = 1; count <= MAX_AFICHE_SPONSORS; count++) {
+          const grid = sponsorGrid(box, count)
+          expect(grid.boxWidth / grid.boxHeight).toBeCloseTo(SPONSOR_BOX_RATIO)
+          expect(grid.gap).toBe(SPONSOR_GAP)
+          expect(grid.rows.flat()).toEqual(Array.from({ length: count }, (_, index) => index))
+          for (const row of grid.rows) {
+            expect(row.length * grid.boxWidth + (row.length - 1) * grid.gap).toBeLessThanOrEqual(
+              box.width + 1e-6,
+            )
+          }
+          const rows = grid.rows.length
+          expect(rows * grid.boxHeight + (rows - 1) * grid.gap).toBeLessThanOrEqual(box.height + 1e-6)
+        }
+      })
+    }
+
+    it('hasta 5 van en una fila; de 6 a 8, en dos filas de 4', () => {
+      const box = zoneBox(FOTO_ZONES.historia.auspiciadores, 1080, 1920)
+      expect(sponsorGrid(box, 5).rows).toEqual([[0, 1, 2, 3, 4]])
+      expect(sponsorGrid(box, 6).rows).toEqual([
+        [0, 1, 2, 3],
+        [4, 5],
+      ])
+      expect(sponsorGrid(box, 8).rows.map((row) => row.length)).toEqual([4, 4])
     })
-    const height = (count: number, grow: boolean) =>
-      sponsorSlots(
-        box,
-        Array.from({ length: count }, (_, index) => logo(String(index))),
-        grow,
-      ).sizes[0]?.height ?? 0
-    expect(height(2, true)).toBeGreaterThan(height(2, false))
-    expect(height(2, true)).toBeLessThanOrEqual(box.height)
-    expect(height(8, true)).toBe(height(8, false))
+
+    it('con pocos auspiciadores los recuadros no crecen más que los de una fila de 5', () => {
+      const box = zoneBox(FOTO_ZONES.historia.auspiciadores, 1080, 1920)
+      expect(sponsorGrid(box, 2).boxWidth).toBeCloseTo(sponsorGrid(box, 5).boxWidth)
+    })
   })
 
-  it('la franja reparte hasta 8 auspiciadores sin pasarse de la zona', () => {
-    const box = zoneBox(AFICHE_ZONES.historia.auspiciadores, 1080, 1920)
-    const sponsors: CardSponsor[] = Array.from({ length: MAX_AFICHE_SPONSORS }, (_, index) => ({
-      id: String(index),
-      name: `Auspiciador ${index}`,
-      file: null,
-      image: index === 3 ? null : { src: '', width: index % 2 ? 900 : 300, height: 220 },
-    }))
-    const { gap, slot, sizes } = sponsorSlots(box, sponsors)
-    expect(slot * sponsors.length + gap * (sponsors.length - 1)).toBeCloseTo(box.width)
-    expect(sizes[3]).toBeNull()
-    for (const size of sizes) {
-      if (!size) continue
-      expect(size.width).toBeLessThanOrEqual(Math.ceil(slot))
-      expect(size.height).toBeLessThanOrEqual(Math.ceil(box.height * 0.8))
-    }
+  describe('tamaño óptico del logo', () => {
+    const [boxWidth, boxHeight] = [180, 112.5]
+    const maxWidth = boxWidth * SPONSOR_LOGO_MAX.width
+    const maxHeight = boxHeight * SPONSOR_LOGO_MAX.height
+
+    it('nunca pasa del 70 % del ancho ni del 72 % del alto del recuadro', () => {
+      for (const image of [
+        { width: 900, height: 200, coverage: 0.3 },
+        { width: 200, height: 200, coverage: 0.2 },
+        { width: 200, height: 600, coverage: 1 },
+        { width: 400, height: 400 },
+      ]) {
+        const size = sponsorLogoSize(image, boxWidth, boxHeight)
+        expect(size.width).toBeLessThanOrEqual(Math.ceil(maxWidth))
+        expect(size.height).toBeLessThanOrEqual(Math.ceil(maxHeight))
+        expect(size.width / size.height).toBeCloseTo(image.width / image.height, 1)
+      }
+    })
+
+    it('un logo que ocupa poco se agranda: uno redondo y uno ancho se acercan en área visible', () => {
+      const round = { width: 400, height: 400, coverage: 0.785 }
+      const square = { width: 400, height: 400, coverage: 1 }
+      const wide = { width: 900, height: 220, coverage: 0.55 }
+      const area = (image: { width: number; height: number; coverage: number }) => {
+        const size = sponsorLogoSize(image, boxWidth, boxHeight)
+        return size.width * size.height * image.coverage
+      }
+      // El redondo crece más que el cuadrado lleno, hasta pesar parecido.
+      expect(sponsorLogoSize(round, boxWidth, boxHeight).height).toBeGreaterThan(
+        sponsorLogoSize(square, boxWidth, boxHeight).height,
+      )
+      expect(area(round) / area(square)).toBeGreaterThan(0.85)
+      // El ancho llega al 70 % del ancho (su tope): no se agranda más.
+      expect(sponsorLogoSize(wide, boxWidth, boxHeight).width).toBe(Math.round(maxWidth))
+    })
   })
 
   it('el texto sugerido trae fase, serie, rival, día, hora y cancha', () => {

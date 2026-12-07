@@ -1,5 +1,6 @@
 import { formatDayMonth, formatLongDate, formatTime } from '@/lib/format'
-import type { AficheCardData, CardSponsor } from '../dto'
+import { opticalGain } from '@/lib/images/crest'
+import type { AficheCardData } from '../dto'
 import { clampText, SHARE_FORMATS } from './cards'
 import { type FitOptions, type FitResult, type FontMetrics, fitText, textWidthEm } from './font-metrics'
 import { AFICHE_ZONES, type ZoneBox, type ZoneFormat, zoneBox } from './zones'
@@ -64,6 +65,24 @@ export function fitDataText(
       ? long
       : join(parts.shortDay, parts.time)
   return fitLines([first, venueLine], metrics, box, DATA_LINE_HEIGHT, DATA_TRACKING)
+}
+
+/**
+ * La línea de datos va al 70 % del tamaño que tenía (sus zonas también miden el 70 % de antes): se mide como
+ * antes, en una zona de su alto original, y se achica. Así no cambia qué texto elige (fecha larga o corta, una
+ * o dos líneas), solo su tamaño.
+ */
+export const DATA_SCALE = 0.7
+
+/** `fitDataText` sobre la zona achicada (`DATA_SCALE`): el mismo texto de antes, al 70 %. */
+export function fitScaledDataText(
+  parts: Parameters<typeof fitDataText>[0],
+  metrics: FontMetrics,
+  box: Pick<ZoneBox, 'width' | 'height'>,
+  minRatio?: number,
+): FitResult {
+  const fit = fitDataText(parts, metrics, { width: box.width, height: box.height / DATA_SCALE }, minRatio)
+  return { ...fit, size: Math.floor(fit.size * DATA_SCALE) }
 }
 
 /** Líneas ya decididas, con la letra mayor con la que caben todas (siempre caben: la letra se achica). */
@@ -141,7 +160,11 @@ export function aficheTextFits(data: Pick<AficheCardData, 'match'>, format: Zone
   const center = crestsCenter(crests)
   const round = aficheRound(data.match.roundLabel)
 
-  const dataFit = fitDataText(aficheDataParts(data.match.kickoffAt, data.match.venueName), fonts.data, info)
+  const dataFit = fitScaledDataText(
+    aficheDataParts(data.match.kickoffAt, data.match.venueName),
+    fonts.data,
+    info,
+  )
 
   return {
     title: fitText(AFICHE_TITLE, fonts.title, {
@@ -187,30 +210,65 @@ export function crestsCenter(box: ZoneBox) {
   return { gap, width, versus, nameHeight: box.height - versus }
 }
 
-/** Medida de cada logo de la franja: el alto de la zona (80 %), sin pasar el ancho que le toca. */
-/** Con `grow`, cuánto del alto de la franja usan los logos: más cuanto menos auspiciadores hay. */
-function growHeight(count: number): number {
-  if (count <= 2) return 1
-  if (count <= 4) return 0.95
-  if (count <= 6) return 0.88
-  return 0.8
+/** Proporción (ancho / alto) de cada recuadro de auspiciador. */
+export const SPONSOR_BOX_RATIO = 1.6
+/** Separación entre recuadros (y entre filas), en px del lienzo. */
+export const SPONSOR_GAP = 14
+/** Hasta 5 van en una fila; de 6 a 8, en dos filas de 4. */
+const SPONSORS_PER_ROW = 4
+const SINGLE_ROW_MAX = 5
+/** Lo máximo que ocupa un logo dentro de su recuadro (margen interno parejo). */
+export const SPONSOR_LOGO_MAX = { width: 0.7, height: 0.72 } as const
+/** Un logo que llena su espacio máximo ocupa esto de él; los que ocupan menos se agrandan (`opticalGain`). */
+const SPONSOR_LOGO_BASE = 0.75
+
+export type SponsorGrid = {
+  /** Índices de los auspiciadores de cada fila. */
+  rows: number[][]
+  boxWidth: number
+  boxHeight: number
+  gap: number
 }
 
-export function sponsorSlots(box: ZoneBox, sponsors: readonly CardSponsor[], grow = false) {
-  const count = sponsors.length
-  const gap = count > 1 ? box.width * 0.035 : 0
-  const slot = count > 0 ? (box.width - gap * (count - 1)) / count : 0
-  const maxHeight = box.height * (grow ? growHeight(count) : 0.8)
-  return {
-    gap,
-    slot,
-    sizes: sponsors.map((sponsor) => {
-      if (!sponsor.image) return null
-      const ratio = sponsor.image.width / sponsor.image.height
-      // Con pocos auspiciadores, un logo muy ancho no ocupa toda su casilla: queda proporcionado.
-      const maxWidth = grow ? Math.min(slot, box.width * 0.4) : slot
-      const logoHeight = Math.min(maxHeight, maxWidth / ratio)
-      return { width: Math.round(logoHeight * ratio), height: Math.round(logoHeight) }
-    }),
+/**
+ * Los recuadros de la franja: todos iguales, de proporción `SPONSOR_BOX_RATIO`, en filas centradas. Nunca más
+ * grandes que los de una fila de 5 a lo ancho de la zona (así se ven iguales con 2 o con 5 auspiciadores) ni
+ * más altos de lo que deja la zona.
+ */
+export function sponsorGrid(box: Pick<ZoneBox, 'width' | 'height'>, count: number): SponsorGrid {
+  const gap = SPONSOR_GAP
+  if (count === 0) return { rows: [], boxWidth: 0, boxHeight: 0, gap }
+  const perRow = count <= SINGLE_ROW_MAX ? count : SPONSORS_PER_ROW
+  const rows: number[][] = []
+  for (let index = 0; index < count; index += perRow) {
+    rows.push(Array.from({ length: Math.min(perRow, count - index) }, (_, offset) => index + offset))
   }
+  const widest = (columns: number) => (box.width - gap * (columns - 1)) / columns
+  const boxHeight = Math.min(
+    widest(SINGLE_ROW_MAX) / SPONSOR_BOX_RATIO,
+    widest(perRow) / SPONSOR_BOX_RATIO,
+    (box.height - gap * (rows.length - 1)) / rows.length,
+  )
+  return { rows, boxWidth: boxHeight * SPONSOR_BOX_RATIO, boxHeight, gap }
+}
+
+/**
+ * Medida del logo dentro de su recuadro, con tamaño óptico: contenido en el 70 % del ancho y el 72 % del alto
+ * y agrandado según lo que ocupa su silueta (`coverage`), sin pasarse de ese espacio. Así un logo ancho y uno
+ * redondo pesan lo mismo.
+ */
+export function sponsorLogoSize(
+  image: { width: number; height: number; coverage?: number },
+  boxWidth: number,
+  boxHeight: number,
+): { width: number; height: number } {
+  const maxWidth = boxWidth * SPONSOR_LOGO_MAX.width
+  const maxHeight = boxHeight * SPONSOR_LOGO_MAX.height
+  const ratio = image.width / image.height
+  const fitWidth = Math.min(maxWidth, maxHeight * ratio)
+  const fitHeight = fitWidth / ratio
+  const coverage = Math.min(1, Math.max(0, image.coverage ?? 1))
+  const area = ((fitWidth * fitHeight) / (maxWidth * maxHeight)) * coverage
+  const scale = Math.min(SPONSOR_LOGO_BASE * opticalGain(area), maxWidth / fitWidth, maxHeight / fitHeight)
+  return { width: Math.round(fitWidth * scale), height: Math.round(fitHeight * scale) }
 }

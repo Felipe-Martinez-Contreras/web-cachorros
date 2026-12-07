@@ -177,10 +177,10 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   // m3 / j3: barras más altas, recorte en la parte visible de la barra y banda de series más chica.
   proximo: 'm3',
   jornada: 'j3',
-  // a1: primera versión del afiche P4 (fondos v1).
-  afiche: 'a2',
-  // f3: historia con la foto desde arriba, la cara al 38 % y el bloque inferior del 70 % al 87 %.
-  foto: 'f3',
+  // a3: auspiciadores en recuadros iguales (una o dos filas) con tamaño óptico; datos al 70 % y en gris claro.
+  afiche: 'a3',
+  // f4: lo mismo en la P6; la foto llega al 64 % y el bloque inferior va del 64 % al 87 %.
+  foto: 'f4',
 }
 
 /**

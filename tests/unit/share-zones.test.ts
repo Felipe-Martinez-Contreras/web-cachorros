@@ -61,10 +61,16 @@ describe('zonas del afiche P4', () => {
     }
   })
 
-  it('historia: los escudos, los datos y los auspiciadores crecen con el área segura nueva', () => {
-    expect(AFICHE_ZONES.historia.escudos[3]).toBeGreaterThanOrEqual(10)
-    expect(AFICHE_ZONES.historia.datos[3]).toBeGreaterThanOrEqual(4)
-    expect(AFICHE_ZONES.historia.auspiciadores[3]).toBeGreaterThanOrEqual(4)
+  it('los escudos y la serie conservan su tamaño; los datos van al 70 % y los auspiciadores crecen', () => {
+    // Antes: escudos 12 y 10,5 % de alto; serie 3,5 y 3 %; datos 4,5 y 4,2 %; auspiciadores 4,5 y 4 %.
+    expect(AFICHE_ZONES.vertical.escudos[3]).toBe(12)
+    expect(AFICHE_ZONES.historia.escudos[3]).toBe(10.5)
+    expect(AFICHE_ZONES.vertical.serie[3]).toBe(3.5)
+    expect(AFICHE_ZONES.historia.serie[3]).toBe(3)
+    expect(AFICHE_ZONES.vertical.datos[3]).toBeCloseTo(4.5 * 0.7)
+    expect(AFICHE_ZONES.historia.datos[3]).toBeCloseTo(4.2 * 0.7)
+    expect(AFICHE_ZONES.vertical.auspiciadores[3]).toBeGreaterThanOrEqual(4.5 * 2)
+    expect(AFICHE_ZONES.historia.auspiciadores[3]).toBeGreaterThanOrEqual(4 * 1.5)
     const [, y, , height] = AFICHE_ZONES.historia.auspiciadores
     expect(y + height).toBe(STORY_SAFE_AREA.bottom)
   })

@@ -13,7 +13,7 @@ import {
 import { BRAND } from '../lib/brand'
 import { SHARE_FORMATS } from '../lib/cards'
 import { AFICHE_ZONES, type ZoneFormat, zoneBox } from '../lib/zones'
-import { absolute, Crest, DATA_FONT, Lines, SponsorStrip, TextLines, TITLE_FONT } from './parts'
+import { absolute, Crest, DATA_COLOR, DATA_FONT, Lines, SponsorStrip, TextLines, TITLE_FONT } from './parts'
 
 // P4 «Próximo partido» (afiche, plan de jornadas §5.3): fondo ilustrado fijo, título y fase oscuros sobre el
 // papel; escudos, serie, datos y auspiciadores claros sobre el negro. Cada texto se mide con los anchos reales
@@ -118,7 +118,7 @@ export function AficheCard({
         box={box('datos')}
         fit={fits.data}
         font={DATA_FONT}
-        color={BRAND.paper}
+        color={DATA_COLOR}
         letterSpacing={DATA_TRACKING}
         lineHeight={fits.data.lines.length > 1 ? DATA_LINE_HEIGHT : 1}
       />
