@@ -4,6 +4,7 @@ import { isDisabledPanelPath } from '@/config/panel'
 import { isHiddenPath } from '@/config/secciones'
 import { eventSlugStatus } from '@/features/events/slug'
 import { albumSlugStatus } from '@/features/gallery/slug'
+import { contentPageHasContent, isContentPage } from '@/features/history/content-pages'
 import { matchSlugStatus } from '@/features/matches/slug'
 import { newsSlugStatus } from '@/features/news/slug'
 import { playerSlugStatus, seriesSlugStatus } from '@/features/players/slug'
@@ -93,6 +94,21 @@ async function detailProxy(request: NextRequest) {
   // Sección oculta (`src/config/secciones.ts`): 404 real antes del render, con cualquier método.
   if (isHiddenPath(request.nextUrl.pathname)) return notFoundRewrite(request)
   if (request.method !== 'GET' && request.method !== 'HEAD') return NextResponse.next()
+  const { pathname } = request.nextUrl
+  // Página que solo existe con contenido (salón de la fama, camisetas): vacía, 404 real.
+  if (isContentPage(pathname)) {
+    try {
+      return (await withTimeout(contentPageHasContent(pathname)))
+        ? NextResponse.next()
+        : notFoundRewrite(request)
+    } catch (error) {
+      logger.warn(
+        { err: error, pathname },
+        'proxy: no se pudo revisar el contenido; la petición sigue a la página',
+      )
+      return NextResponse.next()
+    }
+  }
   const [, section, segment, ...rest] = request.nextUrl.pathname.split('/')
   const route = section ? DETAIL_ROUTES[section] : undefined
   if (!route || !segment || rest.length > 0 || route.fixed?.has(segment)) return NextResponse.next()
@@ -139,5 +155,7 @@ export const config = {
     '/club/transparencia',
     '/formativas',
     '/socios',
+    '/historia/salon-de-la-fama',
+    '/historia/camisetas',
   ],
 }
