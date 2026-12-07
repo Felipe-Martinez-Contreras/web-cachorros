@@ -62,7 +62,8 @@ export function EmptyState({ icon, title, children, action, className }: EmptySt
   return (
     <div
       className={cn(
-        'grid justify-items-center gap-3 rounded-lg border border-dashed border-(--border) px-6 py-10 text-center',
+        // `empty-state`: en el sitio público va sin recuadro, alineado a la izquierda (globals.css, pulido C7).
+        'empty-state grid justify-items-center gap-3 rounded-lg border border-dashed border-(--border) px-6 py-10 text-center',
         className,
       )}
     >

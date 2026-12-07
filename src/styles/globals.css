@@ -811,3 +811,34 @@
     }
   }
 }
+
+/*
+ * Campos de los formularios del sitio (pulido, PR 7): rectos y con borde de 2 px, como `btn-outline`, a la
+ * misma altura que los botones; el foco, un contorno grueso en `--focus` (naranjo con contraste
+ * en cada fondo). El panel conserva los suyos.
+ */
+.site-public
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select, textarea) {
+  border-width: 2px;
+  border-color: var(--color-ink);
+  border-radius: 0;
+}
+.site-public :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.site-public :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/*
+ * Estados vacíos del sitio (pulido C7): sin el recuadro punteado de boceto; un texto alineado a la izquierda,
+ * como el resto de la página, con su acción debajo. El panel conserva el recuadro.
+ */
+.site-public .empty-state {
+  justify-items: start;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  text-align: left;
+}
