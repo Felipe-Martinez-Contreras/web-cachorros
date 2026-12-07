@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -53,13 +54,18 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
     match.roundLabel && match.roundLabel !== `Fecha ${match.roundNumber}` ? match.roundLabel : ''
 
   return (
-    <>
+    // Un solo ancho para el encabezado y el contenido: el botón principal queda junto al título (pulido, PR 8).
+    <div className="max-w-3xl">
       <PageHeader
         title={`${match.homeName} vs ${match.awayName}`}
         description={
           <>
-            {match.seriesName} · {formatLongDateTime(match.kickoffAt)}{' '}
-            <Badge className="ml-1 align-middle">{matchStatusLabels[match.status]}</Badge>
+            {match.seriesName} ·{' '}
+            {/* La hora no se parte («11:00» / «h») y, en el celular, el estado va en su propia línea. */}
+            <span className="whitespace-nowrap">{formatLongDateTime(match.kickoffAt)}</span>{' '}
+            <span className="mt-1 block sm:mt-0 sm:ml-1 sm:inline">
+              <Badge className="align-middle">{matchStatusLabels[match.status]}</Badge>
+            </span>
           </>
         }
         back={{ href: '/admin/partidos', label: 'Partidos' }}
@@ -156,7 +162,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
           />
         </Fold>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -222,7 +228,14 @@ function MatchAlbumSection({ matchId, album }: { matchId: string; album: MatchAl
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="group rounded-md border border-neutral-200 px-4 py-1">
-      <summary className="min-h-12 cursor-pointer content-center text-lg font-bold">{title}</summary>
+      {/* Chevron propio que gira al abrir (150 ms); el contenido aparece sin animar el alto. */}
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-lg font-bold [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-5 shrink-0 transition-transform duration-150 ease-out group-open:rotate-90 motion-reduce:transition-none"
+        />
+        {title}
+      </summary>
       <div className="grid gap-8 pt-3 pb-5">{children}</div>
     </details>
   )

@@ -33,7 +33,12 @@ export function PosterSection({ card, heading }: { card: PosterAdmin; heading: s
           src={urlOf(preview)}
           format={preview}
           alt={`Vista previa: ${label}, ${card.title}`}
-          className="max-w-72 md:max-w-none"
+          // En el celular, a lo más el 45 % del alto de la pantalla: «Descargar» y «Copiar texto» quedan cerca.
+          className={
+            preview === 'historia'
+              ? 'max-w-[min(18rem,25.3svh)] md:max-w-none'
+              : 'max-w-[min(18rem,36svh)] md:max-w-none'
+          }
         />
         <div className="grid content-start gap-4">
           <ul className="grid gap-2">

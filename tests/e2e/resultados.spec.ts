@@ -67,8 +67,8 @@ test('programar un partido, cargar su resultado completo y verlo en el sitio en 
 
   // 2. Cargar el resultado completo: nómina, goleadores, tarjeta y cierre. Meta: ≤ 3 minutos.
   const startedAt = Date.now()
-  // «Cargar resultado» lleva a «Resultado rápido»; la carga completa sigue en su dirección.
-  const load = row.getByRole('link', { name: 'Cargar resultado' })
+  // El botón de la fila lleva a «Resultado rápido»; la carga completa sigue en su dirección.
+  const load = row.getByRole('link', { name: 'Resultado rápido' })
   const quickHref = (await load.getAttribute('href')) ?? ''
   expect(quickHref).toMatch(/^\/admin\/partidos\/[0-9a-f-]{36}\/resultado-rapido$/)
   await page.goto(quickHref.replace(/-rapido$/, ''))
@@ -139,8 +139,11 @@ test('programar un partido, cargar su resultado completo y verlo en el sitio en 
   // 4. Corregir: eliminar el gol rival vuelve a calcular el marcador también en el sitio.
   await page.goto('/admin/partidos?vista=jugados')
   const played = page.getByRole('listitem').filter({ hasText: `Fecha ${round}` })
-  await expect(played.getByText('Club Deportivo Los Cachorros 2 – 1 Deportivo Los Litres')).toBeVisible()
-  const fix = played.getByRole('link', { name: 'Corregir resultado' })
+  await expect(played).toContainText('Honor · Cachorros 2 – 1 Los Litres')
+  // Lo ya jugado no lleva botón en la lista: «Corregir resultado» está en la ficha.
+  await expect(played.getByRole('link', { name: 'Corregir resultado' })).toHaveCount(0)
+  await played.getByRole('link').first().click()
+  const fix = page.getByRole('main').getByRole('link', { name: 'Corregir resultado' })
   await expect(fix).toHaveAttribute('href', quickHref)
   await page.goto(quickHref.replace(/-rapido$/, ''))
   page.once('dialog', (dialog) => dialog.accept())
@@ -156,9 +159,8 @@ test('programar una jornada crea un partido por serie con su hora', async ({ pag
   await expect(page.getByRole('heading', { name: 'Programar jornada', level: 1 })).toBeVisible()
   await expectAccessible(page)
 
-  // Sin series marcadas no se programa nada.
-  await page.getByRole('button', { name: 'Programar 0 partidos' }).click()
-  await expect(page.getByText('Marca al menos una serie que juegue ese día.')).toBeVisible()
+  // Sin series marcadas no se programa nada: el botón lo dice y no se puede enviar.
+  await expect(page.getByRole('button', { name: 'Elige al menos una serie' })).toBeDisabled()
 
   // Lejos en el calendario: así no pasa a ser el «próximo partido» de la portada para las demás pruebas.
   const farDate = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10)
@@ -187,10 +189,13 @@ test('programar una jornada crea un partido por serie con su hora', async ({ pag
   ] as const) {
     await page.getByRole('combobox', { name: 'Serie' }).selectOption({ label: serie })
     await page.getByRole('button', { name: 'Filtrar' }).click()
-    const created = page.getByRole('listitem').filter({ hasText: `Fecha ${round}` })
+    // La lista agrupa por jornada: el rival y la condición van en el encabezado del grupo.
+    const created = page
+      .getByRole('region', { name: /Visita vs El Boldo/ })
+      .getByRole('listitem')
+      .filter({ hasText: `Fecha ${round}` })
     await expect(created).toHaveCount(1)
-    await expect(created).toContainText(time)
-    await expect(created).toContainText('Unión El Boldo vs Club Deportivo Los Cachorros')
+    await expect(created).toContainText(`${serie} · ${time}`)
   }
 })
 
