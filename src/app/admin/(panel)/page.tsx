@@ -21,6 +21,7 @@ import { DiscardedNotice, ScheduledNotice } from '@/features/social-publishing/c
 import { diskPercent, type OpsRunSummary, systemHealth } from '@/features/system/lib/health'
 import { getSystemRuns } from '@/features/system/queries'
 import { requirePanelUser } from '@/lib/auth/session'
+import { cn } from '@/lib/cn'
 import { env } from '@/lib/env'
 import { formatDayMonth, formatLongDateTime, formatTime } from '@/lib/format'
 import { matchStatusLabels, newsStatusLabels } from '@/lib/labels'
@@ -113,12 +114,12 @@ function QuickLink({ href, icon: Icon, children }: { href: string; icon: LucideI
     <li>
       <Link
         href={href}
-        className={buttonVariants({
-          variant: 'dark',
-          size: 'lg',
-          className:
-            'min-h-16 w-full flex-col gap-1 px-2 text-center text-sm whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:text-base',
-        })}
+        // `cn` resuelve los conflictos con la base del botón (`whitespace-nowrap`, tamaños): `buttonVariants` solo
+        // concatena, y en el celular el texto de cada atajo debe poder partirse en dos líneas.
+        className={cn(
+          buttonVariants({ variant: 'dark', size: 'lg' }),
+          'min-h-16 w-full flex-col gap-1 px-2 text-center text-sm leading-tight whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:text-base',
+        )}
       >
         <Icon aria-hidden="true" />
         {children}
