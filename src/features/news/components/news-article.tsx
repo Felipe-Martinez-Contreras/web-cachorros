@@ -69,20 +69,23 @@ export function NewsArticle({
         </div>
       </header>
 
+      {/* La foto, más ancha que el texto (hasta 896 px): bajo un titular grande ya no se ve chica. El texto
+          sigue en su columna de lectura. */}
+      {news.cover && (
+        <figure className="container-site grid max-w-4xl gap-2 pb-8">
+          <ClubImage
+            image={news.cover}
+            sizes="(min-width: 960px) 896px, 100vw"
+            priority
+            className="aspect-[16/9] w-full rounded-lg object-cover"
+          />
+          {news.cover.credit && (
+            <figcaption className="text-meta text-(--muted)">Foto: {news.cover.credit}</figcaption>
+          )}
+        </figure>
+      )}
+
       <div className="container-site grid max-w-2xl grid-cols-1 gap-8 pb-8 md:pb-12">
-        {news.cover && (
-          <figure className="grid gap-2">
-            <ClubImage
-              image={news.cover}
-              sizes="(min-width: 768px) 672px, 100vw"
-              priority
-              className="aspect-[16/9] w-full rounded-lg object-cover"
-            />
-            {news.cover.credit && (
-              <figcaption className="text-meta text-(--muted)">Foto: {news.cover.credit}</figcaption>
-            )}
-          </figure>
-        )}
         <RichText doc={news.body} images={news.bodyImages} />
         {!showScore && news.match && (
           <p>

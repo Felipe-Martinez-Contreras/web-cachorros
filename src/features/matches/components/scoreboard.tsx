@@ -80,7 +80,8 @@ export function Scoreboard({ match, size = 'md', minute, className }: Scoreboard
             <span className="sr-only">{scoreText(match)}</span>
             <span aria-hidden="true">
               {match.homeScore}
-              <span className="mx-[0.15em] opacity-50">-</span>
+              {/* Guion en el mismo peso y color que los números: el gris chico parecía un error (pulido, PR 9). */}
+              <span className="mx-[0.15em]">–</span>
               {match.awayScore}
             </span>
           </p>

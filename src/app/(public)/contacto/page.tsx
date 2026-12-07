@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
+import { ContactChannels } from '@/components/site/contact-channels'
 import { DirectChannels } from '@/components/site/direct-channels'
 import { PageHero } from '@/components/site/page-shell'
 import { type PublicFieldConfig, PublicForm } from '@/components/site/public-form'
@@ -8,7 +9,6 @@ import { loadSite } from '@/components/site/site-frame'
 import { isSectionHidden } from '@/config/secciones'
 import { publicFormProps } from '@/features/inbox/form-props'
 import { pageMetadata } from '@/features/seo/metadata'
-import { SocialFollowLinks } from '@/features/social/components/social-post-card'
 import { optionsFromLabels } from '@/lib/form-schemas'
 import { isFormErrorCode } from '@/lib/forms/messages'
 import { contactTopicLabels } from '@/lib/labels'
@@ -110,13 +110,7 @@ export default async function ContactPage({ searchParams }: Props) {
           <h2 id="canales-titulo" className="text-h3">
             Otros canales
           </h2>
-          <DirectChannels site={site} />
-          {site.socialLinks.length > 0 && (
-            <>
-              <h3 className="text-lg font-bold">Síguenos</h3>
-              <SocialFollowLinks links={site.socialLinks} />
-            </>
-          )}
+          <ContactChannels site={site} />
         </aside>
       </div>
     </>
