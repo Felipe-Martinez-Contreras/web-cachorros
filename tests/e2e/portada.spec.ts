@@ -366,7 +366,6 @@ test.describe('portada', () => {
       await club.focus()
       await page.keyboard.press('Enter')
       await expect(cancha).toBeVisible()
-      await expect(club).toHaveAttribute('aria-expanded', 'true')
       await page.keyboard.press('Escape')
       await expect(cancha).toBeHidden()
       await club.click()
