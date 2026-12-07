@@ -140,6 +140,9 @@ export function Uploader({ kind = 'photo', multiple = true, onUploaded, defaultA
           type="file"
           accept="image/jpeg,image/png,image/webp,image/svg+xml,image/heic,image/heif"
           multiple={multiple}
+          // Lo abre el botón «Elegir fotos»: fuera del orden del teclado, pero con nombre para los lectores.
+          aria-label={multiple ? 'Elegir fotos' : 'Elegir imagen'}
+          tabIndex={-1}
           className="sr-only"
           onChange={(event) => onPick(event.target.files)}
         />
