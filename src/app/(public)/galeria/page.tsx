@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { PageHero } from '@/components/site/page-shell'
+import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/feedback'
 import { AlbumCard } from '@/features/gallery/components/album-card'
 import { VideoList } from '@/features/gallery/components/video-list'
@@ -83,7 +84,18 @@ export default async function GalleryPage({ searchParams }: Props) {
 async function Albums() {
   const albums = await getAlbums()
   if (albums.length === 0) {
-    return <EmptyState title="Todavía no hay álbumes">Vuelve después del próximo partido.</EmptyState>
+    return (
+      <EmptyState
+        title="Todavía no hay álbumes"
+        action={
+          <Link href="/partidos" className={buttonVariants({ variant: 'outline' })}>
+            Mira los resultados
+          </Link>
+        }
+      >
+        Vuelve después del próximo partido.
+      </EmptyState>
+    )
   }
   return (
     <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
