@@ -71,15 +71,23 @@
     outline-offset: 2px;
   }
 
-  /* Todo movimiento respeta la preferencia del sistema (especificación 4.7). */
+  /*
+   * Todo movimiento respeta la preferencia del sistema (especificación 4.7). Reducir el movimiento no es
+   * quitar toda respuesta (pulido C9): lo que solo cambia de color u opacidad (botones, pestañas, carrusel,
+   * hojas y menús) conserva un fundido corto; su regla de movimiento reducido le quita el desplazamiento.
+   */
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+    :not(.btn-press, .tab-link, .hero-slide, .rail-arrow, .sheet, .menu-pop),
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
     }
   }
 }
@@ -329,7 +337,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     .hero-slide {
-      transition: none;
+      transition:
+        opacity 150ms var(--ease-out),
+        visibility 150ms;
     }
   }
 }
@@ -498,9 +508,35 @@
   }
 }
 
-/* Al presionar, el botón cede un poco: confirma el toque también en el celular. */
-.site-public :is(.btn-primary, .btn-accent, .btn-outline, .btn-dark, .btn-light):active {
+/*
+ * Al presionar (pulido C4 y C8): un solo gesto en el sitio y en el panel. El botón cede a 0,97 y la tarjeta
+ * con enlace a 0,98, en 120 ms; confirma el toque también en el celular, donde no hay hover.
+ */
+.btn-press {
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: 150ms, 150ms, 150ms, 120ms;
+  transition-timing-function: var(--ease-out);
+}
+.btn-press:active {
   transform: scale(0.97);
+}
+.press-card {
+  transition:
+    transform 120ms var(--ease-out),
+    translate 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.press-card:active {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-press {
+    transition-duration: 150ms, 150ms, 150ms, 0s;
+  }
+  .btn-press:active,
+  .press-card:active {
+    transform: none;
+  }
 }
 
 /* EN VIVO en el sitio público: el acento naranjo con texto negro. */
@@ -545,14 +581,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-public :is(.btn-primary, .btn-accent, .btn-outline, .btn-dark, .btn-light),
+  /* Sin el barrido ni la flecha que avanza; el botón y la pestaña cambian de color en un fundido corto. */
   .site-public :is(.btn-primary, .btn-accent, .btn-outline, .btn-dark, .btn-light)::before,
   .site-public :is(.btn-primary, .btn-accent, .btn-outline, .btn-dark, .btn-light)::after,
-  .tab-link,
   .tab-link::after {
     transition: none;
   }
-  .site-public :is(.btn-primary, .btn-accent, .btn-outline, .btn-dark, .btn-light):active,
+  .site-public :is(.btn-primary, .btn-accent, .btn-outline, .btn-dark, .btn-light) {
+    transition:
+      color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out);
+  }
+  .tab-link {
+    transition: color 150ms var(--ease-out);
+  }
   .tab-link:active {
     transform: none;
   }
@@ -601,7 +643,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rail-arrow {
-    transition: none;
+    transition:
+      background-color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
   }
   .rail-arrow:not(:disabled):active {
     transform: none;

@@ -11,8 +11,8 @@ export const buttonVariants = cva(
   [
     // `btn-<variante>`: ganchos para el estilo del sitio público (globals.css); el panel no los usa.
     'inline-flex items-center justify-center gap-2 rounded-button font-semibold whitespace-nowrap',
-    'transition-[background-color,color,border-color,transform] duration-150 ease-out',
-    'active:translate-y-px disabled:pointer-events-none disabled:opacity-50',
+    // `btn-press`: el color cambia en 150 ms y, al presionar, cede a `scale(0.97)` en 120 ms (globals.css).
+    'btn-press disabled:pointer-events-none disabled:opacity-50',
     'aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0',
   ],
   {

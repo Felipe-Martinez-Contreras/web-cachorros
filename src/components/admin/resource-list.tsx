@@ -20,7 +20,10 @@ export function PageHeader({
   return (
     <div className="mb-6 grid gap-3">
       {back && (
-        <Link href={back.href} className="inline-flex min-h-12 items-center text-sm font-medium underline">
+        <Link
+          href={back.href}
+          className="inline-flex min-h-12 items-center justify-self-start text-sm font-medium underline"
+        >
           ← {back.label}
         </Link>
       )}

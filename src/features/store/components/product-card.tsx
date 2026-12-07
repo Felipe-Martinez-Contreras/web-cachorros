@@ -34,7 +34,7 @@ export function ProductPrice({
 /** Tarjeta del catálogo: foto cuadrada, nombre y precio. */
 export function ProductCard({ product }: { product: ProductCardDTO }) {
   return (
-    <article className="group relative grid content-start gap-3">
+    <article className="press-card group relative grid content-start gap-3">
       <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-(--surface)">
         {product.image ? (
           <ClubImage
