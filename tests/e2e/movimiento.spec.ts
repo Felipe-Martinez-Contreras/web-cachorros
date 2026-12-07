@@ -72,3 +72,25 @@ test.describe('sin preferencia de movimiento', () => {
     await page.mouse.up()
   })
 })
+
+test('el foco del teclado marca la tarjeta entera, no solo su enlace', async ({ page }) => {
+  await page.goto('/noticias')
+  const card = page.locator('.press-card').first()
+  await card.getByRole('link').first().focus()
+  // `focus()` no siempre activa `:focus-visible`: un Tab de ida y vuelta lo deja como lo haría el teclado.
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
+  const link = card.getByRole('link').first()
+  expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
+})
+
+test('Fixture y Posiciones son un control segmentado recto', async ({ page }) => {
+  await page.goto('/partidos')
+  const sections = page.getByRole('navigation', { name: 'Secciones de partidos' })
+  const list = sections.getByRole('list')
+  expect(await list.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px')
+  const current = sections.getByRole('link', { name: 'Fixture y resultados' })
+  await expect(current).toHaveAttribute('aria-current', 'page')
+  expect(await current.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('0px')
+})

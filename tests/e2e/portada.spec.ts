@@ -348,11 +348,13 @@ test.describe('portada', () => {
     await page.keyboard.press('Enter')
     await expect(page.locator('#contenido')).toBeFocused()
 
-    // Cada elemento que recibe el foco con Tab tiene un contorno visible.
+    // Cada elemento que recibe el foco con Tab tiene un contorno visible. En una tarjeta con enlace, el
+    // contorno es de la tarjeta entera (pulido C5).
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab')
       const outline = await page.evaluate(() => {
-        const style = getComputedStyle(document.activeElement ?? document.body)
+        const focused = document.activeElement ?? document.body
+        const style = getComputedStyle(focused.closest('.press-card') ?? focused)
         return { tag: document.activeElement?.tagName, style: style.outlineStyle, width: style.outlineWidth }
       })
       expect(outline.style, `foco visible en ${outline.tag}`).not.toBe('none')

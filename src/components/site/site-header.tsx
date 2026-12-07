@@ -19,9 +19,9 @@ export function ClubCrest({ site, className }: { site: Crests; className?: strin
   )
 }
 
-const linkClass =
-  'flex min-h-11 items-center border-b-2 border-transparent px-3 font-semibold hover:border-(--fg)/40'
-const activeClass = 'border-accent hover:border-accent'
+// La misma línea que las pestañas (`tab-link`, pulido C10): crece desde la izquierda al pasar el cursor y la
+// sección actual (`aria-current`) va en naranjo.
+const linkClass = 'tab-link flex min-h-11 items-center px-3 font-semibold'
 
 export const HEADER_HEIGHT = 'h-16'
 /** El desplegable «Club» del escritorio (lo cierra `ClosePopoversOnNavigate` al cambiar de página). */
@@ -50,7 +50,7 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
           <ul className="flex items-center gap-1">
             {MAIN_NAV.map((item) => (
               <li key={item.href}>
-                <NavLink href={item.href} className={linkClass} activeClassName={activeClass}>
+                <NavLink href={item.href} className={linkClass}>
                   {item.label}
                 </NavLink>
               </li>
@@ -90,7 +90,7 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
             </li>
             {STORE_NAV && (
               <li>
-                <NavLink href={STORE_NAV.href} className={linkClass} activeClassName={activeClass}>
+                <NavLink href={STORE_NAV.href} className={linkClass}>
                   {STORE_NAV.label}
                 </NavLink>
               </li>
