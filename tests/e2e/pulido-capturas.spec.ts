@@ -47,8 +47,14 @@ test('capturas del sitio para el plan de pulido', async ({ page }, testInfo) => 
   ]
   for (const [name, path] of pages) {
     if (!path) continue
-    await page.goto(path)
-    await page.waitForLoadState('networkidle')
+    // Sin `networkidle`: en las e2e el marcador en vivo consulta cada 2 s (`LIVE_POLL_MS`) y la red nunca queda
+    // quieta. Basta con la carga, las fuentes y las imágenes que ya pidió la página.
+    await page.goto(path, { waitUntil: 'load' })
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      const pending = [...document.images].filter((img) => img.loading !== 'lazy' && !img.complete)
+      await Promise.all(pending.map((img) => img.decode().catch(() => undefined)))
+    })
     await shot(name)
   }
 })
