@@ -25,6 +25,12 @@
       "allowedVersions": "<27"
     },
     {
+      "description": "PostgreSQL se mantiene en la 18 (especificación 2.1): una versión mayor necesita pg_upgrade o volcado y restauración del volumen de producción, y la misma mayor en docker/ops. Se sube con un ADR (PR #50 cerrado). Solo la imagen de Docker: el driver npm también se llama postgres",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "<19"
+    },
+    {
       "description": "Los runners del CI se fijaron en ubuntu-24.04 a propósito: Renovate no propone ubuntu 26.04",
       "matchDatasources": ["github-runners"],
       "matchPackageNames": ["ubuntu"],
