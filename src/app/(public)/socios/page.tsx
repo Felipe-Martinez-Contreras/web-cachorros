@@ -18,6 +18,7 @@ import { getPageBlock } from '@/features/pages/queries'
 import { pageMetadata } from '@/features/seo/metadata'
 import { formatClp } from '@/lib/format'
 import { isFormErrorCode } from '@/lib/forms/messages'
+import { hideIfHidden } from '@/lib/hidden-section'
 import { feePeriodLabels } from '@/lib/labels'
 
 export function generateMetadata(): Promise<Metadata> {
@@ -62,6 +63,7 @@ function PlanCard({ plan }: { plan: MembershipPlanDTO }) {
 export default async function MembershipPage({ searchParams }: Props) {
   // Por petición: la página firma el momento en que se dibuja el formulario (tiempo mínimo de llenado).
   await connection()
+  hideIfHidden('socios')
   const [params, site, plans, benefits, faq, usage, donation] = await Promise.all([
     searchParams,
     loadSite(),

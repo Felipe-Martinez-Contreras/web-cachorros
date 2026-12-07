@@ -93,12 +93,14 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
           </ul>
         </nav>
 
-        <Link
-          href={MEMBERSHIP_NAV.href}
-          className={buttonVariants({ variant: 'accent', size: 'sm', className: 'btn-nowrap shrink-0' })}
-        >
-          {MEMBERSHIP_NAV.label}
-        </Link>
+        {MEMBERSHIP_NAV && (
+          <Link
+            href={MEMBERSHIP_NAV.href}
+            className={buttonVariants({ variant: 'accent', size: 'sm', className: 'btn-nowrap shrink-0' })}
+          >
+            {MEMBERSHIP_NAV.label}
+          </Link>
+        )}
       </div>
     </header>
   )

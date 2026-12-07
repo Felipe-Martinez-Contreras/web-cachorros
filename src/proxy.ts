@@ -138,5 +138,6 @@ export const config = {
     '/club/directiva',
     '/club/transparencia',
     '/formativas',
+    '/socios',
   ],
 }

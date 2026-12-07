@@ -33,7 +33,9 @@ export type AdminNavGroup = {
  * direcciones son las mismas de siempre; aquí solo se decide cómo se agrupan.
  *
  * Fuera del menú, pero accesibles por su dirección para quien tenga el permiso: Tienda (`/admin/tienda`),
- * Facebook (`/admin/facebook`), Eventos (`/admin/eventos`) y Sistema de diseño (`/admin/sistema-de-diseno`).
+ * Facebook (`/admin/facebook`), Eventos (`/admin/eventos`), Socios (`/admin/socios`, oculta en el sitio hasta
+ * la próxima directiva: para volver a mostrarla, su pestaña va primera en «Comunidad»; ver `docs/secciones-ocultas.md`)
+ * y Sistema de diseño (`/admin/sistema-de-diseno`).
  * «Mi cuenta» va en el menú del usuario (arriba a la derecha).
  */
 export const ADMIN_NAV: AdminNavGroup[] = [
@@ -83,7 +85,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: 'Comunidad',
     icon: Handshake,
     tabs: [
-      { href: '/admin/socios', label: 'Socios', permission: 'members:write' },
       { href: '/admin/mensajes', label: 'Mensajes', permission: 'messages:write' },
       { href: '/admin/auspiciadores', label: 'Auspiciadores', permission: 'sponsors:write' },
     ],

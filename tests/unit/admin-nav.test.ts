@@ -15,6 +15,7 @@ const OUT_OF_MENU = [
   '/admin/tienda',
   '/admin/facebook',
   '/admin/eventos',
+  '/admin/socios',
   '/admin/sistema-de-diseno',
   ACCOUNT_HREF,
 ]
@@ -77,13 +78,13 @@ describe('menú del panel', () => {
     expect(at('/admin/galeria/abc')).toBe('Galería › Fotos')
     expect(at('/admin/galeria/videos/nuevo')).toBe('Galería › Videos')
     expect(at('/admin/medios')).toBe('Galería › Biblioteca de medios')
-    expect(at('/admin/socios/padron')).toBe('Comunidad › Socios')
+    expect(at('/admin/mensajes/abc')).toBe('Comunidad › Mensajes')
     expect(at('/admin/canchas/nueva')).toBe('Temporada › Canchas')
     expect(at('/admin/club/horarios')).toBe('Sitio › Club')
     expect(at('/admin/partidos/abc/en-vivo')).toBe('Jornadas › Partidos y resultados')
     // Fuera del menú no hay grupo activo (Inicio solo coincide exacto).
     expect(at('/admin/cuenta')).toBeNull()
     expect(at('/admin/tienda')).toBeNull()
-    expect(at('/admin/sociosx')).toBeNull()
+    expect(at('/admin/socios/padron')).toBeNull()
   })
 })

@@ -12,6 +12,7 @@ export const SECTION_PATHS = {
   tienda: '/tienda',
   transparencia: '/club/transparencia',
   eventos: '/eventos',
+  socios: '/socios',
 } as const
 
 export type SectionKey = keyof typeof SECTION_PATHS
@@ -24,6 +25,8 @@ export const HIDDEN_SECTIONS: ReadonlySet<SectionKey> = new Set<SectionKey>([
   'tienda',
   'transparencia',
   'eventos',
+  // Hasta que asuma la próxima directiva: el botón «Hazte socio», la página y su formulario.
+  'socios',
 ])
 
 export function isSectionHidden(key: SectionKey): boolean {

@@ -18,7 +18,7 @@ export const MAIN_NAV: NavItem[] = visible([
 
 /**
  * Desplegable «Club» (escritorio) y hoja «Más» (celular). «Eventos» solo se muestra con un evento próximo:
- * pasa por `clubNav()`. Las formas de apoyar al club están en «Hazte socio» (`/socios`).
+ * pasa por `clubNav()`. Las formas de apoyar al club están en «Hazte socio» (`/socios`, hoy oculta).
  */
 export const CLUB_NAV: NavItem[] = visible([
   { href: '/club/directiva', label: 'Directiva' },
@@ -33,7 +33,9 @@ export const CLUB_NAV: NavItem[] = visible([
 const STORE: NavItem = { href: '/tienda', label: 'Tienda' }
 /** «Tienda» en el menú, o `null` si la sección está oculta. */
 export const STORE_NAV: NavItem | null = isHiddenPath(STORE.href) ? null : STORE
-export const MEMBERSHIP_NAV: NavItem = { href: '/socios', label: 'Hazte socio' }
+const MEMBERSHIP: NavItem = { href: '/socios', label: 'Hazte socio' }
+/** Botón naranjo «Hazte socio» del encabezado y del menú del celular, o `null` si la sección está oculta. */
+export const MEMBERSHIP_NAV: NavItem | null = isHiddenPath(MEMBERSHIP.href) ? null : MEMBERSHIP
 
 export const FOOTER_NAV: NavItem[] = visible([
   { href: '/contacto', label: 'Contacto' },

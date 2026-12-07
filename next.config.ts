@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { isSectionHidden } from './src/config/secciones'
 import { CSP_HEADER, publicCsp } from './src/lib/csp'
 
 const nextConfig: NextConfig = {
@@ -17,11 +18,14 @@ const nextConfig: NextConfig = {
   // proxy.ts: por eso se excluye aquí. /media (los PDF llevan su propia CSP `sandbox`) y /api (JSON, imágenes y
   // archivos, no páginas) tampoco la llevan.
   // Secciones fusionadas (simplificación del sitio): 301, como pide la especificación para las URL que
-  // cambian. `permanent` daría 308. El código de esas páginas vive ahora en /galeria y /socios.
+  // cambian. `permanent` daría 308. El código de esas páginas vive ahora en /galeria y /socios. Con socios
+  // oculta (`src/config/secciones.ts`), /apoya-al-club no redirige a un 404: responde 404 directamente.
   async redirects() {
     return [
       { source: '/videos', destination: '/galeria?vista=videos', statusCode: 301 },
-      { source: '/apoya-al-club', destination: '/socios', statusCode: 301 },
+      ...(isSectionHidden('socios')
+        ? []
+        : [{ source: '/apoya-al-club', destination: '/socios', statusCode: 301 as const }]),
     ]
   },
   async headers() {

@@ -1,5 +1,6 @@
 import 'server-only'
 import { and, eq } from 'drizzle-orm'
+import { isHiddenPath } from '@/config/secciones'
 import { db } from '@/db/client'
 import { contactMessages, membershipPlans, membershipRequests, sponsorshipInquiries } from '@/db/schema'
 import { membershipFormSchema } from '@/features/members/schemas'
@@ -112,5 +113,8 @@ const PUBLIC_FORMS: Record<string, PublicForm> = {
 }
 
 export function getPublicForm(name: string): PublicForm | null {
-  return Object.hasOwn(PUBLIC_FORMS, name) ? (PUBLIC_FORMS[name] ?? null) : null
+  if (!Object.hasOwn(PUBLIC_FORMS, name)) return null
+  const form = PUBLIC_FORMS[name] ?? null
+  // El formulario de una sección oculta (`src/config/secciones.ts`) no recibe envíos: 404, como su página.
+  return form && isHiddenPath(form.path) ? null : form
 }

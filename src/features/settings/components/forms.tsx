@@ -155,8 +155,8 @@ function fieldsOf(section: SettingsSection, options: { series: Option[]; sponsor
           label: 'A dónde lleva el botón',
           type: 'text',
           required: false,
-          placeholder: '/socios',
-          help: 'Una página del sitio (/socios, /partidos) o una dirección completa con https://',
+          placeholder: '/partidos',
+          help: 'Una página del sitio (/partidos, /noticias) o una dirección completa con https://',
         },
       ]
     case 'destacados':

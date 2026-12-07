@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { expect, type Page, test } from '@playwright/test'
+import { isSectionHidden } from '../../src/config/secciones'
 import { expectAccessible } from './support'
 
 /** Errores de consola y de página: un error de hidratación de React aparece aquí. */
@@ -59,7 +60,8 @@ test.describe('portada', () => {
       'Presentación',
       'Tabla de posiciones',
       'Noticias',
-      'Hazte socio',
+      // «Hazte socio» sale solo con la sección visible (`src/config/secciones.ts`).
+      ...(isSectionHidden('socios') ? [] : ['Hazte socio']),
       'Nuestras series',
       'Galería',
       'Redes sociales',
@@ -82,10 +84,16 @@ test.describe('portada', () => {
       await expect(news.getByRole('link', { name: title, exact: true })).toHaveCount(0)
     }
 
-    // Socios: la oferta sale de los planes de /socios y el botón es el naranjo «Hazte socio».
+    // Socios: la oferta sale de los planes de /socios y el botón es el naranjo «Hazte socio». Con la sección
+    // oculta, ni la franja ni el botón del encabezado.
     const membership = page.getByRole('region', { name: 'Hazte socio' })
-    await expect(membership.getByText(/^\$\d{1,3}(\.\d{3})*$/).first()).toBeVisible()
-    await expect(membership.getByRole('link', { name: 'Hazte socio' })).toHaveAttribute('href', '/socios')
+    if (isSectionHidden('socios')) {
+      await expect(membership).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Hazte socio' })).toHaveCount(0)
+    } else {
+      await expect(membership.getByText(/^\$\d{1,3}(\.\d{3})*$/).first()).toBeVisible()
+      await expect(membership.getByRole('link', { name: 'Hazte socio' })).toHaveAttribute('href', '/socios')
+    }
 
     // Nuestras series: una ficha por serie activa, al plantel; sin las formativas (sección oculta).
     const series = page.getByRole('region', { name: 'Nuestras series' })

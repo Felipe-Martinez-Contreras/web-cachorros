@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { isSectionHidden } from '../../src/config/secciones'
 import {
   ADMIN,
   expectAccessible,
@@ -12,11 +13,14 @@ import {
   waitForTurnstile,
 } from './support'
 
+const HIDDEN = 'Socios está oculta en src/config/secciones.ts'
+
 /** En el celular los módulos están en la hoja «Más»; en escritorio, en el menú lateral. */
 test('hacerse socio: solicitud con aviso y acuse, aprobación con número y padrón en CSV', async ({
   page,
   request,
 }, testInfo) => {
+  test.skip(isSectionHidden('socios'), HIDDEN)
   const isMobile = testInfo.project.name === 'celular'
   const stamp = `${testInfo.project.name}-${Date.now()}`
   const sender = { name: `E2E Socio ${stamp}`, email: `e2e-socio-${stamp}@cachorros.test` }
@@ -129,6 +133,7 @@ test.describe('sin JavaScript', () => {
     await expect(page.getByText(/^Versión vigente del .+ \d{1,2} de .+ de \d{4}/)).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Tus derechos' })).toBeVisible()
 
+    if (isSectionHidden('socios')) return
     await page.goto('/socios')
     await expect(page.getByRole('heading', { level: 3, name: 'Socio activo' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Preguntas frecuentes' })).toBeVisible()
@@ -136,7 +141,7 @@ test.describe('sin JavaScript', () => {
 })
 
 test('la política de privacidad es accesible y está enlazada desde cada formulario', async ({ page }) => {
-  for (const path of ['/contacto', '/socios']) {
+  for (const path of ['/contacto', '/auspiciadores', ...(isSectionHidden('socios') ? [] : ['/socios'])]) {
     await page.goto(path)
     await expect(
       page.getByRole('main').getByRole('link', { name: 'política de privacidad' }),

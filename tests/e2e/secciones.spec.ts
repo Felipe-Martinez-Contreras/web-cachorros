@@ -14,7 +14,14 @@ test('las secciones ocultas responden 404 real y ningún enlace del sitio las no
     expect(response.status(), `${path} responde 404`).toBe(404)
   }
 
-  for (const path of ['/', '/partidos/posiciones', '/club/la-cancha', '/socios', '/historia']) {
+  for (const path of [
+    '/',
+    '/partidos/posiciones',
+    '/club/la-cancha',
+    '/auspiciadores',
+    '/contacto',
+    '/historia',
+  ]) {
     await page.goto(path)
     const hrefs = await page
       .locator('a[href]')
@@ -41,10 +48,12 @@ test('con las formativas ocultas, sus series no salen en las pestañas de Partid
 })
 
 test('/videos y /apoya-al-club redirigen con 301 a su nueva página', async ({ request }) => {
-  for (const [from, to] of [
-    ['/videos', '/galeria?vista=videos'],
-    ['/apoya-al-club', '/socios'],
-  ] as const) {
+  // Con socios oculta, /apoya-al-club no redirige a un 404: responde 404 directamente.
+  const moved: [string, string][] = [['/videos', '/galeria?vista=videos']]
+  if (isSectionHidden('socios')) {
+    expect((await request.get('/apoya-al-club', { maxRedirects: 0 })).status()).toBe(404)
+  } else moved.push(['/apoya-al-club', '/socios'])
+  for (const [from, to] of moved) {
     const response = await request.get(from, { maxRedirects: 0 })
     expect(response.status(), from).toBe(301)
     const location = new URL(response.headers().location ?? '', 'http://localhost')
@@ -75,4 +84,22 @@ test.describe('sin JavaScript', () => {
       .click()
     await expect(page).toHaveURL(/\/galeria\?vista=videos$/)
   })
+})
+
+test('capturas: el sitio sin «Hazte socio» y /socios con su 404', async ({ page }, testInfo) => {
+  test.skip(!isSectionHidden('socios'), 'la sección socios está visible')
+  const width = page.viewportSize()?.width ?? testInfo.project.name
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Hazte socio' })).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath(`socios-oculta-portada-${width}.png`) })
+  if (testInfo.project.name === 'celular') {
+    await page.getByRole('button', { name: 'Más' }).click()
+    await expect(page.getByRole('heading', { name: 'Más secciones' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Hazte socio' })).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`socios-oculta-menu-${width}.png`) })
+    await page.keyboard.press('Escape')
+  }
+  await page.goto('/socios')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath(`socios-oculta-404-${width}.png`) })
 })

@@ -31,7 +31,7 @@ docker run --rm --user "$(id -u)" -v "$PWD:/out" -w /app cachorros-web:ci node -
 
 # 3. Portada y páginas públicas, varias veces (la primera llena las cachés).
 for round in 1 2 3; do
-  for path in / /noticias /partidos /historia /socios /auspiciadores; do
+  for path in / /noticias /partidos /historia /contacto /auspiciadores; do
     code=$(status "$BASE$path")
     check "GET $path (vuelta $round)" 200 "$code"
   done
