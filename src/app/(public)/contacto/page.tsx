@@ -5,6 +5,7 @@ import { DirectChannels } from '@/components/site/direct-channels'
 import { PageHero } from '@/components/site/page-shell'
 import { type PublicFieldConfig, PublicForm } from '@/components/site/public-form'
 import { loadSite } from '@/components/site/site-frame'
+import { isSectionHidden } from '@/config/secciones'
 import { publicFormProps } from '@/features/inbox/form-props'
 import { pageMetadata } from '@/features/seo/metadata'
 import { SocialFollowLinks } from '@/features/social/components/social-post-card'
@@ -16,9 +17,19 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: 'Contacto',
     description:
-      'Escríbele al Club Deportivo Los Cachorros: socios, auspicios, formativas, prensa e historia.',
+      'Escríbele al Club Deportivo Los Cachorros: auspicios, prensa, historia y cualquier consulta.',
     path: '/contacto',
   })
+}
+
+/** Para qué escribir, sin nombrar las secciones ocultas (`src/config/secciones.ts`). */
+function contactIntro(): string {
+  const reasons = [
+    !isSectionHidden('socios') && 'hacerte socio',
+    'auspiciar',
+    !isSectionHidden('formativas') && 'inscribir a tu hijo en formativas',
+  ].filter((reason): reason is string => typeof reason === 'string')
+  return `¿Quieres ${reasons.join(', ')} o tienes un dato de la historia del club? Escríbenos.`
 }
 
 type Props = { searchParams: Promise<{ tema?: string | string[]; enviado?: string; error?: string }> }
@@ -76,10 +87,7 @@ export default async function ContactPage({ searchParams }: Props) {
   return (
     <>
       <PageHero crumbs={[{ href: '/', label: 'Inicio' }, { label: 'Contacto' }]} title="Contacto">
-        <p className="max-w-2xl text-(--muted)">
-          ¿Quieres hacerte socio, auspiciar, inscribir a tu hijo en formativas o tienes un dato de la historia
-          del club? Escríbenos.
-        </p>
+        <p className="max-w-2xl text-(--muted)">{contactIntro()}</p>
       </PageHero>
       <div className="container-site grid gap-10 py-10 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section id="formulario" aria-labelledby="formulario-titulo" className="grid gap-4">
