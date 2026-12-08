@@ -194,6 +194,13 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   `accent` de `buttonVariants`), la pestaña activa, EN VIVO y el relleno de los botones al pasar el cursor; los
   enlaces van en el color del texto. Los botones del sitio (`btn-primary`, `btn-outline`, `btn-accent`…) y las
   pestañas (`tab-link`) toman su forma y su movimiento de `globals.css`. Las fotos van a color.
+- **Lenguaje al estilo bvb.de** (`docs/diseno/maqueta-portada/`): los títulos de sección van con `text-section`
+  (Archivo al 118 %, en minúsculas con mayúscula inicial) y su enlace «Ver todo» con `section-link` (naranjo
+  sobre negro, `accent-strong` sobre blanco: `--accent-text`); la categoría o la serie, con `SlantTag`. El
+  botón principal tiene borde de 3 px y su relleno en diagonal (65 %, `mix-blend-mode: difference`). Una letra
+  ancha nueva necesita su cara de respaldo medida en `fonts.css`. El encabezado (`SiteHeader`) mide 112 px en
+  escritorio (no es fijo) y 64 px en el celular; su bloque blanco lleva Instagram y Facebook de Configuración
+  y el botón «Menú», que abre `SiteMenu` (`popover`, entra desde la derecha).
 - Portada (estilo bvb.de): `HeroCarousel` (`components/site/hero-carousel.tsx`) con la foto del club y las dos
   últimas noticias con foto (`getLatestNewsWithCover`); avanza cada 7 s, con pausa, y se detiene con el cursor,
   el foco o `prefers-reduced-motion`. Las e2e corren con `reducedMotion: 'reduce'` (el carrusel queda en la
