@@ -174,6 +174,43 @@ export function variantWidths(fixed: readonly number[], sourceWidth: number): nu
 }
 
 /**
+ * Anchos de foto que le faltan a una imagen ya subida según `PHOTO_WIDTHS` (por ejemplo la de 2560, que se
+ * agregó después). Los escudos y logos no cuentan: tienen sus propios anchos.
+ */
+export function missingPhotoWidths(variants: MediaVariants, width: number): number[] {
+  if (variants.png512) return []
+  const existing = new Set(variants.webp.map((variant) => variant.width))
+  return variantWidths(PHOTO_WIDTHS, width).filter((target) => !existing.has(target))
+}
+
+/**
+ * Agrega a una foto ya subida las variantes WebP que le faltan, desde su *master* y con la misma calidad que
+ * `processImage`. Las existentes no se tocan (sus URL siguen siendo las mismas); devuelve todas, de menor a
+ * mayor, para guardarlas en `variants.webp`.
+ */
+export async function addPhotoVariants(
+  master: Buffer,
+  options: { uploadsDir: string; storageKey: string; variants: MediaVariants; widths: number[] },
+): Promise<MediaVariants['webp']> {
+  const dir = path.join(options.uploadsDir, options.storageKey)
+  const added: MediaVariants['webp'] = []
+  for (const target of options.widths) {
+    const variant = await sharp(master, { limitInputPixels: MAX_INPUT_PIXELS })
+      .resize({ width: target, withoutEnlargement: true })
+      .webp({ quality: 78, alphaQuality: 90 })
+      .toBuffer({ resolveWithObject: true })
+    const name = `w${target}.webp`
+    await writeFile(path.join(dir, name), variant.data)
+    added.push({
+      width: variant.info.width,
+      height: variant.info.height,
+      path: `${options.storageKey}/${name}`,
+    })
+  }
+  return [...options.variants.webp, ...added].sort((a, b) => a.width - b.width)
+}
+
+/**
  * Los SVG no tienen tamaño en píxeles: se rasterizan a la mayor densidad que no supere el doble del ancho
  * máximo (un SVG medido en milímetros puede resultar enorme a 300 ppp).
  */
