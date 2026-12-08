@@ -99,14 +99,24 @@ test('el encabezado mide 112 px en escritorio, con el escudo grande que sobresal
   if (desktop && (await instagram.count()) > 0) await expect(instagram).toBeVisible()
 
   // El botón «Menú» abre el menú completo, que se cierra con Escape.
-  await header.getByRole('button', { name: 'Menú' }).click()
+  await header.getByRole('button', { name: 'Menú', exact: true }).click()
   const menu = page.getByRole('dialog', { name: 'Menú' })
   await expect(menu.getByRole('link', { name: 'Noticias' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'Contacto' })).toBeVisible()
+  // «Escríbenos por WhatsApp» cabe en una línea, también a 360 px.
+  const whatsapp = menu.getByRole('link', { name: /WhatsApp/ })
+  if ((await whatsapp.count()) > 0) expect((await whatsapp.boundingBox())?.height).toBeLessThanOrEqual(48)
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
+  if (!desktop) {
+    // En el celular, «Más» de la barra inferior abre el mismo menú.
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('button', { name: 'Más' }).click()
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+  }
   // Al navegar desde el menú, se cierra.
-  await header.getByRole('button', { name: 'Menú' }).click()
+  await header.getByRole('button', { name: 'Menú', exact: true }).click()
   await menu.getByRole('link', { name: 'Historia' }).click()
   await expect(page).toHaveURL(/\/historia$/)
   await expect(menu).toBeHidden()
@@ -117,7 +127,7 @@ test('capturas del encabezado y su menú', async ({ page }, testInfo) => {
   await page.goto('/', { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
   await shot('encabezado', false)
-  await page.getByRole('banner').getByRole('button', { name: 'Menú' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Menú', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Menú' })).toBeVisible()
   await page.waitForTimeout(300)
   await shot('menu', false)

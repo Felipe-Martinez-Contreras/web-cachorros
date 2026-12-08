@@ -94,7 +94,7 @@ test('capturas: el sitio sin «Hazte socio» y /socios con su 404', async ({ pag
   await page.screenshot({ path: testInfo.outputPath(`socios-oculta-portada-${width}.png`) })
   if (testInfo.project.name === 'celular') {
     await page.getByRole('button', { name: 'Más' }).click()
-    await expect(page.getByRole('heading', { name: 'Más secciones' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Hazte socio' })).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`socios-oculta-menu-${width}.png`) })
     await page.keyboard.press('Escape')

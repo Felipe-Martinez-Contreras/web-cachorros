@@ -62,7 +62,7 @@ test('capturas del sitio para el plan de pulido', async ({ page }, testInfo) => 
   await page.goto('/', { waitUntil: 'load' })
   if (testInfo.project.name === 'celular') {
     await page.getByRole('button', { name: 'Más' }).click()
-    await expect(page.getByRole('dialog', { name: 'Más secciones' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Menú' })).toBeVisible()
     await shot('menu-mas', false)
   } else {
     await page.getByRole('banner').getByRole('button', { name: 'Club' }).click()
