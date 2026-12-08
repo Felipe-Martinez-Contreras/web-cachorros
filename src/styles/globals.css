@@ -84,7 +84,7 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
     }
-    :not(.btn-press, .tab-link, .hero-slide, .rail-arrow, .sheet, .menu-pop),
+    :not(.btn-press, .tab-link, .hero-slide, .rail-arrow, .sheet, .drawer, .menu-pop),
     ::before,
     ::after {
       transition-duration: 0.01ms !important;
@@ -906,6 +906,104 @@
   }
 }
 
+/*
+ * Encabezado al estilo bvb.de (`SiteHeader`): 64 px en el celular y 112 px en escritorio. El escudo baja un
+ * poco y sobresale del encabezado sobre lo que sigue. El bloque blanco de la derecha llega al borde de la
+ * pantalla y su lado izquierdo es una diagonal (`--cut`); su relleno izquierdo deja los íconos fuera del corte.
+ */
+.site-header {
+  height: 4rem;
+  background-color: var(--color-ink);
+}
+.site-header-crest {
+  translate: 0 0.625rem;
+}
+.site-header-block {
+  --cut: 1.75rem;
+  padding-left: calc(var(--cut) + 0.25rem);
+  background-color: var(--color-paper);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+}
+@media (width >= 64rem) {
+  .site-header {
+    height: 7rem;
+  }
+  .site-header-crest {
+    translate: 0 1.25rem;
+  }
+  .site-header-block {
+    --cut: 4.375rem;
+    min-width: 13rem;
+  }
+}
+@media (width >= 80rem) {
+  .site-header-block {
+    min-width: 18.75rem;
+  }
+}
+/* Íconos del bloque blanco: negros, de 28 px en escritorio, con área táctil de 44 px. */
+.header-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-ink);
+  transition:
+    color 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.header-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+@media (width >= 64rem) {
+  .header-icon svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .header-icon:hover {
+    color: var(--color-accent-strong);
+  }
+}
+.header-icon:active {
+  transform: scale(0.92);
+}
+
+/* Menú completo (`SiteMenu`): entra desde la derecha, de donde está su botón; el fondo se oscurece. */
+.drawer {
+  transform: translateX(100%);
+  transition:
+    transform 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+.drawer:popover-open {
+  transform: none;
+  transition-duration: 250ms;
+}
+@starting-style {
+  .drawer:popover-open {
+    transform: translateX(100%);
+  }
+}
+.drawer::backdrop {
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+.drawer:popover-open::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .drawer:popover-open::backdrop {
+    opacity: 0;
+  }
+}
+
 /* «Club» del escritorio: anclado bajo su botón; sin anclaje CSS, fijo bajo el encabezado a la derecha. */
 .club-menu-anchor {
   anchor-name: --menu-club;
@@ -913,7 +1011,7 @@
 .club-menu {
   position: fixed;
   inset: auto;
-  top: calc(4rem + 0.5rem);
+  top: calc(7rem + 0.5rem);
   right: 1rem;
 }
 @supports (position-area: bottom) {
@@ -930,12 +1028,15 @@
   /* Sin movimiento: la hoja y el menú solo aparecen (opacidad); nunca se desplazan ni escalan. */
   .sheet,
   .sheet:popover-open,
+  .drawer,
+  .drawer:popover-open,
   .menu-pop,
   .menu-pop:popover-open {
     transform: none;
   }
   @starting-style {
     .sheet:popover-open,
+    .drawer:popover-open,
     .menu-pop:popover-open {
       transform: none;
     }

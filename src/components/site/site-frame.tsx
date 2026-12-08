@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { BottomNav, SHEET_ID } from '@/components/site/bottom-nav'
 import { SiteFooter } from '@/components/site/site-footer'
 import { CLUB_MENU_ID, SiteHeader } from '@/components/site/site-header'
+import { SITE_MENU_ID } from '@/components/site/site-menu'
 import { ClosePopoversOnNavigate } from '@/components/ui/close-popovers-on-navigate'
 import { isSectionHidden } from '@/config/secciones'
 import { hasUpcomingEvent } from '@/features/events/queries'
@@ -75,7 +76,7 @@ export function SiteFrame({ site, nav, children }: { site: SiteDTO; nav: NavStat
       </main>
       <SiteFooter site={site} nav={nav} />
       <BottomNav site={site} nav={nav} />
-      <ClosePopoversOnNavigate ids={[SHEET_ID, CLUB_MENU_ID]} />
+      <ClosePopoversOnNavigate ids={[SHEET_ID, CLUB_MENU_ID, SITE_MENU_ID]} />
     </div>
   )
 }
