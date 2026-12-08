@@ -359,3 +359,60 @@ test('partidos: tarjetas blancas con franja negra, la del próximo más arriba y
   await sectionShot(page, testInfo, center, 'partidos')
   await shot('portada')
 })
+
+// PR 6: las series.
+test('series: recuadros con la camiseta naranja que llevan al plantel, con flechas y barra de avance', async ({
+  page,
+}, testInfo) => {
+  const shot = await camera(page, testInfo)
+  await page.goto('/', { waitUntil: 'load' })
+  const section = page.getByRole('region', { name: 'Nuestras series' })
+  await expect(section.getByRole('link', { name: 'Todo el plantel' })).toHaveAttribute('href', '/plantel')
+  const list = section.getByRole('list', { name: 'Series del club' })
+  const tiles = list.getByRole('link')
+  const count = await tiles.count()
+  expect(count).toBeGreaterThan(0)
+
+  // Cada recuadro: fondo #1d1d1d, la camiseta naranja (decorativa) y el nombre, que es su nombre accesible.
+  const honor = list.getByRole('link', { name: 'Honor', exact: true })
+  await expect(honor).toHaveAttribute('href', '/plantel/honor')
+  await expect(honor).toHaveCSS('background-color', 'rgb(29, 29, 29)')
+  await expect(honor.locator('svg')).toHaveAttribute('aria-hidden', 'true')
+  const senior = list.getByRole('link', { name: /^Senior \d+$/ }).first()
+  if ((await senior.count()) > 0) {
+    const name = (await senior.locator('.series-tile-name').textContent()) ?? ''
+    await expect(senior.locator('svg text')).toHaveText(name.replace(/\D/g, ''))
+  }
+  // Las diagonales negras en X.
+  const diagonals = await honor.evaluate((el) => [
+    getComputedStyle(el, '::before').transform,
+    getComputedStyle(el, '::after').transform,
+  ])
+  expect(diagonals.every((transform) => transform.startsWith('matrix(1, 0, '))).toBe(true)
+
+  if (testInfo.project.name === 'escritorio') {
+    // Cinco a la vista; con más, flechas naranjas y barra de avance, también con el teclado.
+    const following = section.getByRole('button', { name: 'Siguientes' })
+    if (count > 5) {
+      await expect(following).toHaveCSS('color', 'rgb(242, 116, 5)')
+      await following.focus()
+      await page.keyboard.press('Enter')
+      await expect(section.getByRole('button', { name: 'Anteriores' })).toBeEnabled()
+      await sectionShot(page, testInfo, section, 'series-avanzado')
+      await section.getByRole('button', { name: 'Anteriores' }).click()
+    } else {
+      await expect(following).toHaveCount(0)
+    }
+  } else {
+    await expect(list).toHaveCSS('scroll-snap-type', 'x mandatory')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  }
+
+  // Lleva al plantel de la serie.
+  await page.evaluate(() => document.fonts.ready)
+  await sectionShot(page, testInfo, section, 'series')
+  await shot('portada')
+  await honor.click()
+  await expect(page).toHaveURL(/\/plantel\/honor$/)
+})
