@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { crestScale, LOGO_PIPELINE_VERSION, measureLogo, trimBackground } from '@/lib/images/crest'
 import { mediaUrl, toImageDTO } from '@/lib/images/dto'
-import { processImage, variantWidths } from '@/lib/images/process'
+import { addPhotoVariants, missingPhotoWidths, processImage, variantWidths } from '@/lib/images/process'
 
 let uploadsDir: string
 
@@ -293,5 +293,42 @@ describe('crestScale', () => {
     expect(crestScale(500, 500, null).disc).toBe(crestScale(500, 500, square).disc)
     const tall = crestScale(300, 900, undefined)
     expect(tall.disc * (Math.hypot(1 / 3, 1) / 2)).toBeLessThanOrEqual(0.4805)
+  })
+})
+
+describe('fotos ya subidas sin la variante de 2560 (reprocess-photos)', () => {
+  it('detecta los anchos que faltan y no toca escudos ni fotos al día', () => {
+    const webp = [320, 480, 768, 1024, 1440, 1920].map((width) => ({
+      width,
+      height: 1,
+      path: `k/w${width}.webp`,
+    }))
+    expect(missingPhotoWidths({ master: 'k/master.jpg', webp }, 2560)).toEqual([2560])
+    // Una foto de 2000 px antes quedaba hasta 1920: ahora se agrega su propio ancho.
+    expect(missingPhotoWidths({ master: 'k/master.jpg', webp }, 2000)).toEqual([2000])
+    expect(missingPhotoWidths({ master: 'k/master.jpg', webp }, 1920)).toEqual([])
+    expect(missingPhotoWidths({ master: 'k/master.png', webp, png512: 'k/png512.png' }, 2560)).toEqual([])
+  })
+
+  it('agrega solo la variante que falta, en orden, y deja las existentes como estaban', async () => {
+    const processed = await processImage(await photoWithExif(4000, 2000), { uploadsDir })
+    // Una foto subida antes del cambio: sin la variante de 2560.
+    const old = { ...processed.variants, webp: processed.variants.webp.filter((v) => v.width < 2560) }
+    await rm(path.join(uploadsDir, processed.storageKey, 'w2560.webp'))
+    const widths = missingPhotoWidths(old, processed.width)
+    expect(widths).toEqual([2560])
+
+    const master = await readFile(path.join(uploadsDir, processed.variants.master))
+    const webp = await addPhotoVariants(master, {
+      uploadsDir,
+      storageKey: processed.storageKey,
+      variants: old,
+      widths,
+    })
+    expect(webp.map((v) => v.width)).toEqual([320, 480, 768, 1024, 1440, 1920, 2560])
+    expect(webp.slice(0, -1)).toEqual(old.webp)
+    expect(webp.at(-1)).toMatchObject({ height: 1280, path: `${processed.storageKey}/w2560.webp` })
+    const files = await readdir(path.join(uploadsDir, processed.storageKey))
+    expect(files).toContain('w2560.webp')
   })
 })
