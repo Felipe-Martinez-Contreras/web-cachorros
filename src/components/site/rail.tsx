@@ -21,6 +21,11 @@ type RailProps = {
   startIndex?: number
   /** Flechas y barra de progreso en escritorio (la galería). En el celular siempre se desliza con el dedo. */
   controls?: boolean
+  /**
+   * `bvb`: las flechas naranjas de la maqueta (docs/diseno/maqueta-portada) a los lados de la barra de
+   * avance, centradas bajo la lista (partidos y series de la portada).
+   */
+  look?: 'default' | 'bvb'
   className?: string
 }
 
@@ -29,7 +34,15 @@ type RailProps = {
  * el dedo, la rueda o el teclado). Con JavaScript suma, si se piden, la posición inicial y las flechas con
  * la barra de progreso; las flechas solo aparecen cuando ya funcionan.
  */
-export function Rail({ label, children, listClassName, startIndex, controls = false, className }: RailProps) {
+export function Rail({
+  label,
+  children,
+  listClassName,
+  startIndex,
+  controls = false,
+  look = 'default',
+  className,
+}: RailProps) {
   const listRef = useRef<HTMLUListElement>(null)
   const [ready, setReady] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -78,6 +91,18 @@ export function Rail({ label, children, listClassName, startIndex, controls = fa
 
   // Con un margen: un píxel de redondeo no es «hay más fichas».
   const showControls = controls && ready && visible < 0.99
+  const bar = (
+    // Barra de progreso: el tramo blanco es lo que se ve; se mueve al desplazar.
+    <div
+      aria-hidden="true"
+      className={cn('relative flex-1', look === 'bvb' ? 'h-0.5 bg-neutral-600' : 'h-1 bg-(--border)')}
+    >
+      <div
+        className={cn('absolute bg-(--fg)', look === 'bvb' ? '-inset-y-[3px]' : 'inset-y-0')}
+        style={{ width: `${visible * 100}%`, left: `${progress * (1 - visible) * 100}%` }}
+      />
+    </div>
+  )
   return (
     <div className={cn('grid grid-cols-1 gap-5', className)}>
       <ul
@@ -93,15 +118,32 @@ export function Rail({ label, children, listClassName, startIndex, controls = fa
       >
         {children}
       </ul>
-      {showControls && (
+      {showControls && look === 'bvb' && (
+        <div className="mx-auto hidden w-full max-w-4xl items-center gap-10 pt-6 md:flex lg:gap-20">
+          <button
+            type="button"
+            onClick={() => page(-1)}
+            disabled={edges.start}
+            aria-label="Anteriores"
+            className="rail-arrow-bvb"
+          >
+            <SlantArrow direction="left" />
+          </button>
+          {bar}
+          <button
+            type="button"
+            onClick={() => page(1)}
+            disabled={edges.end}
+            aria-label="Siguientes"
+            className="rail-arrow-bvb"
+          >
+            <SlantArrow direction="right" />
+          </button>
+        </div>
+      )}
+      {showControls && look === 'default' && (
         <div className="hidden items-center gap-6 md:flex">
-          {/* Barra de progreso: el tramo blanco es lo que se ve; se mueve al desplazar. */}
-          <div aria-hidden="true" className="relative h-1 flex-1 bg-(--border)">
-            <div
-              className="absolute inset-y-0 bg-(--fg)"
-              style={{ width: `${visible * 100}%`, left: `${progress * (1 - visible) * 100}%` }}
-            />
-          </div>
+          {bar}
           <div className="flex gap-2">
             <button
               type="button"
@@ -125,5 +167,17 @@ export function Rail({ label, children, listClassName, startIndex, controls = fa
         </div>
       )}
     </div>
+  )
+}
+
+/** Flecha naranja de la maqueta (72 × 36). */
+function SlantArrow({ direction }: { direction: 'left' | 'right' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 72 36" className="h-7 w-14 lg:h-9 lg:w-[4.5rem]">
+      <path
+        fill="currentColor"
+        d={direction === 'left' ? 'M0 18 22 0v11h50v14H22v11z' : 'M72 18 50 0v11H0v14h50v11z'}
+      />
+    </svg>
   )
 }

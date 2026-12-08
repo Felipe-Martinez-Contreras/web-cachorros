@@ -903,6 +903,103 @@
 }
 
 /*
+ * Centro de partidos de la portada al estilo bvb.de (`MatchCenter`): la foto de la cancha en blanco y negro
+ * y oscurecida empieza bajo el título; encima, tarjetas blancas con su franja negra.
+ */
+.match-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 3rem 3.5rem;
+}
+.match-band-photo {
+  position: absolute;
+  inset: 6.5rem 0 0;
+  z-index: -1;
+  background-color: #111;
+}
+.match-band-photo img {
+  filter: grayscale(1) brightness(0.45);
+}
+@media (width >= 48rem) {
+  .match-band {
+    padding-block: 4.375rem 5rem;
+  }
+  .match-band-photo {
+    inset-block-start: 9.5rem;
+  }
+}
+.match-tile-phase {
+  font-family: var(--font-wide);
+  font-size: clamp(1.0625rem, 0.95rem + 0.35vw, 1.1875rem);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.2;
+}
+/* El marcador (o «VS») en itálica gruesa, como en la maqueta. */
+.match-tile-score {
+  font-family: var(--font-wide);
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 118%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.match-tile-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.625rem;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-wide);
+  font-size: 0.9375rem;
+  font-weight: 900;
+  font-stretch: 118%;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .match-tile-button:hover {
+    background-color: var(--color-accent);
+    color: var(--color-ink);
+  }
+}
+/* Toda la tarjeta lleva al partido: el botón se extiende sobre ella. */
+.match-tile {
+  position: relative;
+}
+.match-tile-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Flechas naranjas de los carruseles de la portada (`Rail look="bvb"`), a los lados de la barra de avance. */
+.rail-arrow-bvb {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--color-accent);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.rail-arrow-bvb:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.rail-arrow-bvb:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+/*
  * Portada en franjas blancas y negras: si una sección falta y quedan dos del mismo tono juntas, una
  * línea fina las separa.
  */
