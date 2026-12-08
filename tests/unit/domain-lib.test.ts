@@ -6,6 +6,7 @@ import {
   formatClp,
   formatDayMonth,
   formatDayMonthNumeric,
+  formatDottedDate,
   formatLongDate,
   formatLongDateTime,
   formatMatchDate,
@@ -60,6 +61,7 @@ describe('formatos chilenos', () => {
     expect(formatDayMonth(kickoff)).toBe('sáb 10 oct')
     expect(formatMatchDate(kickoff)).toBe('sáb 10 oct · 16:00')
     expect(formatShortDate(kickoff)).toBe('10 oct 2026')
+    expect(formatDottedDate(kickoff)).toBe('10.10.26')
     expect(formatLongDate(kickoff)).toBe('sábado 10 de octubre de 2026')
     expect(formatLongDateTime(kickoff)).toBe('sábado 10 de octubre de 2026, 16:00 h')
     expect(formatDayMonthNumeric(kickoff)).toBe('10/10')

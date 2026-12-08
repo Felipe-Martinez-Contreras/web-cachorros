@@ -16,7 +16,8 @@ test('los títulos de sección van en Archivo ancha, sin mayúsculas forzadas, c
   })
   expect(css).toEqual({ stretch: '118%', weight: '800', transform: 'none' })
 
-  const link = page.getByRole('link', { name: 'Todas las noticias' })
+  // El del encabezado de la sección (el botón de abajo lleva el mismo texto).
+  const link = page.getByRole('link', { name: 'Todas las noticias' }).first()
   const linkCss = await link.evaluate((el) => {
     const style = getComputedStyle(el)
     return { color: style.color, weight: style.fontWeight, transform: style.textTransform }
@@ -170,4 +171,53 @@ test('el carrusel va en un marco con la esquina cortada, el pie abajo a la izqui
   await expect(hero.getByRole('group', { name: /^2 de / })).toBeVisible()
   await page.waitForTimeout(300)
   await shot('carrusel-noticia', false)
+})
+
+// PR 4: las noticias.
+test('noticias: tres tarjetas grises con categoría y fecha, formas naranjas detrás y el botón abajo', async ({
+  page,
+}, testInfo) => {
+  const shot = await camera(page, testInfo)
+  await page.goto('/', { waitUntil: 'load' })
+  const news = page.getByRole('region', { name: 'Noticias' })
+  const cards = news.getByRole('article')
+  const count = await cards.count()
+  expect(count).toBeGreaterThan(0)
+  expect(count).toBeLessThanOrEqual(3)
+  await expect(cards.first()).toHaveCSS('background-color', 'rgb(35, 35, 35)')
+  // La fecha corta («06.12.26») se ve; el lector de pantalla oye la fecha completa.
+  await expect(cards.first().locator('time [aria-hidden="true"]')).toHaveText(/^\d{2}\.\d{2}\.\d{2}$/)
+
+  // En escritorio, una fila de tres; en el celular, una columna.
+  const boxes = await cards.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
+  if (boxes.length > 1) {
+    const [first, second] = boxes
+    if (testInfo.project.name === 'celular') expect(second.y).toBeGreaterThan(first.y + first.height - 1)
+    else expect(second.y).toBe(first.y)
+  }
+
+  // Las formas son decorativas: el lector de pantalla no las encuentra.
+  await expect(news.locator('.news-shapes')).toHaveAttribute('aria-hidden', 'true')
+  await expect(news.locator('.news-shapes > span')).toHaveCount(3)
+
+  // Debajo, el botón principal «Todas las noticias».
+  const button = news.locator('.btn-primary', { hasText: 'Todas las noticias' })
+  await expect(button).toHaveAttribute('href', '/noticias')
+  expect((await button.boundingBox())?.y ?? 0).toBeGreaterThan(boxes.at(-1)?.y ?? 0)
+
+  // No ensancha la página en el celular (las formas se recortan).
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+
+  // Recorte de la página completa: así el encabezado y la barra fijos no tapan la franja.
+  const clip = await news.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return { x: box.x, y: box.y + window.scrollY, width: box.width, height: box.height }
+  })
+  await page.screenshot({
+    path: testInfo.outputPath(`portada-bvb-noticias-${page.viewportSize()?.width}.png`),
+    fullPage: true,
+    clip,
+  })
+  await shot('portada')
 })

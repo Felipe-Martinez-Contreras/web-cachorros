@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/feedback'
 import { MatchCenter } from '@/features/matches/components/match-center'
 import { StandingsTable } from '@/features/matches/components/standings-table'
 import { getFeaturedStandings, getMatchCenter } from '@/features/matches/queries'
-import { NewsCard } from '@/features/news/components/news-card'
+import { NewsTile } from '@/features/news/components/news-tile'
 import type { NewsCardDTO } from '@/features/news/dto'
 import { getHomeNews, getLatestNewsWithCover } from '@/features/news/queries'
 import type { SiteDTO } from '@/features/settings/dto'
@@ -146,8 +146,13 @@ export async function MatchCenterSection({ serie }: { serie: Promise<string | nu
 
 // ── 4. Noticias ──────────────────────────────────────────────────────────────────────────────────
 
-const HOME_NEWS = 7
+/** Tres tarjetas, como la maqueta (una fila en escritorio, una columna en el celular). */
+const HOME_NEWS = 3
 
+/**
+ * Noticias al estilo bvb.de: tres tarjetas grises sobre las formas diagonales naranjas de la maqueta
+ * (decorativas: `aria-hidden`, detrás de la grilla) y, debajo, el botón «Todas las noticias».
+ */
 export async function NewsSection() {
   await connection()
   // Sin repetir las noticias que ya están en el carrusel de la portada (misma consulta, en caché).
@@ -156,39 +161,29 @@ export async function NewsSection() {
     getLatestNewsWithCover(HERO_NEWS),
   ])
   const shown = new Set(inHero.map((item) => item.id))
-  const [featured, ...rest] = all.filter((item) => !shown.has(item.id)).slice(0, HOME_NEWS)
-  if (!featured) return null
+  const items = all.filter((item) => !shown.has(item.id)).slice(0, HOME_NEWS)
+  if (items.length === 0) return null
   return (
-    <Band label="Noticias" tone="dark">
+    <Band label="Noticias" tone="dark" className="news-band">
+      <div aria-hidden="true" className="news-shapes">
+        <span />
+        <span />
+        <span />
+      </div>
       <SectionHeader title="Noticias" href="/noticias" linkLabel="Todas las noticias" />
-      {/* Con una sola noticia más, la columna de filas compactas quedaba casi vacía: van dos destacadas. */}
-      {rest.length === 1 && rest[0] ? (
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
-          <NewsCard news={featured} variant="featured" headingLevel="h3" />
-          <NewsCard news={rest[0]} variant="featured" headingLevel="h3" />
-        </div>
-      ) : (
-        <NewsRows featured={featured} rest={rest} />
-      )}
+      <ul className="relative grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6 lg:gap-8">
+        {items.map((item) => (
+          <li key={item.id}>
+            <NewsTile news={item} className="h-full" />
+          </li>
+        ))}
+      </ul>
+      <div className="relative mt-10 flex justify-center md:mt-12">
+        <Link href="/noticias" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+          Todas las noticias
+        </Link>
+      </div>
     </Band>
-  )
-}
-
-/** La destacada y, al lado, las demás en filas compactas. */
-function NewsRows({ featured, rest }: { featured: NewsCardDTO; rest: NewsCardDTO[] }) {
-  return (
-    <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
-      <NewsCard news={featured} variant="featured" headingLevel="h3" />
-      {rest.length > 0 && (
-        <ul className="grid content-start gap-6">
-          {rest.map((item) => (
-            <li key={item.id}>
-              <NewsCard news={item} variant="compact" />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   )
 }
 
