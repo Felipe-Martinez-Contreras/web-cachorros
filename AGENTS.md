@@ -201,6 +201,7 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   ancha nueva necesita su cara de respaldo medida en `fonts.css`. El encabezado (`SiteHeader`) mide 112 px en
   escritorio (no es fijo) y 64 px en el celular; su bloque blanco lleva Instagram y Facebook de Configuración
   y el botón «Menú», que abre `SiteMenu` (`popover`, entra desde la derecha).
+  Las noticias de la portada son `NewsTile` (tres, sobre las formas naranjas decorativas de `.news-shapes`).
 - Portada (estilo bvb.de): `HeroCarousel` (`components/site/hero-carousel.tsx`) con la foto del club y las dos
   últimas noticias con foto (`getLatestNewsWithCover`); avanza cada 7 s, con pausa, y se detiene con el cursor,
   el foco o `prefers-reduced-motion`. Las e2e corren con `reducedMotion: 'reduce'` (el carrusel queda en la
