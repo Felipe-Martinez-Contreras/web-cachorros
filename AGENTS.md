@@ -72,6 +72,7 @@ detrás de Cloudflare.
 | `node scripts/run.mjs share-preview [filtro]` | Dibuja «Próximo partido», «Programación», el afiche P4 y el «Resultado final» P6 con datos de ejemplo en `tmp/tarjetas/` (revisar un diseño sin la BD); con un filtro, solo los casos cuyo nombre lo contiene (p. ej. `auspiciadores`) |
 | `node scripts/run.mjs afiche-fondos` | Escala los fondos del afiche P4 de `docs/diseno/plantillas/` a `src/assets/cards/` (se commitean; sube la revisión `afiche` en `DESIGN_REVISION`) |
 | `node scripts/run.mjs reprocess-logos [--limpiar]` | Reprocesa los escudos y logos subidos con un proceso anterior (recorte y medidas); `--limpiar` borra sus carpetas anteriores. En la VM: `docs/despliegue.md` |
+| `node scripts/run.mjs reprocess-photos [--dry-run]` | Agrega a las fotos ya subidas las variantes WebP que les faltan (la de 2560 px); `--dry-run` solo dice cuántas procesaría. En la VM: `docs/despliegue.md` |
 | `pnpm pwa:icons [archivo]` | Regenera los íconos de la PWA en `public/icons/` desde el escudo (por defecto `public/placeholder/escudo.svg`) |
 
 Arranque local desde un clon limpio:

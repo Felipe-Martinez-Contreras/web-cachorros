@@ -258,6 +258,30 @@ apunta a los archivos viejos), borra las carpetas anteriores:
 docker compose run --rm app node scripts/reprocess-logos.mjs --limpiar
 ```
 
+#### Agregar la variante de 2560 px a las fotos ya subidas
+
+Desde la versión del carrusel de portada al estilo bvb.de, cada foto se guarda también en 2560 px de ancho
+(o en su propio ancho, si mide entre 1920 y 2560): así la portada se ve nítida en pantallas grandes. Las
+fotos que se subieron antes llegan hasta 1920 px. Después de desplegar esa versión, agrégales la variante
+que les falta, una vez:
+
+```bash
+cd /opt/cachorros
+docker compose run --rm app node scripts/reprocess-photos.mjs --dry-run   # cuántas fotos procesaría; no cambia nada
+docker compose run --rm app node scripts/reprocess-photos.mjs             # agrega las variantes que faltan
+docker compose restart app                                                # el sitio deja su caché y las usa
+```
+
+- Parte del archivo original guardado de cada foto (`master`) y no lo cambia. Tampoco toca las variantes que
+  ya existen: sus direcciones siguen iguales, así que no hay nada viejo en la caché de Cloudflare. Solo
+  escribe los archivos nuevos (`w2560.webp`) en la misma carpeta y los agrega a la foto.
+- Procesa una foto a la vez, con medio segundo de pausa entre una y otra, para que el sitio siga atendiendo.
+  Cada foto tarda unos segundos de CPU en la e2-micro: con muchas fotos, córrelo de noche.
+- Se puede repetir sin riesgo: lo que ya está al día no se toca. Si una foto cambió mientras se procesaba, la
+  deja como estaba y lo avisa.
+- Una foto que mide menos de 1920 px no cambia: no hay nada que agregarle.
+- Ocupa más disco: cerca de 0,5 MB por foto. Revísalo antes con `df -h` si son muchas.
+
 #### Memoria del contenedor `ops` (respaldos)
 
 El límite de `ops` (`OPS_MEMORY_LIMIT`) es **192m** desde octubre de 2026; antes era 96m. Con más fotos en
