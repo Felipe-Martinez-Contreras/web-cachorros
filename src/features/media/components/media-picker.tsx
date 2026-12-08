@@ -17,6 +17,8 @@ type MediaPickerProps = {
   required?: boolean
   /** Muestra «Ajustar encuadre» (abre la imagen elegida en Medios, en otra pestaña). */
   adjustLink?: boolean
+  /** Ancho recomendado: si la foto elegida es más angosta, se avisa (no se impide guardarla). */
+  minWidth?: number
 }
 
 type ListResponse =
@@ -29,6 +31,8 @@ function Thumb({ media, className }: { media: MediaThumbDTO; className?: string 
   return <img src={media.thumb} alt={media.alt} loading="lazy" className={className} />
 }
 
+const formatPixels = (pixels: number) => `${new Intl.NumberFormat('es-CL').format(pixels)} px`
+
 /** Campo de formulario para elegir una imagen de la biblioteca (o subir una nueva). */
 export function MediaPicker({
   label,
@@ -39,6 +43,7 @@ export function MediaPicker({
   kind = 'photo',
   required,
   adjustLink,
+  minWidth,
 }: MediaPickerProps) {
   const uid = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -124,6 +129,12 @@ export function MediaPicker({
         )}
       </div>
       {help && <p className="text-sm text-neutral-600">{help}</p>}
+      {minWidth && value?.width && value.width < minWidth && (
+        <p role="status" className="rounded-md bg-accent-soft px-3 py-2 text-sm text-ink">
+          Esta foto mide {formatPixels(value.width)} de ancho. Para la portada te recomendamos al menos{' '}
+          {formatPixels(minWidth)}: en pantallas grandes se verá menos nítida. Puedes guardarla igual.
+        </p>
+      )}
       {error && <p className="text-sm font-medium text-danger">{error}</p>}
 
       <dialog

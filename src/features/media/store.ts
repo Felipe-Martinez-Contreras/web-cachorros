@@ -144,7 +144,7 @@ export async function storeUploadedImage(input: StoreInput): Promise<MediaThumbD
         summary: `Subió la imagen «${input.altText.slice(0, 80)}»`,
         meta: { width: processed.width, height: processed.height, format },
       })
-      return toMediaThumbDTO(row)
+      return { ...toMediaThumbDTO(row), width: processed.width }
     })
   } catch (error) {
     await removeMediaFiles(processed.storageKey)

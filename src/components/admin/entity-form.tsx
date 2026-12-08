@@ -57,6 +57,8 @@ export type FieldDef =
       type: 'media'
       kind?: 'photo' | 'logo'
       adjustLink?: boolean
+      /** Ancho recomendado: avisa si la foto elegida es más angosta (`MediaPicker`). */
+      minWidth?: number
       /** Vista previa de cómo sale en el sitio, sobre fondo oscuro: la dirección de la imagen para ese medio. */
       sitePreview?: { src: (mediaId: string) => string; caption: string }
     })
@@ -232,6 +234,7 @@ export function EntityForm<T extends FieldValues>({
                 required={field.required}
                 kind={field.kind}
                 adjustLink={field.adjustLink}
+                minWidth={field.minWidth}
                 error={typeof error === 'string' ? error : undefined}
                 value={previews[field.name] ?? null}
                 onChange={(media) => {

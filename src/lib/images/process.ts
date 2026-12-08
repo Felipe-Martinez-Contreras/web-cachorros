@@ -9,8 +9,11 @@ import { LOGO_PIPELINE_VERSION, type LogoMetrics, measureLogo, trimBackground } 
 sharp.concurrency(1)
 sharp.cache(false)
 
-/** Anchos fijos de las variantes WebP de fotos. */
-export const PHOTO_WIDTHS = [320, 480, 768, 1024, 1440, 1920] as const
+/**
+ * Anchos fijos de las variantes WebP de fotos. 2560 sirve la portada a pantallas anchas o de alta densidad
+ * (1280 px × 2); el *master* ya llega hasta 2560.
+ */
+export const PHOTO_WIDTHS = [320, 480, 768, 1024, 1440, 1920, 2560] as const
 /** Escudos y logos se muestran pequeños: se agregan anchos menores. */
 export const LOGO_WIDTHS = [96, 192, 320, 480] as const
 

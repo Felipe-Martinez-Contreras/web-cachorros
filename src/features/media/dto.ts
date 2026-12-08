@@ -8,6 +8,8 @@ export type MediaThumbDTO = {
   thumb: string | null
   alt: string
   containsMinors: boolean
+  /** Ancho del original, cuando se conoce (al subir o al elegir de la biblioteca): para avisar si es chica. */
+  width?: number | null
 }
 
 export type MediaListItemDTO = MediaThumbDTO & {
