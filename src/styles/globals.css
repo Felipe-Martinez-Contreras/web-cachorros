@@ -980,6 +980,87 @@
   inset: 0;
 }
 
+/*
+ * «Nuestras series» al estilo bvb.de (`SeriesSection`): recuadros #1d1d1d con dos franjas negras inclinadas
+ * en X (las de la maqueta), la camiseta naranja y el nombre de la serie. Todo el recuadro es el enlace.
+ */
+.series-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  height: 11rem;
+  padding-inline: 0.75rem;
+  background-color: #1d1d1d;
+  text-align: center;
+  transition: background-color 200ms var(--ease-out);
+}
+.series-tile::before,
+.series-tile::after {
+  content: "";
+  position: absolute;
+  top: -1.25rem;
+  z-index: -1;
+  width: 3.5rem;
+  height: calc(100% + 2.5rem);
+  background-color: var(--color-ink);
+}
+.series-tile::before {
+  left: 0;
+  transform: skewX(32deg);
+}
+.series-tile::after {
+  right: 0;
+  transform: skewX(-32deg);
+}
+.series-tile-shirt {
+  width: 4.5rem;
+  height: auto;
+  transition: transform 200ms var(--ease-out);
+}
+.series-tile-number {
+  font-family: var(--font-wide);
+  font-size: 17px;
+  font-weight: 900;
+  fill: var(--color-ink);
+}
+.series-tile-name {
+  font-family: var(--font-wide);
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (width >= 64rem) {
+  .series-tile {
+    height: 13.75rem;
+    gap: 1rem;
+  }
+  .series-tile::before,
+  .series-tile::after {
+    width: 4.375rem;
+  }
+  .series-tile-shirt {
+    width: 5.75rem;
+  }
+  .series-tile-name {
+    font-size: 1.375rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .series-tile:hover {
+    background-color: #2a2a2a;
+  }
+  .series-tile:hover .series-tile-shirt {
+    transform: translateY(-0.25rem);
+  }
+}
+
 /* Flechas naranjas de los carruseles de la portada (`Rail look="bvb"`), a los lados de la barra de avance. */
 .rail-arrow-bvb {
   display: grid;

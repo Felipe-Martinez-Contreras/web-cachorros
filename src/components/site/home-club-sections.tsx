@@ -6,19 +6,18 @@ import { isSectionHidden } from '@/config/secciones'
 import { getAlbums, getVideos } from '@/features/gallery/queries'
 import { groupHonours } from '@/features/history/lib/palmares'
 import { getHonours } from '@/features/history/queries'
+import { seriesShirtLabel } from '@/features/matches/lib/shirt-label'
 import { getSeriesCards } from '@/features/matches/public-queries'
 import { getMembershipPlans } from '@/features/members/queries'
-import { getSite } from '@/features/settings/queries'
 import { cn } from '@/lib/cn'
 import { formatClp, formatShortDate, fromIsoDate } from '@/lib/format'
 import type { ImageDTO } from '@/lib/images/dto'
-import { feePeriodLabels, seriesKindLabels } from '@/lib/labels'
+import { feePeriodLabels } from '@/lib/labels'
 import { isContentMarker } from '@/lib/markers'
 import { ClubImage } from './club-image'
 import { Band, SectionHeader } from './home-band'
 import { Plate } from './plate'
 import { Rail } from './rail'
-import { ClubCrest } from './site-header'
 
 // Franjas del club en la portada (fase 3b): socios, series, galería y palmarés. Cada una se oculta si no
 // tiene datos: nunca muestra «no hay…».
@@ -120,56 +119,48 @@ export async function MembershipSection() {
 // ── Nuestras series ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * Una ficha por serie activa, enlazada a su plantel. Las series no tienen foto propia: cada ficha es una
- * placa negra con el nombre, como las del marcador.
- * [DECIDIR: foto por serie en la portada. Default: placa negra con el nombre (las series no tienen campo de foto)]
+ * Nuestras series al estilo bvb.de: recuadros #1d1d1d con las diagonales negras en X, la camiseta naranja con
+ * el número o la sigla de la serie y su nombre debajo. Cada recuadro lleva al plantel de la serie; con más
+ * de las que caben, flechas naranjas y barra de avance (en el celular se desliza con el dedo).
  */
 export async function SeriesSection() {
   await connection()
-  const [series, site] = await Promise.all([getSeriesCards(), getSite()])
+  const series = await getSeriesCards()
   if (series.length === 0) return null
   return (
     <Band label="Nuestras series" tone="dark">
-      <SectionHeader title="Nuestras series" />
-      <Rail
-        label="Series del club"
-        listClassName="md:grid md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] md:gap-4 md:overflow-visible md:pb-0"
-      >
+      <SectionHeader title="Nuestras series" href="/plantel" linkLabel="Todo el plantel" />
+      <Rail label="Series del club" controls look="bvb" listClassName="md:gap-5 lg:gap-[1.625rem]">
         {series.map((item) => (
-          <li key={item.slug} className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-auto">
-            <Link
-              href={`/plantel/${item.slug}`}
-              className="group relative grid aspect-[3/4] content-between bg-ink p-3 md:p-4 shadow-[inset_0_0_0_1px_var(--color-neutral-700)] transition-shadow duration-200 hover:shadow-[inset_0_0_0_2px_var(--color-paper)]"
-            >
-              {/* Sin foto de la serie: la categoría bien visible y el escudo del club, para que la ficha
-                  no parezca una caja vacía. */}
-              <span className="flex items-start justify-between gap-2">
-                <span className="bg-paper px-2 py-0.5 text-meta font-bold text-ink">
-                  {seriesKindLabels[item.kind]}
-                </span>
-                {site && (
-                  <span aria-hidden="true">
-                    <ClubCrest site={site} className="size-9 md:size-10" />
-                  </span>
-                )}
-              </span>
-              <span className="grid gap-2">
-                <span className="font-tight text-3xl leading-[0.9] font-black text-balance text-paper uppercase [font-stretch:62.5%] sm:text-4xl xl:text-[2.5rem]">
-                  {item.name}
-                </span>
-                <span className="flex items-center gap-1 text-meta font-semibold">
-                  Plantel
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none"
-                  />
-                </span>
-              </span>
+          <li
+            key={item.slug}
+            className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-6.5rem)/5)]"
+          >
+            <Link href={`/plantel/${item.slug}`} className="series-tile group">
+              <SeriesShirt label={seriesShirtLabel(item.name)} />
+              <span className="series-tile-name">{item.name}</span>
             </Link>
           </li>
         ))}
       </Rail>
     </Band>
+  )
+}
+
+/** Camiseta naranja de la maqueta (92 × 80) con el número o la sigla de la serie. Decorativa. */
+function SeriesShirt({ label }: { label: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 92 80" className="series-tile-shirt">
+      <path
+        fill="var(--color-accent)"
+        d="M30 2 4 14l8 22 10-4v46h48V32l10 4 8-22L62 2c-3 8-9 12-16 12S33 10 30 2z"
+      />
+      {label && (
+        <text x="46" y="52" textAnchor="middle" className="series-tile-number">
+          {label}
+        </text>
+      )}
+    </svg>
   )
 }
 
