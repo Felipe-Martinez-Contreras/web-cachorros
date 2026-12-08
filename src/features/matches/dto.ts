@@ -1,5 +1,6 @@
 import type {
   clubSide,
+  competitionKind,
   matchEventType,
   matchPeriod,
   matchResolution,
@@ -33,6 +34,8 @@ export type MatchDTO = {
   seriesName: string
   seriesSlug: string
   competitionName: string
+  /** Tipo de competencia: su etiqueta va en la franja de la tarjeta si el nombre es largo. */
+  competitionKind: (typeof competitionKind.enumValues)[number]
   roundLabel: string | null
   /** Instante ISO 8601 (UTC). Se formatea siempre en America/Santiago. */
   kickoffAt: string
@@ -132,19 +135,13 @@ export type SportsNavDTO = {
   featuredSeriesSlug: string | null
 }
 
-/** Franja matchday de la portada (5.3), en orden de prioridad. */
-/**
- * Centro de partidos de la portada: las series (pestañas) y, de la elegida, el último resultado, el
- * partido actual (en vivo o el próximo) y el siguiente.
- */
+/** Centro de partidos de la portada: el último resultado y los próximos partidos (el en vivo, primero). */
 export type MatchCenterDTO = {
-  series: { slug: string; name: string }[]
-  activeSlug: string
   last: MatchDTO | null
-  current: MatchDTO | null
-  following: MatchDTO | null
+  upcoming: MatchDTO[]
 }
 
+/** Franja matchday de la portada (5.3), en orden de prioridad. */
 export type MatchdayDTO =
   | { kind: 'live'; matches: MatchDTO[] }
   | { kind: 'next'; match: MatchDTO; alsoToday: MatchDTO[] }

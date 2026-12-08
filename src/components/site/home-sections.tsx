@@ -133,13 +133,10 @@ export async function HeroSection() {
 
 // ── 2. Centro de partidos ────────────────────────────────────────────────────────────────────────
 
-/**
- * Reemplaza la tarjeta «Próximo partido» y «Últimos resultados»: pestañas por serie (`?serie=`) y tres
- * tarjetas sobre la foto de la cancha.
- */
-export async function MatchCenterSection({ serie }: { serie: Promise<string | null> }) {
+/** El último resultado y los próximos partidos de todas las series, sobre la foto de la cancha. */
+export async function MatchCenterSection() {
   await connection()
-  const [site, center] = await Promise.all([getSite(), serie.then((slug) => getMatchCenter(slug))])
+  const [site, center] = await Promise.all([getSite(), getMatchCenter()])
   if (!center) return null
   return <MatchCenter center={center} image={site?.hero.image ?? null} />
 }

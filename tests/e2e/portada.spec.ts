@@ -30,27 +30,17 @@ test.describe('portada', () => {
     const hero = page.getByRole('region', { name: 'Presentación' })
     await expect(hero.locator('.plate')).toHaveCount(0)
 
-    // Centro de partidos: la serie destacada (Honor), con su último resultado, el próximo partido y el
-    // siguiente; cada tarjeta con fecha, cancha y «Ver el partido». Asoma en la primera vista.
+    // Centro de partidos: el último resultado y los próximos partidos de todas las series, cada tarjeta con
+    // su fecha, su cancha y «Ver partido». Asoma en la primera vista.
     const center = page.getByRole('region', { name: 'Partidos', exact: true })
     await expect(center).toBeInViewport()
-    const tabs = center.getByRole('navigation', { name: 'Series del centro de partidos' })
-    await expect(tabs.getByRole('link', { name: 'Honor' })).toHaveAttribute('aria-current', 'page')
-    // Solo series activas con partidos en la temporada; nunca las formativas mientras estén ocultas.
-    await expect(tabs.getByRole('link', { name: 'Formativas' })).toHaveCount(0)
     const cards = center.getByRole('article')
-    await expect(cards).toHaveCount(3)
-    // La tarjeta central: las placas de la cuenta regresiva (días, horas y minutos), calculadas en el
-    // cliente, y la fecha como texto para el lector de pantalla.
-    const next = cards.filter({ hasText: 'Próximo partido' })
-    await expect(next.getByText(/^Cancha /)).toBeVisible()
-    // `\p{L}`: los días y meses llevan tildes («sábado», «miércoles») que `\w` no reconoce.
-    await expect(
-      next.getByText(/^Comienza el \p{L}+ \d+ de \p{L}+ de \d{4}, \d{2}:\d{2} h\.$/u),
-    ).toBeAttached()
-    await expect(next.locator('.plate')).toHaveCount(3)
-    await expect(next.locator('.plate >> text=/^\\d{2,3}$/').first()).toBeVisible()
-    await expect(center.getByRole('link', { name: 'Ver el partido' })).toHaveCount(3)
+    await expect(cards.first()).toHaveAccessibleName(/^Último resultado: /)
+    const next = center.getByRole('article', { name: /^Próximo partido: / })
+    await expect(next.locator('time')).toHaveText(/^\p{Lu}\p{L}+ \d+ \p{L}+ · \d{2}:\d{2}$/u)
+    // Nunca las formativas mientras su sección esté oculta.
+    if (isSectionHidden('formativas')) await expect(cards.filter({ hasText: 'Formativas' })).toHaveCount(0)
+    await expect(center.getByRole('link', { name: 'Ver partido' })).toHaveCount(await cards.count())
 
     // Orden de la fase 3b (el palmarés no aparece: el seed solo trae títulos con marcador).
     const order = await page
@@ -179,7 +169,7 @@ test.describe('portada', () => {
     await page.goto('/')
     const center = page.getByRole('region', { name: 'Partidos', exact: true })
     const cards = center.getByRole('article')
-    await expect(cards).toHaveCount(3)
+    expect(await cards.count()).toBeGreaterThanOrEqual(3)
     // Se baja hasta la sección (de ancho completo): desplazar hasta una tarjeta movería el carrusel.
     await center.scrollIntoViewIfNeeded()
     const boxes = await cards.evaluateAll((items) =>
@@ -206,29 +196,6 @@ test.describe('portada', () => {
       .getByRole('link', { name: 'Conoce al club' })
       .click()
     await expect(page).toHaveURL(/\/historia$/)
-  })
-
-  test('las pestañas del centro de partidos cambian de serie, también sin JavaScript', async ({
-    browser,
-  }) => {
-    for (const javaScriptEnabled of [true, false]) {
-      const context = await browser.newContext({ javaScriptEnabled })
-      const page = await context.newPage()
-      await page.goto('/')
-      const center = page.getByRole('region', { name: 'Partidos', exact: true })
-      await center
-        .getByRole('navigation', { name: 'Series del centro de partidos' })
-        .getByRole('link', { name: 'Tercera' })
-        .click()
-      await expect(page).toHaveURL(/\/\?serie=tercera#partidos$/)
-      await expect(
-        center.getByRole('navigation', { name: 'Series del centro de partidos' }).getByRole('link', {
-          name: 'Tercera',
-        }),
-      ).toHaveAttribute('aria-current', 'page')
-      await expect(center.getByRole('article').first()).toBeVisible()
-      await context.close()
-    }
   })
 
   for (const width of [360, 768, 1280]) {
@@ -429,8 +396,10 @@ test.describe('portada sin JavaScript', () => {
     await expect(page.getByRole('region', { name: 'Noticias' }).getByRole('article').first()).toBeVisible()
     // Los carruseles se deslizan sin JavaScript: sin flechas (aparecen solo cuando funcionan).
     await expect(page.getByRole('region', { name: 'Galería' }).getByRole('button')).toHaveCount(0)
-    // Sin JavaScript la cuenta regresiva queda en su texto estático equivalente.
-    await expect(page.getByText(/^Comienza el /)).toBeAttached()
+    // Sin JavaScript, el centro de partidos trae sus tarjetas con la fecha y el enlace, sin flechas.
+    const center = page.getByRole('region', { name: 'Partidos', exact: true })
+    await expect(center.getByRole('article', { name: /^Próximo partido: / }).locator('time')).toBeVisible()
+    await expect(center.getByRole('button')).toHaveCount(0)
     await page.getByRole('contentinfo').getByRole('link', { name: 'Contacto' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Contacto' })).toBeVisible()
   })
@@ -471,18 +440,16 @@ test.describe('portada con un partido en vivo', () => {
     await page.close()
   })
 
-  test('las placas del centro de partidos muestran el marcador EN VIVO renderizado en el servidor', async ({
-    page,
-  }) => {
+  test('el centro de partidos muestra el marcador EN VIVO renderizado en el servidor', async ({ page }) => {
     await waitForMatchday(page, 'En vivo')
 
-    // En la tarjeta central, el marcador en placas (en vez de la cuenta regresiva), con su texto
-    // equivalente para lectores de pantalla, y el enlace al partido.
+    // En la tarjeta en vivo, el marcador en itálica gruesa (en vez de «VS»), con su texto equivalente para
+    // lectores de pantalla, y el enlace al partido.
     const card = page
       .getByRole('region', { name: 'Partidos', exact: true })
       .getByRole('article', { name: /^En vivo: / })
     await expect(card.getByText(/Cachorros 1, .+ 0\.|.+ 0, Cachorros 1\./)).toBeAttached()
-    await expect(card.locator('.plate')).toHaveCount(2)
-    await expect(card.getByRole('link', { name: 'Ver el partido' })).toBeVisible()
+    await expect(card.locator('.match-tile-score')).toHaveText(/^(1–0|0–1)$/)
+    await expect(card.getByRole('link', { name: 'Ver partido' })).toBeVisible()
   })
 })

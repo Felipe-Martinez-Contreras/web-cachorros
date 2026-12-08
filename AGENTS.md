@@ -206,9 +206,10 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
 - Portada (estilo bvb.de): `HeroCarousel` (`components/site/hero-carousel.tsx`) con la foto del club y las dos
   últimas noticias con foto (`getLatestNewsWithCover`); avanza cada 7 s, con pausa, y se detiene con el cursor,
   el foco o `prefers-reduced-motion`. Las e2e corren con `reducedMotion: 'reduce'` (el carrusel queda en la
-  primera diapositiva). La cuenta regresiva y el marcador en vivo van en la tarjeta central del centro de
-  partidos (`MatchCenterBoard` dentro de `LiveMatchProvider`); sus pestañas son las series activas con partidos
-  en la temporada actual.
+  primera diapositiva). El centro de partidos (`MatchCenter`) muestra el último resultado y los próximos
+  partidos de todas las series activas, sin pestañas; con más de tres, `Rail look="bvb"` (flechas naranjas y
+  barra de avance). Una tarjeta en vivo pone su marcador al día con `MatchCenterScore` dentro de
+  `LiveMatchProvider`.
 - Orden de la portada (fase 3b): portada, partidos, tabla, noticias, hazte socio, nuestras series, galería,
   palmarés, en redes y auspiciadores. Cada franja es `Band` (`components/site/home-band.tsx`, `tone`
   blanco o negro) y **se oculta sin datos: nunca muestra «no hay…»**. Los carruseles sin avance automático

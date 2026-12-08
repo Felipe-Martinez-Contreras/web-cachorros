@@ -335,7 +335,7 @@ test.describe('capturas del reporte de fase', () => {
     await expect(live).toBeVisible()
     await live.scrollIntoViewIfNeeded()
     await site.screenshot({ path: `${dir}/portada-en-vivo-${width}.png` })
-    await live.getByRole('link', { name: 'Ver el partido' }).click()
+    await live.getByRole('link', { name: 'Ver partido' }).click()
     await expect(site.getByText('En vivo', { exact: true }).filter({ visible: true })).toBeVisible()
     await site.waitForTimeout(1500)
     await site.screenshot({ path: `${dir}/partido-en-vivo-${width}.png`, fullPage: true })

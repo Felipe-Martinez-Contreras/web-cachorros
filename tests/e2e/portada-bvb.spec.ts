@@ -1,4 +1,4 @@
-import { expect, type Page, type TestInfo, test } from '@playwright/test'
+import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
 
 // Portada al estilo bvb.de (docs/diseno/maqueta-portada), PR 1: el lenguaje común. Títulos de sección y menú
 // en Archivo ancha, el enlace «Ver todo» naranjo y el botón principal con borde de 3 px y relleno en diagonal.
@@ -103,10 +103,21 @@ test('el encabezado mide 112 px en escritorio, con el escudo centrado y el bloqu
   if (desktop) {
     for (const width of [768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 })
-      const bar = await header.boundingBox()
-      const shield = await crest.locator('.crest').boundingBox()
-      expect(shield?.y ?? 0).toBeGreaterThanOrEqual(bar?.y ?? 0)
-      expect((shield?.y ?? 0) + (shield?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0))
+      // La barra y el escudo se miden en el mismo cuadro, con el ancho nuevo ya aplicado: medidos por
+      // separado, el CI llegó a leer la barra antes del cambio y el escudo después.
+      await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+      const { bar, shield } = await page.evaluate(() => {
+        const rect = (selector: string) => {
+          const box = document.querySelector(selector)?.getBoundingClientRect()
+          return { top: box?.top ?? 0, bottom: box?.bottom ?? 0 }
+        }
+        return {
+          bar: rect('header.site-header'),
+          shield: rect('header.site-header .site-header-crest .crest'),
+        }
+      })
+      expect(shield.top).toBeGreaterThanOrEqual(bar.top)
+      expect(shield.bottom).toBeLessThanOrEqual(bar.bottom)
     }
     await page.setViewportSize({ width: 1280, height: 800 })
   }
@@ -235,5 +246,116 @@ test('noticias: tres tarjetas grises con categoría y fecha, formas naranjas det
     fullPage: true,
     clip,
   })
+  await shot('portada')
+})
+
+/** Recorte de la página completa de una sección: así el encabezado y la barra fijos no la tapan. */
+async function sectionShot(page: Page, testInfo: TestInfo, section: Locator, name: string) {
+  const clip = await section.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return { x: box.x, y: box.y + window.scrollY, width: box.width, height: box.height }
+  })
+  await page.screenshot({
+    path: testInfo.outputPath(`portada-bvb-${name}-${page.viewportSize()?.width}.png`),
+    fullPage: true,
+    clip,
+    // Sin el encabezado fijo ni la barra inferior del celular encima de la sección.
+    style: '.site-header { position: static !important } nav.fixed { display: none !important }',
+  })
+}
+
+// PR 5: los partidos.
+test('partidos: tarjetas blancas con franja negra, la del próximo más arriba y carrusel con flechas', async ({
+  page,
+}, testInfo) => {
+  const shot = await camera(page, testInfo)
+  await page.goto('/', { waitUntil: 'load' })
+  const center = page.getByRole('region', { name: 'Partidos', exact: true })
+  await expect(center.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', '/partidos')
+  const cards = center.getByRole('article')
+  const count = await cards.count()
+  expect(count).toBeGreaterThan(0)
+
+  // La franja negra (serie y competencia) y el cuerpo blanco.
+  const first = cards.first()
+  await expect(first.locator('p').first()).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  await expect(first.locator('.theme-light')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  // La competencia va corta y entera: nunca recortada con «…».
+  const band = await cards.evaluateAll((items) =>
+    items.map((item) => {
+      const strip = item.querySelector('p')
+      const text = [...(strip?.querySelectorAll('span:not(.sr-only)') ?? [])]
+        .filter((span) => span.children.length === 0)
+        .map((span) => span.textContent ?? '')
+      const clipped = [...(strip?.querySelectorAll('span:not(.sr-only)') ?? [])].some(
+        (span) =>
+          getComputedStyle(span).textOverflow === 'ellipsis' || span.scrollWidth > span.clientWidth + 1,
+      )
+      return { text: text.join(' '), clipped }
+    }),
+  )
+  for (const item of band) {
+    expect(item.clipped).toBe(false)
+    expect(item.text).not.toMatch(/…|\[/)
+  }
+  // El último resultado: el marcador en itálica gruesa, con el texto para el lector de pantalla.
+  const last = center.getByRole('article', { name: /^Último resultado: / })
+  if ((await last.count()) > 0) {
+    const score = last.locator('.match-tile-score')
+    await expect(score).toHaveText(/^\d+–\d+$/)
+    await expect(score).toHaveCSS('font-style', 'italic')
+    await expect(score).toHaveCSS('font-weight', '900')
+  }
+  // Un partido por jugar lleva «VS»; «Ver partido» lleva a su página.
+  const next = center.getByRole('article', { name: /^Próximo partido: / })
+  await expect(next.locator('.match-tile-score')).toHaveText('VS')
+  await expect(next.getByRole('link', { name: 'Ver partido' })).toHaveAttribute('href', /^\/partidos\/.+/)
+
+  // La foto de fondo, en blanco y negro y oscurecida.
+  const photo = center.locator('.match-band-photo img')
+  if ((await photo.count()) > 0) await expect(photo).toHaveCSS('filter', 'grayscale(1) brightness(0.45)')
+
+  if (testInfo.project.name === 'escritorio') {
+    // La tarjeta del próximo partido va un poco más arriba que la del último resultado.
+    if ((await last.count()) > 0) {
+      const lastBox = await last.boundingBox()
+      const nextBox = await next.boundingBox()
+      expect((lastBox?.y ?? 0) - (nextBox?.y ?? 0)).toBe(28)
+    }
+    // Con más de tres partidos, carrusel: flechas naranjas a los lados de la barra de avance.
+    const following = center.getByRole('button', { name: 'Siguientes' })
+    if (count > 3) {
+      await expect(following).toBeVisible()
+      await expect(following).toHaveCSS('color', 'rgb(242, 116, 5)')
+      const previous = center.getByRole('button', { name: 'Anteriores' })
+      await expect(previous).toBeDisabled()
+      // Tres tarjetas a la vista.
+      const list = center.getByRole('list', { name: 'Último resultado y próximos partidos' })
+      const listBox = await list.boundingBox()
+      const visible = await cards.evaluateAll(
+        (items, right) => items.filter((item) => item.getBoundingClientRect().right <= right + 1).length,
+        (listBox?.x ?? 0) + (listBox?.width ?? 0),
+      )
+      expect(visible).toBe(3)
+      // Con el teclado: la flecha avanza y habilita la anterior.
+      await following.focus()
+      await page.keyboard.press('Enter')
+      await expect(previous).toBeEnabled()
+      await sectionShot(page, testInfo, center, 'partidos-avanzado')
+      await previous.click()
+      await expect(previous).toBeDisabled()
+    } else {
+      await expect(following).toHaveCount(0)
+    }
+  } else {
+    // En el celular se desliza con el dedo (scroll-snap) y no ensancha la página.
+    const list = center.getByRole('list', { name: 'Último resultado y próximos partidos' })
+    await expect(list).toHaveCSS('scroll-snap-type', 'x mandatory')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  }
+
+  await page.evaluate(() => document.fonts.ready)
+  await sectionShot(page, testInfo, center, 'partidos')
   await shot('portada')
 })

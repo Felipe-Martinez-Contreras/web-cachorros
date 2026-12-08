@@ -8,7 +8,6 @@ import {
   competitions,
   matches,
   mediaAssets,
-  seasons,
   series,
   siteSettings,
   standingsTables,
@@ -87,6 +86,7 @@ export function selectMatches() {
       seriesOrder: series.sortOrder,
       halfLengthMinutes: series.halfLengthMinutes,
       competitionName: competitions.name,
+      competitionKind: competitions.kind,
       roundLabel: matches.roundLabel,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
@@ -144,6 +144,7 @@ export function toMatchDTO(row: MatchRow): MatchDTO {
     seriesName: row.seriesName,
     seriesSlug: row.seriesSlug,
     competitionName: row.competitionName,
+    competitionKind: row.competitionKind,
     roundLabel: row.roundLabel,
     kickoffAt: row.kickoffAt.toISOString(),
     status: row.status,
@@ -240,54 +241,39 @@ export async function getMatchday(): Promise<MatchdayDTO | null> {
   return last ? { kind: 'last', match: toMatchDTO(last) } : null
 }
 
+/** Próximos partidos del centro de partidos: con más de tres, la portada los muestra en carrusel. */
+const MATCH_CENTER_UPCOMING = 8
+
 /**
- * Centro de partidos de la portada: pestañas con las series activas y, de la elegida (`?serie=`; si no, la
- * destacada o la primera), el último resultado, el partido actual (en vivo o el próximo programado) y el
- * siguiente. Tres consultas indexadas; la misma caché corta que la franja matchday.
+ * Centro de partidos de la portada (estilo bvb.de): el último resultado del club y sus próximos partidos
+ * (primero el que está en vivo), de todas las series activas; las formativas no, mientras su sección esté
+ * oculta. Dos consultas indexadas; la misma caché corta que la franja matchday.
  */
-export async function getMatchCenter(requestedSlug: string | null): Promise<MatchCenterDTO | null> {
+export async function getMatchCenter(): Promise<MatchCenterDTO | null> {
   'use cache'
   cacheTag(tags.matches(), tags.live(), tags.settings())
   cacheLife({ stale: 30, revalidate: 30, expire: 300 })
 
-  // Pestañas: solo las series activas con partidos en la temporada actual; las formativas no, mientras su
-  // sección esté oculta.
-  const playedThisSeason = db
-    .select({ id: matches.seriesId })
-    .from(matches)
-    .innerJoin(seasons, eq(seasons.id, matches.seasonId))
-    .where(and(isClubMatch, eq(seasons.isCurrent, true)))
-  const [allSeries, featuredId] = await Promise.all([
-    db
-      .select({ id: series.id, slug: series.slug, name: series.name })
-      .from(series)
-      .where(
-        and(
-          eq(series.isActive, true),
-          inArray(series.id, playedThisSeason),
-          isSectionHidden('formativas') ? ne(series.kind, 'formativa') : undefined,
-        ),
-      )
-      .orderBy(asc(series.sortOrder)),
-    featuredSeriesId(),
-  ])
-  const active =
-    allSeries.find((item) => item.slug === requestedSlug) ??
-    allSeries.find((item) => item.id === featuredId) ??
-    allSeries[0]
-  if (!active) return null
-
-  const ofSeries = and(isClubMatch, eq(matches.seriesId, active.id))
-  const [[last], [current, following]] = await Promise.all([
+  const visibleSeries = db
+    .select({ id: series.id })
+    .from(series)
+    .where(
+      and(
+        eq(series.isActive, true),
+        isSectionHidden('formativas') ? ne(series.kind, 'formativa') : undefined,
+      ),
+    )
+  const scope = and(isClubMatch, inArray(matches.seriesId, visibleSeries))
+  const [[last], upcoming] = await Promise.all([
     selectMatches()
-      .where(and(ofSeries, eq(matches.status, 'finalizado')))
+      .where(and(scope, eq(matches.status, 'finalizado')))
       .orderBy(desc(matches.kickoffAt))
       .limit(1),
     // En vivo primero (empezó antes) y después los programados que aún no comienzan.
     selectMatches()
       .where(
         and(
-          ofSeries,
+          scope,
           or(
             eq(matches.status, 'en_vivo'),
             and(eq(matches.status, 'programado'), gt(matches.kickoffAt, new Date())),
@@ -295,15 +281,10 @@ export async function getMatchCenter(requestedSlug: string | null): Promise<Matc
         ),
       )
       .orderBy(asc(matches.kickoffAt))
-      .limit(2),
+      .limit(MATCH_CENTER_UPCOMING),
   ])
-  return {
-    series: allSeries.map(({ slug, name }) => ({ slug, name })),
-    activeSlug: active.slug,
-    last: last ? toMatchDTO(last) : null,
-    current: current ? toMatchDTO(current) : null,
-    following: following ? toMatchDTO(following) : null,
-  }
+  if (!last && upcoming.length === 0) return null
+  return { last: last ? toMatchDTO(last) : null, upcoming: upcoming.map(toMatchDTO) }
 }
 
 /**

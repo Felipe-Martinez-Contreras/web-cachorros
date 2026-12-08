@@ -128,13 +128,13 @@ test('programar un partido, cargar su resultado completo y verlo en el sitio en 
 
   // 3. El sitio lo muestra en la siguiente carga, sin esperar a que venza ninguna caché.
   await page.goto('/')
-  // El centro de partidos (serie Honor) lo muestra como último resultado, con el marcador en placas.
+  // El centro de partidos lo muestra como último resultado, con el marcador.
   const card = page
     .getByRole('region', { name: 'Partidos', exact: true })
     .getByRole('article', { name: /^Último resultado: / })
   await expect(card).toContainText(`Fecha ${round}`)
   await expect(card.getByText('Cachorros 2, Los Litres 1.', { exact: true })).toBeAttached()
-  await expect(card.locator(`a[href="/partidos/${slug}"]`)).toHaveText('Ver el partido')
+  await expect(card.locator(`a[href="/partidos/${slug}"]`)).toHaveText('Ver partido')
 
   // 4. Corregir: eliminar el gol rival vuelve a calcular el marcador también en el sitio.
   await page.goto('/admin/partidos?vista=jugados')
