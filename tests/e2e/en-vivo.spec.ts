@@ -102,7 +102,7 @@ test('el admin juega el partido en vivo y el visitante lo ve sin recargar', asyn
   })
   const visitor = await visitorContext.newPage()
   await visitor.goto('/')
-  // Las placas de la tarjeta central del centro de partidos se actualizan con el polling.
+  // El marcador de la tarjeta en vivo del centro de partidos se actualiza con el polling.
   const strip = visitor
     .getByRole('region', { name: 'Partidos', exact: true })
     .getByRole('article', { name: /^En vivo: / })
@@ -118,7 +118,7 @@ test('el admin juega el partido en vivo y el visitante lo ve sin recargar', asyn
   await expect(strip.getByText('Gol. Cachorros 1, Los Litres 0.', { exact: true })).toBeAttached()
 
   // El detalle del partido, también sin recargar.
-  await strip.getByRole('link', { name: 'Ver el partido' }).click()
+  await strip.getByRole('link', { name: 'Ver partido' }).click()
   await expect(visitor.getByText('Cachorros 1, Los Litres 0').first()).toBeVisible()
   const timeline = visitor.getByRole('region', { name: 'Cronología' })
   await admin.rivalGoal()
