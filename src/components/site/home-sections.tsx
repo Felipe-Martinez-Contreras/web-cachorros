@@ -227,7 +227,7 @@ export async function SocialSection() {
   return (
     <Band label="Redes sociales" tone="light">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
-        <h2 className="text-h2 uppercase">En redes</h2>
+        <h2 className="text-section">En redes</h2>
         {site && <SocialFollowLinks links={site.socialLinks} />}
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

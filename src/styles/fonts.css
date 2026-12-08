@@ -75,3 +75,33 @@
   line-gap-override: 0%;
   size-adjust: 72.6%;
 }
+
+/*
+ * Títulos de sección, menú, enlaces «Ver todo» y botones principales: Archivo ancha (118 %), como bvb.de
+ * (portada, docs/diseno/maqueta-portada). Razones medidas igual que arriba: 800 / 118 % → 1,221 y
+ * 900 / 118 % → 1,272. El peso elige la cara: hasta 850, la de 800; más, la de 900.
+ */
+@font-face {
+  font-family: "Archivo Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"),
+    local("Arial");
+  font-weight: 100 850;
+  font-stretch: 118%;
+  ascent-override: 88.96%;
+  descent-override: 21.28%;
+  line-gap-override: 0%;
+  size-adjust: 122.1%;
+}
+@font-face {
+  font-family: "Archivo Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"),
+    local("Arial");
+  font-weight: 851 1000;
+  font-stretch: 118%;
+  ascent-override: 88.96%;
+  descent-override: 21.28%;
+  line-gap-override: 0%;
+  size-adjust: 127.2%;
+}

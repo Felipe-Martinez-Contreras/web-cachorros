@@ -79,7 +79,7 @@ export function SponsorShowcase({ sponsors }: { sponsors: SponsorDTO[] }) {
         if (group.length === 0) return null
         return (
           <section key={tier} aria-labelledby={`nivel-${tier}`} className="grid gap-4">
-            <h2 id={`nivel-${tier}`} className="text-h2 uppercase">
+            <h2 id={`nivel-${tier}`} className="text-section">
               {TIER_TITLES[tier]}
             </h2>
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

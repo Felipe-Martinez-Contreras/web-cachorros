@@ -215,6 +215,26 @@
   line-height: 1;
 }
 
+/*
+ * Lenguaje de la portada al estilo bvb.de (docs/diseno/maqueta-portada): Archivo ancha (118 %) y gruesa.
+ * `text-section` es el título de cada sección del sitio, en minúsculas con mayúscula inicial («Noticias»);
+ * `font-wide` es la misma voz para el menú, los enlaces «Ver todo» y los botones principales. Su fuente de
+ * respaldo tiene el mismo ancho (fonts.css): no hay saltos al cargar Archivo.
+ */
+@utility font-wide {
+  font-family: var(--font-wide);
+  font-stretch: 118%;
+}
+
+@utility text-section {
+  font-family: var(--font-wide);
+  font-size: var(--type-section, 2.25rem);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.05;
+  overflow-wrap: break-word;
+}
+
 @utility text-h3 {
   font-size: var(--type-h3);
   font-weight: 700;
@@ -509,6 +529,50 @@
 }
 
 /*
+ * Botón principal (portada al estilo bvb.de): fondo del bloque, borde de 3 px y texto ancho y grueso. Al
+ * pasar el cursor, un relleno en diagonal barre desde la izquierda hasta ~65 % (el mismo gesto y la misma
+ * curva que los demás botones). El relleno es blanco en modo `difference`: sobre negro pinta blanco y el
+ * texto que queda debajo pasa a negro, así se lee entero (en un bloque blanco es al revés). `light` se
+ * adapta igual: es el principal del sitio.
+ */
+.site-public :is(.btn-primary, .btn-light) {
+  border: 3px solid var(--fg);
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-wide);
+  font-weight: 900;
+  font-stretch: 118%;
+  letter-spacing: 0.03em;
+}
+/* En el celular, la letra ancha a 16 px partía «Ver el partido» en dos líneas dentro de su tarjeta. */
+@media (width < 40rem) {
+  .site-public :is(.btn-primary, .btn-light) {
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+  }
+}
+.site-public :is(.btn-primary, .btn-light)::before {
+  inset: 0 auto 0 -1em;
+  z-index: 1;
+  width: calc(65% + 1em);
+  background-color: var(--color-paper);
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transform: skewX(-20deg) scaleX(0);
+  /* Como los demás: entra desde la izquierda y, al salir, se retira hacia su borde derecho. */
+  transform-origin: right center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .site-public :is(.btn-primary, .btn-light):hover {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .site-public :is(.btn-primary, .btn-light):hover::before {
+    transform: skewX(-20deg) scaleX(1);
+  }
+}
+
+/*
  * Al presionar (pulido C4 y C8): un solo gesto en el sitio y en el panel. El botón cede a 0,97 y la tarjeta
  * con enlace a 0,98, en 120 ms; confirma el toque también en el celular, donde no hay hover.
  */
@@ -545,6 +609,64 @@
   .press-card:active {
     transform: none;
   }
+}
+
+/*
+ * Enlace «Ver todo» del encabezado de sección (`SectionHeader`): naranjo, ancho y grueso, en mayúsculas, con
+ * flecha. `--accent-text` es el naranjo sobre negro (7,6:1) y el `accent-strong` en un bloque blanco.
+ * Al pasar el cursor, la flecha avanza como en los botones.
+ */
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.75rem;
+  color: var(--accent-text);
+  font-family: var(--font-wide);
+  font-size: clamp(0.9375rem, 0.8rem + 0.6vw, 1.1875rem);
+  font-weight: 900;
+  font-stretch: 118%;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.section-link::after {
+  content: "";
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.5%22 stroke-linecap=%22square%22%3E%3Cpath d=%22M4 12h15M13 6l6 6-6 6%22/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .section-link:hover::after {
+    transform: translateX(4px);
+  }
+}
+.section-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/*
+ * Etiqueta inclinada (`SlantTag`): categoría de una noticia o serie de un partido. Un paralelogramo naranjo
+ * con texto negro (7,6:1); el corte va en el borde derecho, como en la maqueta.
+ */
+.tag-slant {
+  display: inline-block;
+  padding: 0.3em 1.25em 0.3em 0.9em;
+  background-color: var(--color-accent);
+  color: var(--color-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.65em) 100%, 0 100%);
+  font-size: clamp(0.8125rem, 0.75rem + 0.25vw, 0.9375rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
 }
 
 /* EN VIVO en el sitio público: el acento naranjo con texto negro. */

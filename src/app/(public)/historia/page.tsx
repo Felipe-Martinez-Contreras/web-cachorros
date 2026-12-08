@@ -97,7 +97,7 @@ export default async function HistoryPage({ searchParams }: Props) {
           aria-labelledby="relato"
           className="container-site grid grid-cols-1 gap-4 pb-8 md:pb-12 [&>*]:max-w-2xl"
         >
-          <h2 id="relato" className="text-h2 uppercase">
+          <h2 id="relato" className="text-section">
             {intro.title ?? 'Nuestra historia'}
           </h2>
           <RichText doc={intro.body} images={intro.images} />
@@ -109,7 +109,7 @@ export default async function HistoryPage({ searchParams }: Props) {
         aria-labelledby="linea-titulo"
         className="container-site grid grid-cols-1 gap-6 pb-8 md:pb-12"
       >
-        <h2 id="linea-titulo" className="text-h2 uppercase">
+        <h2 id="linea-titulo" className="text-section">
           Línea de tiempo
         </h2>
 
@@ -170,7 +170,7 @@ export default async function HistoryPage({ searchParams }: Props) {
           aria-labelledby="mas-historia"
           className="container-site grid grid-cols-1 gap-4 pb-8 md:pb-12"
         >
-          <h2 id="mas-historia" className="text-h2 uppercase">
+          <h2 id="mas-historia" className="text-section">
             Más historia
           </h2>
           <ul className="flex flex-wrap gap-3">
@@ -187,7 +187,7 @@ export default async function HistoryPage({ searchParams }: Props) {
 
       <section aria-labelledby="fotos-antiguas" className="theme-dark">
         <div className="container-site grid justify-items-start gap-3 py-10 md:py-14">
-          <h2 id="fotos-antiguas" className="text-h2 uppercase">
+          <h2 id="fotos-antiguas" className="text-section">
             ¿Tienes fotos antiguas del club?
           </h2>
           <p className="max-w-xl text-lg text-(--muted)">

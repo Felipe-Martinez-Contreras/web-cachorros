@@ -138,7 +138,7 @@ export function LiveMatchTimeline({ title }: { title: ReactNode }) {
   if (events.length === 0) return null
   return (
     <section aria-labelledby="cronologia" className="grid gap-4">
-      <h2 id="cronologia" className="text-h2 uppercase">
+      <h2 id="cronologia" className="text-section">
         {title}
       </h2>
       <EventTimeline events={events} homeName={match.home.shortName} awayName={match.away.shortName} />

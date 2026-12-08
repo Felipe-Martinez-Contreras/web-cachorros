@@ -143,7 +143,7 @@ export default async function MatchPage({ params }: Props) {
 
           {lineup.starters.length + lineup.substitutes.length > 0 && (
             <section aria-labelledby="nomina" className="grid gap-4">
-              <h2 id="nomina" className="text-h2 uppercase">
+              <h2 id="nomina" className="text-section">
                 Nómina de {match.clubSide === 'local' ? match.home.shortName : match.away.shortName}
               </h2>
               <div className="grid gap-6 sm:grid-cols-2">
@@ -162,7 +162,7 @@ export default async function MatchPage({ params }: Props) {
           {/* El álbum del partido, cuando está publicado y tiene fotos que el sitio puede mostrar. */}
           {albums.length > 0 && (
             <section aria-labelledby="fotos-del-partido" className="grid gap-4">
-              <h2 id="fotos-del-partido" className="text-h2 uppercase">
+              <h2 id="fotos-del-partido" className="text-section">
                 Fotos del partido
               </h2>
               <div className="grid gap-6 sm:grid-cols-2">
@@ -175,7 +175,7 @@ export default async function MatchPage({ params }: Props) {
 
           {venue && (
             <section aria-labelledby="cancha" className="grid gap-3">
-              <h2 id="cancha" className="text-h2 uppercase">
+              <h2 id="cancha" className="text-section">
                 Cancha
               </h2>
               <p className="flex items-start gap-2 text-lg">

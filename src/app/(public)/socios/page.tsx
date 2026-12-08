@@ -146,7 +146,7 @@ export default async function MembershipPage({ searchParams }: Props) {
           aria-labelledby="beneficios"
           className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
         >
-          <h2 id="beneficios" className="text-h2 uppercase">
+          <h2 id="beneficios" className="text-section">
             {benefits.title ?? 'Beneficios'}
           </h2>
           <RichText doc={benefits.body} images={benefits.images} />
@@ -154,7 +154,7 @@ export default async function MembershipPage({ searchParams }: Props) {
       )}
 
       <section aria-labelledby="planes" className="container-site grid grid-cols-1 gap-6 pb-8">
-        <h2 id="planes" className="text-h2 uppercase">
+        <h2 id="planes" className="text-section">
           Planes y cuotas
         </h2>
         {plans.length === 0 ? (
@@ -187,7 +187,7 @@ export default async function MembershipPage({ searchParams }: Props) {
           aria-labelledby="formulario-titulo"
           className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
         >
-          <h2 id="formulario-titulo" className="text-h2 uppercase">
+          <h2 id="formulario-titulo" className="text-section">
             Inscríbete
           </h2>
           <p className="text-(--muted)">
@@ -215,7 +215,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         aria-labelledby="aporta-titulo"
         className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
       >
-        <h2 id="aporta-titulo" className="text-h2 uppercase">
+        <h2 id="aporta-titulo" className="text-section">
           Haz un aporte
         </h2>
         <p className="text-(--muted)">
@@ -267,7 +267,7 @@ export default async function MembershipPage({ searchParams }: Props) {
         aria-labelledby="auspicia"
         className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8"
       >
-        <h2 id="auspicia" className="text-h2 uppercase">
+        <h2 id="auspicia" className="text-section">
           Auspicia al club
         </h2>
         <p className="text-(--muted)">Tu empresa o negocio en la cancha, la camiseta y las redes del club.</p>
@@ -285,7 +285,7 @@ export default async function MembershipPage({ searchParams }: Props) {
           aria-labelledby="preguntas-titulo"
           className="container-site grid grid-cols-1 [&>*]:max-w-3xl gap-4 pb-8 md:pb-12"
         >
-          <h2 id="preguntas-titulo" className="text-h2 uppercase">
+          <h2 id="preguntas-titulo" className="text-section">
             {faq.title ?? 'Preguntas frecuentes'}
           </h2>
           <RichText doc={faq.body} images={faq.images} />

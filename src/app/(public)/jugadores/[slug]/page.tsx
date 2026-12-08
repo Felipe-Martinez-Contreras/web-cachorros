@@ -111,7 +111,7 @@ export default async function PlayerPage({ params }: Props) {
       </header>
 
       <div className="container-site grid grid-cols-1 max-w-4xl gap-6 pb-8 md:pb-12">
-        <h2 className="text-h2 uppercase">Estadísticas</h2>
+        <h2 className="text-section">Estadísticas</h2>
         {profile.stats.length === 0 ? (
           <p className="text-lg text-(--muted)">Todavía no registra partidos con el club.</p>
         ) : (

@@ -75,7 +75,7 @@ export default async function StorePage({ searchParams }: Props) {
             )}
             {groups.map((group) => (
               <section key={group.slug} aria-labelledby={`categoria-${group.slug}`} className="grid gap-5">
-                <h2 id={`categoria-${group.slug}`} className="text-h2 uppercase">
+                <h2 id={`categoria-${group.slug}`} className="text-section">
                   {group.name}
                 </h2>
                 <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">

@@ -87,7 +87,7 @@ export default async function SquadPage(props: Props) {
                 aria-labelledby={`linea-${group.position}`}
                 className="grid gap-5"
               >
-                <h2 id={`linea-${group.position}`} className="text-h2 uppercase">
+                <h2 id={`linea-${group.position}`} className="text-section">
                   {playerPositionGroupLabels[group.position]}
                 </h2>
                 <ul className={withPhotos ? gridClass : rowsClass}>
@@ -109,7 +109,7 @@ export default async function SquadPage(props: Props) {
             ))}
             {squad.staff.length > 0 && (
               <section aria-labelledby="cuerpo-tecnico" className="grid gap-5">
-                <h2 id="cuerpo-tecnico" className="text-h2 uppercase">
+                <h2 id="cuerpo-tecnico" className="text-section">
                   Cuerpo técnico
                 </h2>
                 <ul className={withPhotos ? gridClass : rowsClass}>

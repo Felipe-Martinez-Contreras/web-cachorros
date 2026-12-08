@@ -275,13 +275,18 @@ test.describe('portada', () => {
     })
     await page.goto('/')
     const display = page.getByRole('heading', { level: 1 })
+    // Un título de sección en Archivo ancha (118 %): su respaldo también tiene el mismo ancho.
+    const section = page.getByRole('heading', { level: 2, name: 'Noticias', exact: true })
     const before = await display.boundingBox()
+    const sectionBefore = await section.boundingBox()
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(500)
     const after = await display.boundingBox()
+    const sectionAfter = await section.boundingBox()
 
     // El titular ocupa las mismas líneas con la fuente de respaldo que con la definitiva.
     expect(after?.height).toBe(before?.height)
+    expect(sectionAfter?.height).toBe(sectionBefore?.height)
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls)
     expect(cls, 'CLS con la fuente retrasada').toBeLessThanOrEqual(0.05)
   })
