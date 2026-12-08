@@ -91,6 +91,12 @@ export function formatLongDateTimeShown(value: DateInput): string {
   return `${formatLongDate(value)}, ${formatTime(value)} h`
 }
 
+/** «06.12.26»: la fecha de las tarjetas de noticias de la portada (estilo bvb.de). */
+export function formatDottedDate(value: DateInput): string {
+  const [year, month, day] = toIsoDate(value).split('-')
+  return `${day}.${month}.${year?.slice(2)}`
+}
+
 /** «10/10» (para «Actualizada al dd/mm»). */
 export function formatDayMonthNumeric(value: DateInput): string {
   const [, month, day] = toIsoDate(value).split('-')
