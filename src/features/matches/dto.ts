@@ -132,17 +132,13 @@ export type SportsNavDTO = {
   featuredSeriesSlug: string | null
 }
 
-/** Franja matchday de la portada (5.3), en orden de prioridad. */
-/**
- * Centro de partidos de la portada: las series (pestañas) y, de la elegida, el último resultado, el
- * partido actual (en vivo o el próximo) y el siguiente.
- */
 /** Centro de partidos de la portada: el último resultado y los próximos partidos (el en vivo, primero). */
 export type MatchCenterDTO = {
   last: MatchDTO | null
   upcoming: MatchDTO[]
 }
 
+/** Franja matchday de la portada (5.3), en orden de prioridad. */
 export type MatchdayDTO =
   | { kind: 'live'; matches: MatchDTO[] }
   | { kind: 'next'; match: MatchDTO; alsoToday: MatchDTO[] }
