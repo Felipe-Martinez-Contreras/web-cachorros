@@ -77,3 +77,48 @@ test('capturas de la portada al estilo bvb.de', async ({ page }, testInfo) => {
     }
   }
 })
+
+// PR 2: el encabezado.
+test('el encabezado mide 112 px en escritorio, con el escudo grande que sobresale y el bloque blanco', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/')
+  const header = page.getByRole('banner')
+  const desktop = testInfo.project.name === 'escritorio'
+  const box = await header.boundingBox()
+  expect(box?.height).toBe(desktop ? 112 : 64)
+
+  const crest = header.getByRole('link', { name: /ir al inicio/ })
+  const crestBox = await crest.locator('.crest').boundingBox()
+  if (desktop) expect(crestBox?.width).toBe(92)
+  // Sobresale hacia abajo del encabezado.
+  expect((crestBox?.y ?? 0) + (crestBox?.height ?? 0)).toBeGreaterThan(box?.height ?? 0)
+
+  // Las redes del bloque blanco salen de Configuración: Instagram y Facebook, si el club las cargó.
+  const instagram = header.getByRole('link', { name: /^Instagram del club/ })
+  if (desktop && (await instagram.count()) > 0) await expect(instagram).toBeVisible()
+
+  // El botón «Menú» abre el menú completo, que se cierra con Escape.
+  await header.getByRole('button', { name: 'Menú' }).click()
+  const menu = page.getByRole('dialog', { name: 'Menú' })
+  await expect(menu.getByRole('link', { name: 'Noticias' })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Contacto' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  // Al navegar desde el menú, se cierra.
+  await header.getByRole('button', { name: 'Menú' }).click()
+  await menu.getByRole('link', { name: 'Historia' }).click()
+  await expect(page).toHaveURL(/\/historia$/)
+  await expect(menu).toBeHidden()
+})
+
+test('capturas del encabezado y su menú', async ({ page }, testInfo) => {
+  const shot = await camera(page, testInfo)
+  await page.goto('/', { waitUntil: 'load' })
+  await page.evaluate(() => document.fonts.ready)
+  await shot('encabezado', false)
+  await page.getByRole('banner').getByRole('button', { name: 'Menú' }).click()
+  await expect(page.getByRole('dialog', { name: 'Menú' })).toBeVisible()
+  await page.waitForTimeout(300)
+  await shot('menu', false)
+})

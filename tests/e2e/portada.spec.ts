@@ -377,8 +377,8 @@ test.describe('portada', () => {
       await expect(cancha).toBeHidden()
       await club.click()
       await expect(cancha).toBeVisible()
-      // Un punto vacío del encabezado (entre el nombre y el menú): tocar afuera cierra sin activar nada debajo.
-      await page.mouse.click(640, 32)
+      // Un punto vacío del encabezado (sobre el menú): tocar afuera cierra sin activar nada debajo.
+      await page.mouse.click(640, 8)
       await expect(cancha).toBeHidden()
     } else {
       // La hoja «Más» se abre desde la barra inferior y se cierra con Escape.
