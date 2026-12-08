@@ -25,6 +25,12 @@ export async function sniffImageFormat(input: Uint8Array): Promise<ImageFormat |
   return BY_MIME[detected.mime] ?? null
 }
 
+/**
+ * Ancho mínimo recomendado para una foto de la portada (la del club y la de una noticia, que puede salir en
+ * el carrusel): se sirve hasta 2560 px. Más angosta, el panel avisa pero deja guardarla.
+ */
+export const HERO_MIN_WIDTH = 2400
+
 /** Nombre del archivo de un documento dentro de su carpeta (`<clave>/documento.pdf`). */
 export const DOCUMENT_FILENAME = 'documento.pdf'
 

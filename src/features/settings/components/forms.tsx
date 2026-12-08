@@ -3,6 +3,7 @@
 import type { ZodType } from 'zod'
 import { EntityForm, type FieldDef } from '@/components/admin/entity-form'
 import type { MediaThumbDTO } from '@/features/media/dto'
+import { HERO_MIN_WIDTH } from '@/features/media/lib/upload-rules'
 import type { ActionResult } from '@/lib/action-result'
 import {
   clubSettingsSchema,
@@ -138,7 +139,8 @@ function fieldsOf(section: SettingsSection, options: { series: Option[]; sponsor
           label: 'Foto de la portada',
           type: 'media',
           required: false,
-          help: 'Horizontal y de buena calidad: es lo primero que se ve.',
+          minWidth: HERO_MIN_WIDTH,
+          help: 'Horizontal y de buena calidad (2.400 px de ancho o más): es lo primero que se ve.',
         },
         {
           name: 'mobileMediaId',

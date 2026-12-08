@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { connection } from 'next/server'
+import type { ReactNode } from 'react'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/feedback'
 import { MatchCenter } from '@/features/matches/components/match-center'
@@ -19,7 +20,7 @@ import type { ImageDTO } from '@/lib/images/dto'
 import { ClubImage } from './club-image'
 import { HeroCarousel, type HeroSlide } from './hero-carousel'
 import { Band, SectionHeader } from './home-band'
-import { ScoreText } from './score-text'
+import { SlantTag } from './slant-tag'
 
 // Capas de la portada (especificación 5.3). Cada una resuelve sus datos en runtime (`connection()`), dentro
 // de su propio <Suspense>, y consume consultas cacheadas por tags. Una capa sin contenido no se renderiza.
@@ -29,22 +30,29 @@ import { ScoreText } from './score-text'
 /** Noticias del carrusel de la portada, después de la diapositiva del club. */
 const HERO_NEWS = 2
 
-// En el celular la portada ocupa cerca del 60 % de la pantalla: el centro de partidos asoma debajo.
-const HERO_HEIGHT = 'min-h-[60svh] md:min-h-[68svh] lg:min-h-[78svh]'
-
 /**
- * `sizes` de una foto que cubre la portada: en el celular la caja es vertical (cerca del 85 % del alto) y
- * `object-cover` recorta los lados de una foto horizontal, así que el ancho que se necesita sale del alto.
- * Con `100vw` el navegador elegía una variante 2,6 veces más chica de lo necesario y la foto se veía borrosa.
+ * `sizes` de una foto de la portada. La foto va en un marco con margen lateral (`.hero-frame`); en el
+ * celular el marco es casi vertical y `object-cover` recorta los lados de una foto horizontal, así que el
+ * ancho que se necesita sale del alto (62 % de la pantalla). Con `100vw` el navegador elegía una variante
+ * 2,6 veces más chica de lo necesario y la foto se veía borrosa. En escritorio llega a 2560 px.
  */
 function coverSizes(image: ImageDTO): string {
   const ratio = image.width / image.height
-  return ratio > 0.6 ? `(max-width: 767px) ${Math.round(ratio * 85)}vh, 100vw` : '100vw'
+  const mobile = ratio > 0.6 ? `${Math.round(ratio * 62)}vh` : 'calc(100vw - 24px)'
+  return `(max-width: 767px) ${mobile}, (max-width: 1023px) calc(100vw - 48px), calc(100vw - 88px)`
 }
 
-/** Degradado que asegura el contraste del texto sobre cualquier foto. */
-function HeroShade() {
-  return <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/70 to-ink/10" />
+/**
+ * Pie de la diapositiva al estilo bvb.de: abajo a la izquierda, la etiqueta inclinada naranja y, debajo, el
+ * título en una caja negra.
+ */
+function HeroCaption({ tag, children }: { tag: string; children: ReactNode }) {
+  return (
+    <div className="hero-caption">
+      <SlantTag>{tag}</SlantTag>
+      <div className="hero-caption-box">{children}</div>
+    </div>
+  )
 }
 
 function ClubSlide({ site }: { site: SiteDTO | null }) {
@@ -65,32 +73,28 @@ function ClubSlide({ site }: { site: SiteDTO | null }) {
       {image && mobile && (
         // Con foto alternativa para celular se usa <picture>: el navegador descarga solo la que corresponde.
         <picture>
-          <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes="100vw" />
+          <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes="calc(100vw - 24px)" />
           <ClubImage
             image={image}
-            sizes="100vw"
+            sizes={coverSizes(image)}
             priority
             className="absolute inset-0 -z-20 size-full object-cover"
           />
         </picture>
       )}
-      <HeroShade />
-      <div className="container-site grid gap-4 pt-12 pb-8 md:gap-5 md:pt-24 md:pb-12">
-        {/* Sin el escudo grande: el de la barra de navegación ya identifica al club. */}
-        <h1 className="text-hero max-w-5xl text-balance">{hero?.title ?? site?.shortName}</h1>
-        {hero?.subtitle && <p className="max-w-xl text-lg text-paper/90 md:text-xl">{hero.subtitle}</p>}
+      <HeroCaption tag={site ? `Desde ${site.foundedYear}` : 'El club'}>
+        <h1 className="hero-title">{hero?.title ?? site?.shortName}</h1>
+        {hero?.subtitle && <p className="mt-2 max-w-xl text-paper/90 md:text-lg">{hero.subtitle}</p>}
         {/* «Conoce al club» y no el botón de Configuración: el encabezado ya tiene «Hazte socio». */}
-        <div className="mt-2">
-          <Link href="/historia" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-            Conoce al club
-          </Link>
-        </div>
-      </div>
+        <Link href="/historia" className={buttonVariants({ variant: 'primary', className: 'mt-4' })}>
+          Conoce al club
+        </Link>
+      </HeroCaption>
     </>
   )
 }
 
-/** Noticia en la portada: su foto, la etiqueta blanca con la categoría y el titular, todo enlazado. */
+/** Noticia en la portada: su foto, la etiqueta inclinada con la categoría y el titular, todo enlazado. */
 function NewsSlide({ item }: { item: NewsCardDTO }) {
   return (
     <>
@@ -102,27 +106,17 @@ function NewsSlide({ item }: { item: NewsCardDTO }) {
           className="absolute inset-0 -z-20 size-full object-cover"
         />
       )}
-      <HeroShade />
-      <div className="container-site grid justify-items-start gap-4 pt-12 pb-8 md:gap-5 md:pt-24 md:pb-12">
-        <p className="bg-paper px-2.5 py-1 text-meta font-bold text-ink">{item.categoryName ?? 'Noticia'}</p>
-        {/* Los titulares de noticia son largos: en el celular van en h2 y hasta 4 líneas, así la foto se ve. */}
-        <h2 className="line-clamp-4 max-w-4xl font-display text-h2 leading-[0.95] font-extrabold text-balance uppercase [font-stretch:75%] md:line-clamp-3 md:text-h1">
+      <HeroCaption tag={item.categoryName ?? 'Noticia'}>
+        <h2 className="hero-title">
           {/* El enlace cubre toda la diapositiva (`after:`), pero se lee solo con el titular. */}
           <Link
             href={`/noticias/${item.slug}`}
             className="after:absolute after:inset-0 after:content-[''] hover:underline hover:decoration-2 hover:underline-offset-4"
           >
-            <ScoreText text={item.title} />
+            {item.title}
           </Link>
         </h2>
-        {/* Indicación visible de que la diapositiva se abre; el enlace ya es el titular. */}
-        <span
-          aria-hidden="true"
-          className={buttonVariants({ variant: 'primary', className: 'pointer-events-none' })}
-        >
-          Leer noticia
-        </span>
-      </div>
+      </HeroCaption>
     </>
   )
 }
@@ -134,7 +128,7 @@ export async function HeroSection() {
     { label: site?.shortName ?? 'Club', content: <ClubSlide site={site} /> },
     ...latest.map((item) => ({ label: item.title, content: <NewsSlide item={item} /> })),
   ]
-  return <HeroCarousel slides={slides} className={HERO_HEIGHT} />
+  return <HeroCarousel slides={slides} />
 }
 
 // ── 2. Centro de partidos ────────────────────────────────────────────────────────────────────────

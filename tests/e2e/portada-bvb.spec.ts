@@ -132,3 +132,42 @@ test('capturas del encabezado y su menú', async ({ page }, testInfo) => {
   await page.waitForTimeout(300)
   await shot('menu', false)
 })
+
+// PR 3: el carrusel de portada.
+test('el carrusel va en un marco con la esquina cortada, el pie abajo a la izquierda y las barras debajo', async ({
+  page,
+}, testInfo) => {
+  const shot = await camera(page, testInfo)
+  await page.goto('/', { waitUntil: 'load' })
+  const hero = page.getByRole('region', { name: 'Presentación' })
+  const frame = hero.locator('.hero-frame')
+  expect(await frame.evaluate((el) => getComputedStyle(el).clipPath)).toContain('polygon')
+  const frameBox = await frame.boundingBox()
+  const width = page.viewportSize()?.width ?? 0
+  // Margen lateral: 12 px en el celular y 44 px en escritorio.
+  expect(frameBox?.x).toBe(testInfo.project.name === 'celular' ? 12 : 44)
+
+  // La etiqueta inclinada y el título en su caja negra, abajo a la izquierda, pegados al marco.
+  const tag = hero.locator('.tag-slant').first()
+  await expect(tag).toHaveText(/Desde \d{4}/)
+  expect((await tag.boundingBox())?.x).toBe(frameBox?.x)
+
+  // Las barras van debajo del marco; la activa es naranja y más ancha.
+  const indicators = hero.getByRole('button', { name: /^Ver la diapositiva / })
+  const indicatorBox = await indicators.first().boundingBox()
+  expect(indicatorBox?.y ?? 0).toBeGreaterThan((frameBox?.y ?? 0) + (frameBox?.height ?? 0))
+  const fill = indicators.first().locator('.bg-accent')
+  await expect(fill).toHaveCSS('background-color', ORANGE)
+
+  // Las fotos piden hasta el ancho del marco: a 1280 px con densidad 2, la variante de 2560.
+  if (width >= 1024) {
+    const sizes = await hero.locator('img').first().getAttribute('sizes')
+    expect(sizes).toContain('calc(100vw - 88px)')
+  }
+
+  await shot('carrusel-club', false)
+  await indicators.nth(1).click()
+  await expect(hero.getByRole('group', { name: /^2 de / })).toBeVisible()
+  await page.waitForTimeout(300)
+  await shot('carrusel-noticia', false)
+})

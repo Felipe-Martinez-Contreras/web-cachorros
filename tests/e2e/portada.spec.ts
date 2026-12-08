@@ -291,7 +291,9 @@ test.describe('portada', () => {
     expect(cls, 'CLS con la fuente retrasada').toBeLessThanOrEqual(0.05)
   })
 
-  test('el título cabe en 2 líneas en escritorio y el botón se ve sin desplazar', async ({ page }) => {
+  test('el título cabe en 2 líneas o menos en escritorio y el botón se ve sin desplazar', async ({
+    page,
+  }) => {
     // El título real del club (el seed trae otro más corto): se pone en la página ya dibujada, con el mismo CSS.
     const TITLE = 'Los hijos de leones no ceden jamás'
     const measure = async (width: number, height: number) => {
@@ -324,12 +326,13 @@ test.describe('portada', () => {
       [1920, 1080],
     ] as const) {
       const result = await measure(width, height)
-      expect(result.lines, `líneas del título a ${width} px`).toBe(2)
+      // En la caja negra del carrusel (bvb.de), el título real del club va en 1 o 2 líneas.
+      expect(result.lines, `líneas del título a ${width} px`).toBeLessThanOrEqual(2)
       expect(result.overflow).toBeLessThanOrEqual(0)
       expect(result.ctaBottom, `botón a ${width}×${height}`).toBeLessThanOrEqual(result.limit)
     }
     const mobile = await measure(360, 800)
-    expect(mobile.lines).toBeGreaterThanOrEqual(3)
+    expect(mobile.lines).toBeGreaterThanOrEqual(2)
     expect(mobile.lines).toBeLessThanOrEqual(4)
     expect(mobile.overflow).toBeLessThanOrEqual(0)
     expect(mobile.ctaBottom, 'botón a 360×800').toBeLessThanOrEqual(mobile.limit)

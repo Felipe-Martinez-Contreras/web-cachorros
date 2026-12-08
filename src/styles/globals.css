@@ -337,6 +337,70 @@
       visibility 600ms;
   }
 
+  /*
+   * Marco de la portada al estilo bvb.de: margen lateral (12 / 24 / 44 px) y la esquina inferior derecha
+   * cortada en diagonal (12 % del ancho y 18 % del alto, como la maqueta). La altura es fija para que las
+   * diapositivas no salten: 62 % de la pantalla en el celular y ~560 px a 1280 en escritorio.
+   */
+  .hero-frame {
+    position: relative;
+    isolation: isolate;
+    height: min(62svh, 34rem);
+    margin-inline: 0.75rem;
+    overflow: hidden;
+    background-color: var(--color-neutral-900);
+    clip-path: polygon(0 0, 100% 0, 100% 82%, 88% 100%, 0 100%);
+  }
+  @media (width >= 48rem) {
+    .hero-frame {
+      height: clamp(26rem, 52vw, 32rem);
+      margin-inline: 1.5rem;
+    }
+  }
+  @media (width >= 64rem) {
+    .hero-frame {
+      height: clamp(30rem, 44vw, 48rem);
+      margin-inline: 2.75rem;
+    }
+  }
+
+  /* Pie de la diapositiva: abajo a la izquierda, pegado al borde del marco. */
+  .hero-caption {
+    position: absolute;
+    left: 0;
+    bottom: 1.5rem;
+    display: grid;
+    justify-items: start;
+    max-width: calc(100% - 2.5rem);
+  }
+  @media (width >= 64rem) {
+    .hero-caption {
+      bottom: 3.5rem;
+      max-width: min(47.5rem, calc(100% - 12rem));
+    }
+  }
+  .hero-caption-box {
+    display: grid;
+    justify-items: start;
+    background-color: var(--color-ink);
+    padding: 0.75rem 1rem 0.875rem;
+  }
+  @media (width >= 64rem) {
+    .hero-caption-box {
+      padding: 0.875rem 1.75rem 1rem 1.375rem;
+    }
+  }
+  /* El titular de la diapositiva (h1 del club, h2 de cada noticia): Archivo ancha, como los títulos. */
+  .hero-title {
+    font-family: var(--font-wide);
+    font-size: clamp(1.375rem, 1rem + 1.4vw, 2rem);
+    font-weight: 800;
+    font-stretch: 118%;
+    line-height: 1.15;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+
   .hero-progress {
     transform-origin: left center;
     animation: hero-progress linear both;

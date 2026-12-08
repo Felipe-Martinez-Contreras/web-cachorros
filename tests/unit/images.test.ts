@@ -34,7 +34,8 @@ describe('processImage', () => {
 
     expect(result).toMatchObject({ mime: 'image/jpeg', width: 2000, height: 1000 })
     expect(result.variants.master).toBe(`${result.storageKey}/master.jpg`)
-    expect(result.variants.webp.map((v) => v.width)).toEqual([320, 480, 768, 1024, 1440, 1920])
+    // Más angosta que 2560: se agrega su propio ancho como la variante mayor.
+    expect(result.variants.webp.map((v) => v.width)).toEqual([320, 480, 768, 1024, 1440, 1920, 2000])
     expect(result.variants.webp[0]).toMatchObject({ height: 160, path: `${result.storageKey}/w320.webp` })
     expect(result.variants.png512).toBeUndefined()
     expect(result.lqip).toMatch(/^data:image\/webp;base64,/)
@@ -62,7 +63,8 @@ describe('processImage', () => {
   it('limita el master a 2560 px de ancho', async () => {
     const result = await processImage(await photoWithExif(4000, 2000), { uploadsDir })
     expect(result).toMatchObject({ width: 2560, height: 1280 })
-    expect(result.variants.webp.at(-1)?.width).toBe(1920)
+    // La variante mayor es de 2560: la portada en pantallas anchas o de alta densidad.
+    expect(result.variants.webp.at(-1)?.width).toBe(2560)
   })
 
   it('rasteriza los SVG y conserva la transparencia de escudos y logos', async () => {

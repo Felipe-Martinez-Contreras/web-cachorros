@@ -2,6 +2,7 @@
 
 import { EntityForm } from '@/components/admin/entity-form'
 import type { MediaThumbDTO } from '@/features/media/dto'
+import { HERO_MIN_WIDTH } from '@/features/media/lib/upload-rules'
 import type { ActionResult } from '@/lib/action-result'
 import { optionsFromLabels } from '@/lib/form-schemas'
 import { newsTypeLabels } from '@/lib/labels'
@@ -62,6 +63,8 @@ export function NewsForm({
           label: 'Foto principal',
           type: 'media',
           required: false,
+          // La foto de las últimas noticias sale en el carrusel de la portada.
+          minWidth: HERO_MIN_WIDTH,
           help: 'Puedes tomarla o subirla desde el celular. Se ve en la portada y al compartir.',
         },
         { name: 'body', label: 'Texto de la noticia', type: 'richtext' },

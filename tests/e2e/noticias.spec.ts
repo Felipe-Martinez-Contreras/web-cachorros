@@ -62,6 +62,8 @@ test('crear una noticia con foto desde el panel: se ve en el sitio en la carga s
   await library.getByRole('button', { name: 'Subir 1 imagen' }).click()
   await expect(library).toBeHidden({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Cambiar imagen' })).toBeVisible()
+  // Mide 1600 px: puede salir en el carrusel de la portada, así que el panel avisa (y deja guardarla).
+  await expect(page.getByRole('status').filter({ hasText: 'Esta foto mide 1.600 px de ancho' })).toBeVisible()
 
   // El editor carga aparte; se escribe como en cualquier campo de texto.
   const editor = page.getByRole('textbox', { name: 'Texto de la noticia' })
