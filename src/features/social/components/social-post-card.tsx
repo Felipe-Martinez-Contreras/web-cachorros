@@ -112,7 +112,8 @@ export function WhatsAppButton({
       href={whatsappUrl(phone, message)}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(buttonVariants({ variant }), className)}
+      // En el celular, letra algo más chica: «Escríbenos por WhatsApp» cabe en una línea desde 360 px.
+      className={cn(buttonVariants({ variant }), 'max-sm:text-sm', className)}
     >
       <WhatsAppIcon />
       {children}

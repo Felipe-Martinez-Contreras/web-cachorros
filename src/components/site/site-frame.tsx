@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BottomNav, SHEET_ID } from '@/components/site/bottom-nav'
+import { BottomNav } from '@/components/site/bottom-nav'
 import { SiteFooter } from '@/components/site/site-footer'
 import { CLUB_MENU_ID, SiteHeader } from '@/components/site/site-header'
 import { SITE_MENU_ID } from '@/components/site/site-menu'
@@ -75,8 +75,8 @@ export function SiteFrame({ site, nav, children }: { site: SiteDTO; nav: NavStat
         {children}
       </main>
       <SiteFooter site={site} nav={nav} />
-      <BottomNav site={site} nav={nav} />
-      <ClosePopoversOnNavigate ids={[SHEET_ID, CLUB_MENU_ID, SITE_MENU_ID]} />
+      <BottomNav />
+      <ClosePopoversOnNavigate ids={[CLUB_MENU_ID, SITE_MENU_ID]} />
     </div>
   )
 }
