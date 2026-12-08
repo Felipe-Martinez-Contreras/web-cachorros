@@ -26,6 +26,7 @@ const base = {
   seriesName: 'Honor',
   seriesSlug: 'honor',
   competitionName: 'Campeonato de muestra',
+  competitionKind: 'liga',
   roundLabel: 'Fecha 5',
   periodStartedAt: null,
   halfLengthMinutes: 45,

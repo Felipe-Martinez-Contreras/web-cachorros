@@ -1,5 +1,6 @@
 import type {
   clubSide,
+  competitionKind,
   matchEventType,
   matchPeriod,
   matchResolution,
@@ -33,6 +34,8 @@ export type MatchDTO = {
   seriesName: string
   seriesSlug: string
   competitionName: string
+  /** Tipo de competencia: su etiqueta va en la franja de la tarjeta si el nombre es largo. */
+  competitionKind: (typeof competitionKind.enumValues)[number]
   roundLabel: string | null
   /** Instante ISO 8601 (UTC). Se formatea siempre en America/Santiago. */
   kickoffAt: string

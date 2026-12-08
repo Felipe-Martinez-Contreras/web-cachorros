@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { formatMatchDate } from '@/lib/format'
 import type { ImageDTO } from '@/lib/images/dto'
 import { hasScore, type MatchCenterDTO, type MatchDTO, scoreText } from '../dto'
+import { competitionTag } from '../lib/competition-tag'
 import { livePollBaseMs } from '../live-queries'
 import { LiveMatchProvider } from './live-match'
 import { MatchCenterScore } from './match-center-board'
@@ -61,6 +62,7 @@ function MatchTile({ match, slot }: { match: MatchDTO; slot: Slot }) {
   const note = matchNote(match)
   // La nota de penales ya va bajo el marcador.
   const extraNote = match.resolution === 'penales' ? null : note
+  const tag = competitionTag(match.competitionName, match.competitionKind)
   return (
     <article
       aria-label={`${live ? 'En vivo' : TITLES[slot]}: ${match.home.shortName} contra ${match.away.shortName}`}
@@ -68,9 +70,15 @@ function MatchTile({ match, slot }: { match: MatchDTO; slot: Slot }) {
     >
       <p className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-sm font-extrabold tracking-[0.03em] md:text-[0.9375rem]">
         <span className="shrink-0">{match.seriesName}</span>
-        <span title={match.competitionName} className="min-w-0 truncate text-right">
-          {match.competitionName}
-        </span>
+        {/* Corta y sin «…» (`competitionTag`); el lector de pantalla oye el nombre completo. */}
+        {tag === match.competitionName ? (
+          <span className="min-w-0 text-right text-balance">{tag}</span>
+        ) : (
+          <span className="min-w-0 text-right text-balance">
+            <span aria-hidden="true">{tag}</span>
+            <span className="sr-only">{match.competitionName}</span>
+          </span>
+        )}
       </p>
       <div className="theme-light grid grid-cols-1 content-start justify-items-center px-4 pt-5 pb-6 text-center md:px-5 md:pt-6 md:pb-7">
         {live && <LiveBadge className="mb-2" />}
