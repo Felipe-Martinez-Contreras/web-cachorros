@@ -1047,16 +1047,13 @@
 }
 
 /*
- * Encabezado al estilo bvb.de (`SiteHeader`): 64 px en el celular y 112 px en escritorio. El escudo baja un
- * poco y sobresale del encabezado sobre lo que sigue. El bloque blanco de la derecha llega al borde de la
+ * Encabezado al estilo bvb.de (`SiteHeader`): 64 px en el celular y 112 px en escritorio. El escudo va
+ * centrado en la barra, con el mismo margen arriba y abajo (nunca sobre la foto del carrusel). El bloque blanco de la derecha llega al borde de la
  * pantalla y su lado izquierdo es una diagonal (`--cut`); su relleno izquierdo deja los íconos fuera del corte.
  */
 .site-header {
   height: 4rem;
   background-color: var(--color-ink);
-}
-.site-header-crest {
-  translate: 0 0.625rem;
 }
 .site-header-block {
   --cut: 1.75rem;
@@ -1067,9 +1064,6 @@
 @media (width >= 64rem) {
   .site-header {
     height: 7rem;
-  }
-  .site-header-crest {
-    translate: 0 1.25rem;
   }
   .site-header-block {
     --cut: 4.375rem;

@@ -80,7 +80,7 @@ test('capturas de la portada al estilo bvb.de', async ({ page }, testInfo) => {
 })
 
 // PR 2: el encabezado.
-test('el encabezado mide 112 px en escritorio, con el escudo grande que sobresale y el bloque blanco', async ({
+test('el encabezado mide 112 px en escritorio, con el escudo centrado y el bloque blanco', async ({
   page,
 }, testInfo) => {
   await page.goto('/')
@@ -91,9 +91,25 @@ test('el encabezado mide 112 px en escritorio, con el escudo grande que sobresal
 
   const crest = header.getByRole('link', { name: /ir al inicio/ })
   const crestBox = await crest.locator('.crest').boundingBox()
-  if (desktop) expect(crestBox?.width).toBe(92)
-  // Sobresale hacia abajo del encabezado.
-  expect((crestBox?.y ?? 0) + (crestBox?.height ?? 0)).toBeGreaterThan(box?.height ?? 0)
+  expect(crestBox?.width).toBe(desktop ? 88 : 48)
+  // Centrado en la barra: el mismo margen arriba y abajo, sin montarse sobre la foto del carrusel.
+  const top = (crestBox?.y ?? 0) - (box?.y ?? 0)
+  const bottom = (box?.height ?? 0) - top - (crestBox?.height ?? 0)
+  expect(top).toBe(desktop ? 12 : 8)
+  expect(bottom).toBe(top)
+  const frame = await page.locator('.hero-frame').boundingBox()
+  if (frame) expect(frame.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0))
+  // En ningún ancho intermedio el escudo sale de la barra.
+  if (desktop) {
+    for (const width of [768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 })
+      const bar = await header.boundingBox()
+      const shield = await crest.locator('.crest').boundingBox()
+      expect(shield?.y ?? 0).toBeGreaterThanOrEqual(bar?.y ?? 0)
+      expect((shield?.y ?? 0) + (shield?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0))
+    }
+    await page.setViewportSize({ width: 1280, height: 800 })
+  }
 
   // Las redes del bloque blanco salen de Configuración: Instagram y Facebook, si el club las cargó.
   const instagram = header.getByRole('link', { name: /^Instagram del club/ })
