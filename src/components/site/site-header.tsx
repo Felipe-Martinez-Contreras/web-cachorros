@@ -34,8 +34,8 @@ export const CLUB_MENU_ID = 'menu-club'
 const HEADER_SOCIALS = ['instagram', 'facebook'] as const
 
 /**
- * Encabezado al estilo bvb.de (docs/diseno/maqueta-portada): 112 px en escritorio, con el escudo de 92 px
- * que sobresale hacia abajo, el menú en Archivo ancha y, a la derecha, un bloque blanco cortado en diagonal
+ * Encabezado al estilo bvb.de (docs/diseno/maqueta-portada): 112 px en escritorio, con el escudo de 88 px
+ * centrado (12 px arriba y abajo; 48 px en los 64 px del celular), el menú en Archivo ancha y, a la derecha, un bloque blanco cortado en diagonal
  * con Instagram, Facebook (las redes de Configuración) y el botón del menú completo. En el celular: el
  * escudo y el bloque con el menú (la barra inferior sigue abajo). Solo es fijo en el celular: en escritorio,
  * 112 px fijos taparían demasiado.
@@ -52,7 +52,7 @@ export function SiteHeader({ site, nav }: { site: Brand; nav: NavState }) {
           href="/"
           className="site-header-crest relative z-10 ml-4 flex min-h-11 shrink-0 items-center md:ml-6 lg:ml-8 xl:ml-14"
         >
-          <ClubCrest site={site} className="size-14 lg:size-[5.75rem]" />
+          <ClubCrest site={site} className="size-12 lg:size-[5.5rem]" />
           <span className="sr-only">{site.shortName}, ir al inicio</span>
         </Link>
 
