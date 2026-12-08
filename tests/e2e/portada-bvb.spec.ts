@@ -269,6 +269,24 @@ test('partidos: tarjetas blancas con franja negra, la del próximo más arriba y
   const first = cards.first()
   await expect(first.locator('p').first()).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   await expect(first.locator('.theme-light')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  // La competencia va corta y entera: nunca recortada con «…».
+  const band = await cards.evaluateAll((items) =>
+    items.map((item) => {
+      const strip = item.querySelector('p')
+      const text = [...(strip?.querySelectorAll('span:not(.sr-only)') ?? [])]
+        .filter((span) => span.children.length === 0)
+        .map((span) => span.textContent ?? '')
+      const clipped = [...(strip?.querySelectorAll('span:not(.sr-only)') ?? [])].some(
+        (span) =>
+          getComputedStyle(span).textOverflow === 'ellipsis' || span.scrollWidth > span.clientWidth + 1,
+      )
+      return { text: text.join(' '), clipped }
+    }),
+  )
+  for (const item of band) {
+    expect(item.clipped).toBe(false)
+    expect(item.text).not.toMatch(/…|\[/)
+  }
   // El último resultado: el marcador en itálica gruesa, con el texto para el lector de pantalla.
   const last = center.getByRole('article', { name: /^Último resultado: / })
   if ((await last.count()) > 0) {
