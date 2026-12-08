@@ -45,7 +45,7 @@ export default async function FieldPage() {
 
       <div className="container-site grid grid-cols-1 gap-12 pb-8 md:pb-12">
         <section aria-labelledby="como-llegar" className="grid gap-4">
-          <h2 id="como-llegar" className="text-h2 uppercase">
+          <h2 id="como-llegar" className="text-section">
             Cómo llegar
           </h2>
           {map && <MapFacade embedUrl={map.embed} pageUrl={map.page} label={`cancha de ${site.shortName}`} />}
@@ -80,7 +80,7 @@ export default async function FieldPage() {
 
         {training.length > 0 && (
           <section aria-labelledby="entrenamientos" className="grid gap-4">
-            <h2 id="entrenamientos" className="text-h2 uppercase">
+            <h2 id="entrenamientos" className="text-section">
               Horarios de entrenamiento
             </h2>
             <TrainingSchedule series={training} />
@@ -97,7 +97,7 @@ export default async function FieldPage() {
         )}
 
         <section aria-labelledby="contacto-cancha" className="grid max-w-3xl gap-4">
-          <h2 id="contacto-cancha" className="text-h2 uppercase">
+          <h2 id="contacto-cancha" className="text-section">
             ¿Dudas?
           </h2>
           <DirectChannels site={site} />

@@ -101,7 +101,7 @@ export default async function SponsorsPage({ searchParams }: Props) {
         aria-labelledby="auspiciar-titulo"
         className="container-site grid max-w-3xl grid-cols-1 gap-4 pb-8 md:pb-12"
       >
-        <h2 id="auspiciar-titulo" className="text-h2 uppercase">
+        <h2 id="auspiciar-titulo" className="text-section">
           ¿Quieres auspiciar al club?
         </h2>
         {benefits && <RichText doc={benefits.body} images={benefits.images} />}

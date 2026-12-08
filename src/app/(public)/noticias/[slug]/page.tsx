@@ -90,7 +90,7 @@ export default async function NewsPage({ params }: Props) {
 
       {news.related.length > 0 && (
         <section aria-labelledby="relacionadas" className="grid gap-4 border-t border-(--border) pt-6">
-          <h2 id="relacionadas" className="text-h2 uppercase">
+          <h2 id="relacionadas" className="text-section">
             Más noticias
           </h2>
           <ul className="grid gap-5">

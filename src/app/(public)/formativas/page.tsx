@@ -48,7 +48,7 @@ export default async function YouthPage() {
       <div className="container-site grid grid-cols-1 gap-12 pb-8 md:pb-12">
         {info && (
           <section aria-labelledby="escuela" className="grid max-w-3xl gap-4">
-            <h2 id="escuela" className="text-h2 uppercase">
+            <h2 id="escuela" className="text-section">
               {info.title ?? 'La escuela'}
             </h2>
             <RichText doc={info.body} images={info.images} />
@@ -57,7 +57,7 @@ export default async function YouthPage() {
 
         {training.length > 0 && (
           <section aria-labelledby="series-formativas" className="grid gap-4">
-            <h2 id="series-formativas" className="text-h2 uppercase">
+            <h2 id="series-formativas" className="text-section">
               Categorías y horarios
             </h2>
             <TrainingSchedule series={training} showCoaches showDescription />
@@ -65,7 +65,7 @@ export default async function YouthPage() {
         )}
 
         <section aria-labelledby="inscripcion" className="theme-dark grid gap-4 rounded-lg p-6 md:p-8">
-          <h2 id="inscripcion" className="text-h2 uppercase">
+          <h2 id="inscripcion" className="text-section">
             ¿Quieres inscribir a tu hijo o hija?
           </h2>
           <p className="max-w-2xl text-(--muted)">
@@ -95,7 +95,7 @@ export default async function YouthPage() {
 
         {faq && (
           <section id="preguntas" aria-labelledby="preguntas-titulo" className="grid max-w-3xl gap-4">
-            <h2 id="preguntas-titulo" className="text-h2 uppercase">
+            <h2 id="preguntas-titulo" className="text-section">
               {faq.title ?? 'Preguntas frecuentes'}
             </h2>
             <RichText doc={faq.body} images={faq.images} />

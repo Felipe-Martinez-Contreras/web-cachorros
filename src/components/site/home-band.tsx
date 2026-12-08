@@ -6,6 +6,10 @@ import { cn } from '@/lib/cn'
 
 export type BandTone = 'light' | 'dark'
 
+/**
+ * Encabezado de sección (portada al estilo bvb.de): el título ancho a la izquierda y, a la derecha, el
+ * enlace «Ver todo» en naranjo, ancho y grueso, con flecha (`section-link`).
+ */
 export function SectionHeader({
   title,
   href,
@@ -18,15 +22,12 @@ export function SectionHeader({
   id?: string
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-8">
-      <h2 id={id} className="text-h2 uppercase">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 md:mb-9">
+      <h2 id={id} className="text-section">
         {title}
       </h2>
       {href && linkLabel && (
-        <Link
-          href={href}
-          className="inline-flex min-h-11 items-center gap-1 font-semibold text-(--link) hover:underline hover:underline-offset-4"
-        >
+        <Link href={href} className="section-link">
           {linkLabel}
         </Link>
       )}

@@ -39,7 +39,7 @@ export default async function EventsPage({ searchParams }: Props) {
       <div className="container-site grid grid-cols-1 gap-12 pb-8 md:pb-12">
         {page === 1 && (
           <section aria-labelledby="proximos" className="grid gap-5">
-            <h2 id="proximos" className="text-h2 uppercase">
+            <h2 id="proximos" className="text-section">
               Próximos eventos
             </h2>
             {upcoming.length === 0 ? (
@@ -60,7 +60,7 @@ export default async function EventsPage({ searchParams }: Props) {
 
         {past.length > 0 && (
           <section aria-labelledby="pasados" className="grid gap-5">
-            <h2 id="pasados" className="text-h2 uppercase">
+            <h2 id="pasados" className="text-section">
               Eventos pasados{page > 1 && `, página ${page}`}
             </h2>
             <ul className={gridClass}>

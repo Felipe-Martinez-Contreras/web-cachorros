@@ -159,14 +159,11 @@ export function MatchCenter({ center, image }: { center: MatchCenterDTO; image: 
 
       <div className="container-site grid grid-cols-1 gap-6 md:gap-8">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <h2 id="partidos-titulo" className="text-h2 uppercase">
+          <h2 id="partidos-titulo" className="text-section">
             Partidos
           </h2>
-          <Link
-            href="/partidos"
-            className="inline-flex min-h-11 items-center font-semibold text-(--link) hover:underline hover:underline-offset-4"
-          >
-            Fixture y resultados
+          <Link href="/partidos" className="section-link">
+            Calendario
           </Link>
         </div>
         <SeriesTabs

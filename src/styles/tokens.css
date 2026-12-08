@@ -32,6 +32,8 @@
   --font-display: var(--font-archivo), "Arial Narrow", sans-serif; /* títulos: ancho 75 % */
   --font-tight: var(--font-archivo), "Arial Narrow", sans-serif; /* display y marcadores: ancho 62,5 % */
   --font-sans: var(--font-archivo), system-ui, sans-serif;
+  /* títulos de sección, menú y botones principales: ancho 118 % (portada al estilo bvb.de) */
+  --font-wide: var(--font-archivo), system-ui, sans-serif;
 
   /* Forma y movimiento */
   --radius-sm: 2px;
@@ -53,6 +55,7 @@
   --type-h1: clamp(2.25rem, 6vw, 4.5rem);
   --type-hero: clamp(3rem, 7.5vw, 6rem);
   --type-score: clamp(3rem, 14vw, 7rem);
+  --type-section: clamp(1.75rem, 1.1rem + 2.6vw, 2.75rem);
 }
 
 /*
@@ -75,6 +78,7 @@
   --type-h1: clamp(3rem, 2rem + 4.4vw, 4.5rem); /* 48 → 72 */
   --type-hero: clamp(3rem, 1.5rem + 6.5vw, 6rem); /* 48 → 96 */
   --type-score: clamp(4.5rem, 2rem + 11vw, 7.5rem); /* 72 → 120: los números de las placas */
+  --type-section: clamp(1.75rem, 1.1rem + 2.6vw, 2.75rem); /* 28 → 44: títulos de sección, anchos */
 }
 
 /*
@@ -95,6 +99,8 @@
   --highlight: var(--color-neutral-100); /* fila destacada (la del club en la tabla) */
   --link: var(--color-accent-strong);
   --focus: var(--color-accent-strong);
+  /* Texto en el acento (enlaces «Ver todo»): el naranjo no alcanza AA sobre blanco. */
+  --accent-text: var(--color-accent-strong);
 }
 .theme-dark {
   --crest-dark: block;
@@ -107,6 +113,7 @@
   --highlight: var(--color-neutral-800);
   --link: var(--color-accent);
   --focus: var(--color-accent);
+  --accent-text: var(--color-accent);
 }
 
 /*
@@ -128,6 +135,7 @@
   /* Los enlaces van en el color del texto (con subrayado): el naranjo queda para los acentos. */
   --link: var(--color-paper);
   --focus: var(--color-accent);
+  --accent-text: var(--color-accent);
 }
 .site-public .theme-light {
   --crest-dark: none;
@@ -140,4 +148,5 @@
   --highlight: var(--color-neutral-100);
   --link: var(--color-ink);
   --focus: var(--color-accent-strong);
+  --accent-text: var(--color-accent-strong);
 }

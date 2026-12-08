@@ -19,9 +19,9 @@ export function ClubCrest({ site, className }: { site: Crests; className?: strin
   )
 }
 
-// La misma línea que las pestañas (`tab-link`, pulido C10): crece desde la izquierda al pasar el cursor y la
-// sección actual (`aria-current`) va en naranjo.
-const linkClass = 'tab-link flex min-h-11 items-center px-3 font-semibold'
+// Archivo ancha (`font-wide`), como los títulos de sección. La misma línea que las pestañas (`tab-link`,
+// pulido C10): crece desde la izquierda al pasar el cursor y la sección actual (`aria-current`) va en naranjo.
+const linkClass = 'tab-link font-wide flex min-h-11 items-center px-3 font-extrabold'
 
 export const HEADER_HEIGHT = 'h-16'
 /** El desplegable «Club» del escritorio (lo cierra `ClosePopoversOnNavigate` al cambiar de página). */
