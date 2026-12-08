@@ -544,6 +544,13 @@
   font-stretch: 118%;
   letter-spacing: 0.03em;
 }
+/* En el celular, la letra ancha a 16 px partía «Ver el partido» en dos líneas dentro de su tarjeta. */
+@media (width < 40rem) {
+  .site-public :is(.btn-primary, .btn-light) {
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+  }
+}
 .site-public :is(.btn-primary, .btn-light)::before {
   inset: 0 auto 0 -1em;
   z-index: 1;
