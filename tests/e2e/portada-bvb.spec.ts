@@ -103,10 +103,21 @@ test('el encabezado mide 112 px en escritorio, con el escudo centrado y el bloqu
   if (desktop) {
     for (const width of [768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 })
-      const bar = await header.boundingBox()
-      const shield = await crest.locator('.crest').boundingBox()
-      expect(shield?.y ?? 0).toBeGreaterThanOrEqual(bar?.y ?? 0)
-      expect((shield?.y ?? 0) + (shield?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0))
+      // La barra y el escudo se miden en el mismo cuadro, con el ancho nuevo ya aplicado: medidos por
+      // separado, el CI llegó a leer la barra antes del cambio y el escudo después.
+      await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+      const { bar, shield } = await page.evaluate(() => {
+        const rect = (selector: string) => {
+          const box = document.querySelector(selector)?.getBoundingClientRect()
+          return { top: box?.top ?? 0, bottom: box?.bottom ?? 0 }
+        }
+        return {
+          bar: rect('header.site-header'),
+          shield: rect('header.site-header .site-header-crest .crest'),
+        }
+      })
+      expect(shield.top).toBeGreaterThanOrEqual(bar.top)
+      expect(shield.bottom).toBeLessThanOrEqual(bar.bottom)
     }
     await page.setViewportSize({ width: 1280, height: 800 })
   }
