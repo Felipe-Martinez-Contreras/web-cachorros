@@ -258,7 +258,10 @@ El autor trabaja en Windows 11 con PowerShell; CI y producción corren en Linux.
   (la cara bajo el título: si no alcanza, la foto baja dentro de su zona).
   Los escudos del matchday van **sin disco** (`crest-card.ts`: quita el fondo blanco, recorta en círculo el de
   color, agrega contorno claro a lo oscuro, o monocromo según `teams.card_crest_style`, que se elige en Rivales →
-  Escudos en las tarjetas); el estilo de los equipos entra en la versión. Las demás plantillas y el sitio
+  Escudos en las tarjetas); el estilo de los equipos entra en la versión. En el afiche P4 y la P6, el escudo
+  rival va como **calcomanía**: a todo color, tal como se subió, con un borde blanco fino que sigue su silueta
+  (`stickerCrestImage`, guardado por contenido en `SHARE_CACHE_DIR/calcomanias/`; si cambia, sube
+  `STICKER_REVISION` y la revisión de las dos plantillas). Las demás plantillas y el sitio
   conservan el disco. Los tiles de «Programación» usan un solo juego de tamaños por imagen
   (`lib/schedule-layout.ts`).
   Las fotos se guardan en `site_settings.social_publishing` (o en `social_publications.photo_ids` si se
