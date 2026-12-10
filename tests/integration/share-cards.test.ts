@@ -175,6 +175,40 @@ describe('tarjetas para redes', () => {
     await admin`update teams set card_crest_style = 'color' where id = ${f.rivalTeamId}`
   })
 
+  it('afiche y P6: el rival va como calcomanía (a color, con borde) aunque su estilo sea blanco; se guarda', async () => {
+    const id = await createMatch(admin, f, 'tarjeta-calcomania', 'programado')
+    await admin`update teams set card_crest_style = 'blanco' where id = ${f.rivalTeamId}`
+    try {
+      const request = { template: 'afiche', id, format: 'vertical' } as const
+      expect((await shareVersionOf(request))?.version).toMatch(/a4$/)
+      const card = await loadShareCard(request)
+      if (card?.kind !== 'afiche') throw new Error('Se esperaba el afiche.')
+      const rival = card.match.clubSide === 'local' ? card.match.away : card.match.home
+      const own = card.match.clubSide === 'local' ? card.match.home : card.match.away
+      expect(rival.crest?.bareSource?.style).toBe('calcomania')
+      expect(own.crest?.bareSource?.style).toBe('color')
+
+      const stickers = path.join(shareCacheDir(), 'calcomanias')
+      await rm(stickers, { recursive: true, force: true })
+      await prepareCardImages(card, 'vertical')
+      // El verde del escudo se conserva (no pasa a blanco) y queda guardado para la próxima tarjeta.
+      const png = Buffer.from((rival.crest?.bare?.src ?? '').split(',')[1] ?? '', 'base64')
+      const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true })
+      const center = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels
+      expect([data[center], data[center + 1], data[center + 2]]).toEqual([0x1f, 0x7a, 0x4d])
+      expect(await readdir(stickers)).toEqual([expect.stringMatching(/^[0-9a-f]{24}-r1\.json$/)])
+
+      await admin`update matches set status = 'finalizado', home_score = 1, away_score = 0 where id = ${id}`
+      const result = await loadShareCard({ template: 'foto', id, format: 'historia' })
+      if (result?.kind !== 'foto') throw new Error('Se esperaba el resultado P6.')
+      const away = result.match.clubSide === 'local' ? result.match.away : result.match.home
+      expect(away.crest?.bareSource?.style).toBe('calcomania')
+      expect((await shareVersionOf({ template: 'foto', id, format: 'historia' }))?.version).toMatch(/f5$/)
+    } finally {
+      await admin`update teams set card_crest_style = 'color' where id = ${f.rivalTeamId}`
+    }
+  })
+
   it('la imagen Open Graph es JPEG de 1200 × 630 y pesa 300 KB o menos', async () => {
     const id = await createMatch(admin, f, 'tarjeta-og', 'programado')
     // La versión de la previa: la del partido, la del matchday (fotos y auspiciador) y la del diseño.
