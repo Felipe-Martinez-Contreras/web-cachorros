@@ -177,10 +177,10 @@ const DESIGN_REVISION: Partial<Record<ShareTemplate, string>> = {
   // m3 / j3: barras más altas, recorte en la parte visible de la barra y banda de series más chica.
   proximo: 'm3',
   jornada: 'j3',
-  // a3: auspiciadores en recuadros iguales (una o dos filas) con tamaño óptico; datos al 70 % y en gris claro.
-  afiche: 'a3',
-  // f4: lo mismo en la P6; la foto llega al 64 % y el bloque inferior va del 64 % al 87 %.
-  foto: 'f4',
+  // a3 / f4: auspiciadores en recuadros iguales con tamaño óptico; en la P6, la foto llega al 64 %.
+  // a4 / f5: el escudo rival a todo color, con un borde blanco que sigue su silueta (calcomanía).
+  afiche: 'a4',
+  foto: 'f5',
 }
 
 /**

@@ -16,7 +16,7 @@ export type CardCrest = {
    * Lo que falta para `bare`: el PNG y el estilo. Lo trata `images.ts` dentro de la cola de sharp, después de
    * leer los datos (así ninguna consulta espera la cola ni corre dentro de ella).
    */
-  bareSource?: { png: Buffer; style: 'color' | 'blanco' | 'grises' } | null
+  bareSource?: { png: Buffer; style: 'color' | 'blanco' | 'grises' | 'calcomania' } | null
 }
 
 export type CardTeam = { name: string; crest: CardCrest | null }

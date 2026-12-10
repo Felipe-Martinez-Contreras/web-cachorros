@@ -96,7 +96,8 @@ function initials(name: string): string {
 }
 
 /**
- * Escudo sin disco (`crest-card.ts`): el del club con su estilo, el del rival en blanco; con su tamaño óptico.
+ * Escudo sin disco (`crest-card.ts`): el del club con su estilo y el del rival como calcomanía (a
+ * color, con borde blanco); con su tamaño óptico.
  * Sin escudo, sus iniciales en un anillo blanco.
  */
 export function Crest({ team, size }: { team: CardTeam; size: number }) {

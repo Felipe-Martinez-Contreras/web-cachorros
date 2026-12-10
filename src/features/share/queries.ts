@@ -15,7 +15,7 @@ import { isNewsVisible } from '@/features/news/queries'
 import { loadMinorIds } from '@/features/players/public'
 import { crestScale } from '@/lib/images/crest'
 import { logger } from '@/lib/logger'
-import type { CrestCardStyle } from './crest-card'
+import type { CardCrestTreatment } from './crest-card'
 import type { CardCrest, CardMatch, ShareCardData } from './dto'
 import {
   addDays,
@@ -317,10 +317,10 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
         .where(and(eq(matches.id, request.id), isClubMatch))
         .limit(1)
       if (!row || !aficheFitsStatus(row.status)) return null
-      // El escudo del club, con su estilo (Rivales → Escudos en las tarjetas); el del rival, siempre en un
-      // color (blanco), sin importar su estilo.
+      // El escudo del club, con su estilo (Rivales → Escudos en las tarjetas); el del rival, a todo color con
+      // un borde blanco que sigue su silueta (calcomanía), sin importar su estilo.
       const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>
-        cardCrest(crest, team.isOwnClub ? team.cardCrestStyle : 'blanco')
+        cardCrest(crest, team.isOwnClub ? team.cardCrestStyle : 'calcomania')
       const [card, homeCrest, awayCrest, sponsorList] = await Promise.all([
         toCard(row),
         crestOf(row.home, row.homeCrest),
@@ -346,7 +346,7 @@ export async function loadShareCard(request: ShareRequest): Promise<ShareCardDat
         .limit(1)
       if (!row || !fotoFitsStatus(row.status)) return null
       const crestOf = (team: MatchRow['home'], crest: MatchRow['homeCrest']) =>
-        cardCrest(crest, team.isOwnClub ? team.cardCrestStyle : 'blanco')
+        cardCrest(crest, team.isOwnClub ? team.cardCrestStyle : 'calcomania')
       const [card, homeCrest, awayCrest, sponsorList, photo] = await Promise.all([
         toCard(row),
         crestOf(row.home, row.homeCrest),
@@ -502,7 +502,7 @@ type CrestMedia = { variants: MediaVariants | null; width: number | null; height
  */
 async function cardCrest(
   media: CrestMedia | null | undefined,
-  bareStyle: CrestCardStyle | null,
+  bareStyle: CardCrestTreatment | null,
 ): Promise<CardCrest | null> {
   const variants = media?.variants
   const file = variants?.png512 ?? (variants?.master.endsWith('.png') ? variants.master : null)
