@@ -1,7 +1,7 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { santiagoWallTime } from '@/features/matches/lib/schedule'
-import { type CrestCardStyle, cardCrestImage, type DarkTreatment } from '@/features/share/crest-card'
+import { type CardCrestTreatment, cardCrestImage, type DarkTreatment } from '@/features/share/crest-card'
 import type {
   AficheCardData,
   CardCrest,
@@ -28,7 +28,9 @@ import { processImage } from '@/lib/images/process'
 // base de datos. Incluye escudos de prueba (transparentes, fondo blanco, fondo de color, monocromos) procesados
 // como una subida, las 3 líneas superiores y el zoom de las fotos. Deja los bytes de cada archivo en
 // `tmp/tarjetas/pesos.txt`. Solo desarrollo: `node scripts/run.mjs share-preview [filtro]` (con un filtro,
-// solo los casos cuyo nombre lo contiene, p. ej. `auspiciadores`).
+// solo los casos cuyo nombre lo contiene, p. ej. `auspiciadores`). Con escudos reales en
+// `tmp/escudos-reales/<nombre>.(png|webp|jpg)` (no se commitean), agrega el afiche y el resultado contra cada uno
+// (`escudo-real-<nombre>-…`), con el rival como calcomanía, igual que en producción.
 
 const root = process.cwd()
 const OUT = path.join(root, 'tmp', 'tarjetas')
@@ -41,7 +43,7 @@ const OUT = path.join(root, 'tmp', 'tarjetas')
 async function crest(
   key: string,
   input: Buffer,
-  style: CrestCardStyle = 'color',
+  style: CardCrestTreatment = 'color',
   dark?: DarkTreatment,
 ): Promise<CardCrest> {
   const uploadsDir = path.join(OUT, 'escudos')
@@ -52,6 +54,29 @@ async function crest(
     scale: crestScale(processed.width, processed.height, processed.variants.logo).disc,
     bare: await cardCrestImage(png, { style, dark }),
   }
+}
+
+/** Escudos reales en `tmp/escudos-reales/` (fuera del repositorio): el nombre del archivo es el del rival. */
+async function realCrests(): Promise<{ key: string; name: string; bytes: Buffer }[]> {
+  const dir = path.join(root, 'tmp', 'escudos-reales')
+  const files = await readdir(dir).catch(() => [] as string[])
+  return Promise.all(
+    files
+      .filter((file) => /\.(png|webp|jpe?g)$/i.test(file))
+      .sort()
+      .map(async (file) => {
+        const key = file.replace(/\.[^.]+$/, '')
+        const name = key
+          .split('-')
+          .map((word) => (word.length > 2 ? word[0]?.toUpperCase() + word.slice(1) : word))
+          .join(' ')
+        return {
+          key,
+          name: name[0]?.toUpperCase() + name.slice(1),
+          bytes: await readFile(path.join(dir, file)),
+        }
+      }),
+  )
 }
 
 const placeholder = (file: string) => readFile(path.join(root, 'public', 'placeholder', file))
@@ -453,8 +478,10 @@ async function main() {
     { name: 'resultado-sin-cambios', formats: ['cuadrado'], data: result(match({ away: squareRival })) },
   ]
 
-  // Afiche P4 «Próximo partido»: el escudo del rival en blanco y los auspiciadores en blanco (hasta 8).
-  const rivalWhite = await crest('generico', await placeholder('escudo-generico.svg'), 'blanco')
+  // Afiche P4 «Próximo partido»: el escudo del rival como calcomanía (a color, con borde blanco) y los
+  // auspiciadores en blanco (hasta 8).
+  const rivalSticker = await crest('generico', await placeholder('escudo-generico.svg'), 'calcomania')
+  const wideSticker = await crest('ancho', TEST_CRESTS.ancho, 'calcomania')
   const sponsorsOf = async (count: number): Promise<CardSponsor[]> =>
     Promise.all(
       Array.from({ length: count }, async (_, index) => {
@@ -481,7 +508,7 @@ async function main() {
   const quarterFinal = match({
     seriesName: 'Segunda',
     roundLabel: 'Cuartos de final',
-    away: { name: 'Deportivo Ejemplo', crest: rivalWhite },
+    away: { name: 'Deportivo Ejemplo', crest: rivalSticker },
     kickoffAt: at('2026-12-08', '15:30'),
     venueName: 'Estadio Municipal de Ejemplo',
   })
@@ -497,7 +524,7 @@ async function main() {
       formats: aficheFormats,
       data: afiche(
         away(
-          { ...longestRival, crest: test.anchoBlanco },
+          { ...longestRival, crest: wideSticker },
           {
             seriesName: 'Senior 35',
             roundLabel: 'Semifinal',
@@ -591,7 +618,7 @@ async function main() {
       formats: fotoFormats,
       data: foto(
         away(
-          { ...longestRival, crest: test.anchoBlanco },
+          { ...longestRival, crest: wideSticker },
           { seriesName: 'Honor', roundLabel: 'Fecha 7', homeScore: 0, awayScore: 3 },
         ),
         people[1] ?? null,
@@ -611,6 +638,26 @@ async function main() {
         name: `auspiciadores-${count}-resultado`,
         formats: ['vertical', 'historia'],
         data: foto(penaltiesMatch, people[0] ?? null, await sponsorsOf(count)),
+      },
+    )
+  }
+  // Escudos reales (de la base, bajados a `tmp/escudos-reales/`): afiche y resultado contra cada rival.
+  for (const real of await realCrests()) {
+    const team: CardTeam = {
+      name: real.name,
+      crest: await crest(`real-${real.key}`, real.bytes, 'calcomania'),
+    }
+    const aficheMatch = { ...quarterFinal, away: team }
+    cases.push(
+      {
+        name: `escudo-real-${real.key}-afiche`,
+        formats: aficheFormats,
+        data: afiche(aficheMatch, await sponsorsOf(4)),
+      },
+      {
+        name: `escudo-real-${real.key}-resultado`,
+        formats: fotoFormats,
+        data: foto({ ...penaltiesMatch, away: team }, people[0] ?? null, await sponsorsOf(4)),
       },
     )
   }
