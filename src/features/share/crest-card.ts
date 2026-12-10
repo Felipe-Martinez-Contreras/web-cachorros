@@ -7,10 +7,14 @@ import { crestScale, measureLogo } from '@/lib/images/crest'
 //   - fondo blanco (las esquinas de lo visible lo son): se quita el blanco conectado al borde;
 //   - fondo de color (esquinas opacas): se recorta en círculo con un anillo blanco fino, un «disco discreto»;
 //   - partes oscuras que se pierden sobre negro: contorno claro y un resplandor gris detrás;
-//   - monocromo (`blanco` o `grises`, por equipo en Panel → Rivales): para colores que rompen la paleta.
+//   - monocromo (`blanco` o `grises`, por equipo en Panel → Rivales): para colores que rompen la paleta;
+//   - calcomanía (el rival en el afiche P4 y el resultado P6): a todo color, tal como se subió, con un borde
+//     blanco fino que sigue su silueta (`stickerCrestImage`).
 // El sitio no usa nada de esto: mantiene sus discos.
 
 export type CrestCardStyle = (typeof crestCardStyle.enumValues)[number]
+/** Tratamiento de un escudo en una tarjeta: un estilo del panel o la calcomanía del rival en P4 y P6. */
+export type CardCrestTreatment = CrestCardStyle | 'calcomania'
 /** Cómo se salvan las partes oscuras: contorno claro con resplandor (por defecto) o solo resplandor. */
 export type DarkTreatment = 'contorno' | 'resplandor'
 
@@ -22,7 +26,13 @@ export type CardCrestImage = { src: string; scale: number }
  */
 export const CREST_TREATMENT_REVISION = 1
 
-type Rgba = { data: Uint8ClampedArray; width: number; height: number }
+/**
+ * Revisión de la calcomanía: entra en el nombre de su caché en disco (`crest-sticker-cache.ts`). Súbela si
+ * cambia `stickerCrestImage`.
+ */
+export const STICKER_REVISION = 1
+
+export type Rgba = { data: Uint8ClampedArray; width: number; height: number }
 
 /** Casi blanco: lo que se quita de un fondo blanco (con tolerancia para el suavizado del borde). */
 const BG_WHITE = 225
@@ -42,10 +52,11 @@ const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 
 export async function cardCrestImage(
   png: Buffer,
   options: {
-    style: CrestCardStyle
+    style: CardCrestTreatment
     dark?: DarkTreatment
   },
 ): Promise<CardCrestImage | null> {
+  if (options.style === 'calcomania') return stickerCrestImage(png)
   const { default: sharp } = await import('sharp')
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const image: Rgba = { data: new Uint8ClampedArray(data), width: info.width, height: info.height }
@@ -81,6 +92,86 @@ export async function cardCrestImage(
     src: `data:image/png;base64,${out.toString('base64')}`,
     scale: Math.round(optical * (output.width / side) * 1000) / 1000,
   }
+}
+
+/** Grosor del borde de la calcomanía: fracción del lado mayor de lo visible del escudo. */
+const STICKER_OUTLINE = 0.01
+/** Opacidad del borde de la calcomanía. */
+const STICKER_OPACITY = 0.85
+
+/**
+ * Calcomanía: el escudo a todo color, tal como se subió (sin quitar fondos ni claros, sin desaturar), con un
+ * borde blanco al 85 % que sigue su silueta, de un 1 % de su lado mayor. Lo despega del fondo negro sin
+ * cambiar el escudo. `null` si no tiene nada visible.
+ */
+export async function stickerCrestImage(png: Buffer): Promise<CardCrestImage | null> {
+  const { default: sharp } = await import('sharp')
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const image: Rgba = { data: new Uint8ClampedArray(data), width: info.width, height: info.height }
+  const box = visibleBox(image)
+  if (!box) return null
+
+  const radius = Math.max(1, STICKER_OUTLINE * Math.max(box.right - box.left + 1, box.bottom - box.top + 1))
+  const side = Math.max(image.width, image.height)
+  // El margen justo para el borde (y un píxel de suavizado): el escudo conserva su tamaño en la caja.
+  const padded = withMargin(image, Math.ceil(radius) + 1)
+  const output = withOutline(padded, radius, STICKER_OPACITY)
+
+  const out = await sharp(Buffer.from(output.data.buffer), {
+    raw: { width: output.width, height: output.height, channels: 4 },
+  })
+    .png({ compressionLevel: 9 })
+    .toBuffer()
+  const optical = bareScale(image, box, 'color')
+  return {
+    src: `data:image/png;base64,${out.toString('base64')}`,
+    scale: Math.round(optical * (output.width / side) * 1000) / 1000,
+  }
+}
+
+/**
+ * Borde que sigue la silueta: la opacidad del escudo dilatada con un disco de `radius` píxeles (con el borde
+ * suavizado), en blanco a `opacity`, y el escudo encima sin cambios (src-over). Solo se calcula donde el
+ * escudo no es opaco: debajo de lo opaco el borde no se ve.
+ */
+export function withOutline(image: Rgba, radius: number, opacity: number): Rgba {
+  const { data, width, height } = image
+  // El borde se mide desde el canto del píxel opaco (medio píxel más allá de su centro) y se suaviza en un
+  // píxel: un vecino a distancia `d` queda cubierto en `radius + 1 - d`.
+  const reach = Math.ceil(radius) + 1
+  const offsets: { dx: number; dy: number; weight: number }[] = []
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const weight = Math.min(1, Math.max(0, radius + 1 - Math.hypot(dx, dy)))
+      if (weight > 0) offsets.push({ dx, dy, weight })
+    }
+  }
+  // Lo más cercano primero: se corta apenas el borde llega a pleno.
+  offsets.sort((a, b) => b.weight - a.weight)
+  const alpha = (x: number, y: number) =>
+    x < 0 || y < 0 || x >= width || y >= height ? 0 : (data[(y * width + x) * 4 + 3] ?? 0) / 255
+  const out = new Uint8ClampedArray(data.length)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4
+      const a = (data[i + 3] ?? 0) / 255
+      let ring = 0
+      if (a < 1) {
+        for (const { dx, dy, weight } of offsets) {
+          ring = Math.max(ring, alpha(x + dx, y + dy) * weight)
+          if (ring >= 1) break
+        }
+      }
+      const back = ring * opacity
+      const outAlpha = a + back * (1 - a)
+      out[i + 3] = Math.round(outAlpha * 255)
+      for (let c = 0; c < 3; c++) {
+        out[i + c] =
+          outAlpha === 0 ? 0 : Math.round(((data[i + c] ?? 0) * a + 255 * back * (1 - a)) / outAlpha)
+      }
+    }
+  }
+  return { data: out, width, height }
 }
 
 type Box = { left: number; top: number; right: number; bottom: number }

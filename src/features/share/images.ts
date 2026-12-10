@@ -7,6 +7,7 @@ import { measureLogo } from '@/lib/images/crest'
 import { type FocalPoint, focalCrop } from '@/lib/images/focal-crop'
 import { logger } from '@/lib/logger'
 import { cardCrestImage } from './crest-card'
+import { cachedStickerCrest } from './crest-sticker-cache'
 import type { CardCrest, MatchdayPhotoSource, MatchdayTopLine, ShareCardData } from './dto'
 import { BRAND } from './lib/brand'
 import {
@@ -137,7 +138,10 @@ export async function prepareCardImages(data: ShareCardData, format: ShareFormat
       const { png, style } = crest.bareSource
       treated.set(
         key,
-        await cardCrestImage(png, { style }).catch((error: unknown) => {
+        await (style === 'calcomania'
+          ? cachedStickerCrest(png, shareCacheDir())
+          : cardCrestImage(png, { style })
+        ).catch((error: unknown) => {
           logger.warn({ err: error }, 'no se pudo tratar un escudo para la tarjeta')
           return null
         }),
